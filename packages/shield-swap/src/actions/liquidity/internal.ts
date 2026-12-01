@@ -158,6 +158,7 @@ const ZERO_ADDRESS = 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3
  */
 export function assertPayoutAddress(name: string, value: string | undefined): asserts value is string {
   if (!value) throw new Error(`${name} is required — pass the address explicitly`)
+  if (/^aleox/i.test(value.trim())) throw new Error(`${name} requires a private record recipient; ARC-0031 exchange addresses require public delivery`)
   if (value === ZERO_ADDRESS) throw new Error(`${name} must not be the zero address`)
   if (
     value === ROUTER_ADDRESSES.router ||

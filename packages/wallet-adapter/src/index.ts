@@ -1,3 +1,4 @@
+import type { PaymentRecipientResolver } from '@provablehq/veil-core'
 /**
  * @provablehq/veil-aleo-wallet-adapter
  *
@@ -211,6 +212,9 @@ export function transportFromAdapter(adapter: AnyWalletAdapter): Transport<'cust
 
       switch (method) {
         case 'executeTransaction': {
+          if (Array.isArray(p?.inputs) && p.inputs.some((input: unknown) => typeof input === 'string' && /aleox1/i.test(input))) {
+            throw new Error('ARC-0031 recipients require a configured Veil transfer; raw wallet calls cannot establish delivery')
+          }
           const options: TransactionOptions = {
             program: p?.programName as string,
             function: p?.functionName as string,
@@ -302,17 +306,25 @@ export function transportFromAdapter(adapter: AnyWalletAdapter): Transport<'cust
 // --------------------------------------------------------------------------
 
 /**
- * Creates both an veil account and transport from a connected
+ * Creates an account, transport, and optional recipient configuration from a connected
  * wallet adapter. This is the primary entry point.
  *
- *   const { account, transport } = fromWalletAdapter(leoWallet)
- *   const client = createWalletClient({ account, transport })
+ * @param adapter Connected wallet that signs and submits transactions.
+ * @param options Optional SDK-independent recipient resolver. Defaults to unconfigured.
+ * @returns Account, transport, and configured recipient policy ready to spread into createWalletClient.
+ * @throws When the adapter is not connected.
+ * @example
+ * const client = createWalletClient(fromWalletAdapter(adapter, { paymentRecipients }))
  */
-export function fromWalletAdapter(adapter: AnyWalletAdapter): {
+export function fromWalletAdapter(adapter: AnyWalletAdapter, options?: { paymentRecipients?: PaymentRecipientResolver }): {
   account: RpcAccount
   transport: Transport<'custom'>
+  paymentRecipients?: PaymentRecipientResolver
 } {
   return {
+    ...(options?.paymentRecipients ? { paymentRecipients: {
+      resolve: (params: Parameters<PaymentRecipientResolver['resolve']>[0]) => options.paymentRecipients!.resolve({ ...params, network: adapter.network ?? undefined }),
+    } } : {}),
     account: rpcAccountFromAdapter(adapter),
     transport: transportFromAdapter(adapter),
   }

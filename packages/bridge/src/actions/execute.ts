@@ -1,3 +1,4 @@
+import { assertBridgeRecipient } from '../utils/paymentRecipient.js'
 import { planSubject, withBridgeContext } from './internal/clientContext.js'
 import * as cctp from '../protocols/cctp/evm.js'
 import { execute as executeVerulink } from '../protocols/verulink/source.js'
@@ -103,7 +104,7 @@ function xReserveBurnMode(mode: ExecuteParameters['mode']): XReserveBurnMode | u
  * @param params Transfer details, source wallet preferences, and an optional callback for saving recovery information.
  * @param fetcher Optional provider HTTP implementation. Defaults to global fetch.
  * @returns The submitted transaction identifier and the initial state of the in-progress transfer.
- * @throws BridgeError When the transfer is unsupported, the connected wallet cannot authorize it, funds or fees are insufficient, a standalone local private mint omits its identity store, or submission fails.
+ * @throws BridgeError When the recipient carries an unsupported ARC-0031 exchange instruction, or when the transfer is unsupported, the connected wallet cannot authorize it, funds or fees are insufficient, a standalone local private mint omits its identity store, or submission fails.
  * @example const execution = await execute(registry, clients, { plan, onCheckpoint: saveCheckpoint })
  */
 export async function execute(
@@ -112,6 +113,7 @@ export async function execute(
   params: ExecuteParameters,
   fetcher: typeof fetch = globalThis.fetch,
 ): Promise<BridgeExecution> {
+  assertBridgeRecipient(params.plan.recipient)
   clients = withBridgeContext(clients, 'execute', planSubject(params.plan))
   // Refuse a halted route before any wallet interaction so a pause costs the
   // caller no proving time or fees.

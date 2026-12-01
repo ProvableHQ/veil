@@ -867,3 +867,14 @@ reviewed `asset.privacy.freezelistProgram` in the injected registry before using
 automatic, annotated, provider, or wallet-derived proofs. Neither token nor
 wrapper names are used to infer a list. The same registry MUST be supplied to
 the helpers and bridge client.
+
+
+## ARC-0031 recipient restrictions
+
+Bridge plans, quotes, saved-plan execution, shielding, and unshielding currently
+refuse `aleox1…` recipients before network requests or wallet approvals. A public
+mint preference or a permissive registry address expression does not establish
+ARC-0031 support for the entire bridge route. Encoding only a canonical address
+as bytes32 would discard the delivery instruction. Do not remove the marker to
+work around this refusal; use a supported payment transfer or retain the original
+instruction until the bridge route has verified delivery support.

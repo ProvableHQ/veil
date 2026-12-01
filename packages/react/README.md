@@ -106,3 +106,28 @@ const balance = await publicClient.getBalance({ address: 'aleo1...' })
 
 The hook re-exports `PublicClient`, `WalletClient`, `AleoWalletAdapter`, and
 `AnyWalletAdapter` so the caller can type consumers without extra imports.
+
+
+## ARC-0031 recipients
+
+Pass `paymentRecipients` to `useVeilWallet` to validate exchange recipients before
+wallet prompts. Keep the resolver stable across renders:
+
+```tsx
+import { useVeilWallet } from '@provablehq/veil-aleo-react-hooks'
+import { createPaymentRecipientResolver } from '@provablehq/veil-aleo-sdk'
+
+const paymentRecipients = createPaymentRecipientResolver()
+function Payments() {
+  const { walletClient } = useVeilWallet({ paymentRecipients })
+  // transfer.to accepts the original marked string or a stored SDK recipient.
+  // Public delivery is required; private funding uses unshield with a record.
+  return <button disabled={!walletClient}>Payments</button>
+}
+```
+
+The SDK is an application-selected resolver implementation; it is not a new
+mandatory dependency of the React package. Omitting the resolver retains ordinary
+address transfers and refuses marked or structured recipients before prompting.
+See [the SDK example](../provable-sdk/README.md#arc-0031-payments) and
+[development dependencies](../../docs/arc0031-development.md).

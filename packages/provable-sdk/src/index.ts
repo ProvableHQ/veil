@@ -32,6 +32,7 @@ import {
 } from '@provablehq/sdk'
 import { DEVNODE_PRIVATE_KEY, DEVNODE_ADDR } from '@provablehq/veil-aleo-devnode'
 export { DEVNODE_PRIVATE_KEY, DEVNODE_ADDR }
+import type { PaymentRecipientResolver } from '@provablehq/veil-core'
 import type { LocalAccount } from '@provablehq/veil-core'
 import type { RecordManagementConfig, ProvingConfig, EstimateExecutionFeeOptions, GenerateFreezelistProofParameters, BuildTransactionOptions, BuildDeploymentOptions, SimulateOptions, ExecuteOptions, RawSimulateResult, RawExecuteResult, Transaction } from '@provablehq/veil-core'
 import { generateFreezelistProof } from './freezelist.js'
@@ -87,6 +88,10 @@ export {
 } from './provableApi.js'
 
 export { privateKeyToAccount }
+
+export * from './paymentRecipient.js'
+export * from './paymentRecipientResolver.js'
+import { createPaymentRecipientResolver } from './paymentRecipientResolver.js'
 
 export {
   BLS12377HDKey,
@@ -450,6 +455,7 @@ export interface AleoSdk {
    *   every request and no session exists. Mutually exclusive with every
    *   consumer option (`apiKey`, `consumerId`, `username`, `credentialStore`,
    *   `session`) — gateway keys are handed out by an operator, not registered.
+   * @param options.paymentRecipients Optional recipient resolver. Defaults to SDK validation and native credits delivery rules; configure a reviewed classifier for other deployments.
    * @returns A public client, a wallet client carrying
    *   `authenticateProvableApi`, and the account.
    *
@@ -458,6 +464,7 @@ export interface AleoSdk {
    * const txId = await walletClient.writeContract({ program, function: 'transfer_public', inputs })
    */
   createAleoClient(options: {
+    paymentRecipients?: PaymentRecipientResolver
     recordManagement?: RecordManagementConfig
     privateKey: string
     networkUrl?: string
@@ -1437,6 +1444,7 @@ function buildSdk(initialNetwork: SupportedNetwork, initialSdk: SdkModule): Aleo
   }
 
   function createAleoClient(options: {
+    paymentRecipients?: PaymentRecipientResolver
     recordManagement?: RecordManagementConfig
     privateKey: string
     networkUrl?: string
@@ -1546,6 +1554,7 @@ function buildSdk(initialNetwork: SupportedNetwork, initialSdk: SdkModule): Aleo
       recordProvider: records,
       // Pass record settings when creating the client so every wallet action uses them.
       recordManagement: options.recordManagement,
+      paymentRecipients: options.paymentRecipients ?? createPaymentRecipientResolver(),
     }).extend(provableApiActions())
 
     return { publicClient, walletClient, account }
@@ -1763,7 +1772,7 @@ export function createDevnodeClient(options?: {
     },
   }
 
-  const walletClient = createWalletClient({ account, transport, proving, recordManagement: options?.recordManagement })
+  const walletClient = createWalletClient({ account, transport, proving, recordManagement: options?.recordManagement, paymentRecipients: createPaymentRecipientResolver() })
 
   return { publicClient, walletClient, account }
 }

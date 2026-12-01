@@ -1,3 +1,4 @@
+import { assertNoExchangeInputs } from '../../utils/assertNoExchangeInputs.js'
 import { AccountNotFoundError, ProvingNotConfiguredError, SimulateNotSupportedError } from '../../errors/errors.js'
 import type { Client } from '../../clients/createClient.js'
 import type { RawSimulateResult } from '../../types/proving.js'
@@ -37,6 +38,7 @@ export type SimulateContractReturnType = RawSimulateResult
  * @param client Wallet client with a local account and proving config.
  * @param params Program, function, inputs, and optional source/import overrides.
  * @returns The outputs of every transition the call would produce.
+ * @throws ConfigurationError When raw inputs contain an unresolved exchange address. Use transfer with paymentRecipients configured.
  * @throws AccountNotFoundError if the client has no signing account.
  * @throws SimulateNotSupportedError if the account is an RPC (wallet) account.
  * @throws ProvingNotConfiguredError if the proving config lacks `simulate`.
@@ -52,6 +54,7 @@ export async function simulateContract(
   client: Client,
   params: SimulateContractParameters,
 ): Promise<SimulateContractReturnType> {
+  assertNoExchangeInputs(params.inputs)
   const account = client.account
   if (!account || !('sign' in account)) {
     throw new AccountNotFoundError()

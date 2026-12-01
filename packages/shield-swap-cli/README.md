@@ -540,3 +540,8 @@ transfers and default to zero. Unused tokens remain collectible on the successor
 Omitted token minimums default to zero; supply minimums to constrain consumption.
 The entire old position closes, its owner and withdrawal address carry over,
 and no token swap occurs. The from-amounts liquidity preview is an estimate.
+
+
+ARC-0031 exchange addresses require public payments. The `mint` command uses the
+signing account's canonical address for both the private position and withdrawal;
+exchange-marked recipients are not compatible with those private record outputs.

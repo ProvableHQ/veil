@@ -49,6 +49,17 @@ beforeEach(() => {
 })
 
 describe('mint — wallet path without the WASM peer', () => {
+  it.each(['recipient', 'withdrawal'])('rejects an exchange %s before reading pools or prompting the wallet', async field => {
+    const request = vi.fn()
+    const client = { account: { type: 'rpc', address: 'aleo1me' }, request } as unknown as Client
+    await expect(mint(client, {
+      recipient: 'aleo1recipient', withdrawal: 'aleo1withdrawal',
+      [field]: 'aleox1ml2xr6fawppd6uaf8gn95uy2fpqqg8gk74k0lu8na7uvayk64v8qu8hw5u',
+    } as any)).rejects.toThrow('public delivery')
+    expect(request).not.toHaveBeenCalled()
+    expect(writeMock).not.toHaveBeenCalled()
+  })
+
   it('returns positionTokenId: undefined, exactly the pre-derivation shape', async () => {
     writeMock.mockResolvedValue('at1walletmint')
     const res = await mint(walletClient(), {

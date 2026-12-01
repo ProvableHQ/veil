@@ -1,3 +1,4 @@
+import { assertBridgeRecipient } from '../utils/paymentRecipient.js'
 import { BridgeError } from '../errors/bridgeErrors.js'
 import type {
   BridgeExecutionStep,
@@ -83,7 +84,7 @@ function hyperlaneSteps(
  * @param registry Supported chains, assets, and bridge provider deployments.
  * @param params Desired source asset, destination asset, amount, recipient, provider, sender, and Aleo privacy preference.
  * @returns The route, assets, amount, recipient, and stages required for the cross-chain transfer.
- * @throws BridgeError When no available provider supports the requested transfer, the amount cannot be represented by both assets, or the recipient is invalid for the destination chain.
+ * @throws BridgeError When the recipient carries an unsupported ARC-0031 exchange instruction, or when no available provider supports the requested transfer, the amount cannot be represented by both assets, or the recipient is invalid for the destination chain.
  *
  * @example
  * const plan = prepare(registry, {
@@ -97,6 +98,7 @@ export function prepare(
   registry: BridgeRegistry,
   params: PrepareParameters,
 ): BridgePlan {
+  assertBridgeRecipient(params.recipient)
   // Resolve both chain-specific asset representations before route selection.
   // The same symbol can refer to different contracts or programs on each chain.
   const sourceAsset = registry.assets.find((asset) => asset.chainId === params.source.chain && asset.key === params.source.asset)

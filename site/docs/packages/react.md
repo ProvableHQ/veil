@@ -48,3 +48,12 @@ function App() {
 See [React overview](/react/overview), [`VeilProvider`](/react/veil-provider),
 and [`useVeilWallet`](/react/use-veil-wallet) for the full provider and hook
 API.
+
+
+## ARC-0031 recipients
+
+`useVeilWallet({ paymentRecipients })` forwards an optional resolver to the
+connected client. A stable `createPaymentRecipientResolver()` from the SDK binding
+validates exchange addresses without adding an SDK dependency to the React
+package itself. Without a resolver, marked or structured transfers are refused
+before a wallet prompt; ordinary address strings retain existing behavior.

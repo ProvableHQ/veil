@@ -1,3 +1,4 @@
+import { assertBridgeRecipient } from '../utils/paymentRecipient.js'
 import type { TransactionInput } from '@provablehq/veil-core'
 import { requireAleoClientWithWallet, type BridgeChainClients } from '../connections/resolve.js'
 import { BridgeError } from '../errors/bridgeErrors.js'
@@ -18,11 +19,12 @@ import { resolveComplianceProof } from '../utils/resolveComplianceProof.js'
  * @param clients Network and wallet access for Aleo.
  * @param params Asset, amount, optional private record and public recipient, fee preference, freeze-list proof, and proving progress callbacks.
  * @returns The submitted Aleo transaction identifier and exact converted amount.
- * @throws BridgeError When the asset cannot be converted publicly, the amount or private record is invalid, required wallet access is unavailable, or submission fails.
+ * @throws BridgeError When the recipient carries an unsupported ARC-0031 exchange instruction, or when the asset cannot be converted publicly, the amount or private record is invalid, required wallet access is unavailable, or submission fails.
  * @example
  * await unshield(registry, clients, { asset: { chain: 'aleo', asset: 'sol' }, amount: '0.1' })
  */
 export async function unshield(registry: BridgeRegistry, clients: BridgeChainClients, params: UnshieldParameters): Promise<AleoPrivacyExecution> {
+  assertBridgeRecipient(params.recipient)
   const asset = resolvePrivacyAsset(registry, params.asset, 'unshielding')
   const { amountAtomic, literal } = privacyAmount(asset, params.amount, 'Unshielding')
   const { publicClient, walletClient } = requireAleoClientWithWallet(registry, clients, asset.chainId, `unshield ${asset.symbol}`)

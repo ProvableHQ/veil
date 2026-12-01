@@ -46,3 +46,13 @@ const walletClient = createWalletClient({
 The adapter transport only handles wallet-specific methods — read methods
 fall through to the `http()` transport in the `fallback` chain. See
 [Wallet client](/clients/wallet-client) for the full client surface.
+
+
+## ARC-0031 recipients
+
+`fromWalletAdapter(adapter, { paymentRecipients })` carries an optional resolver
+into `createWalletClient`. Preserve that configuration when adding an HTTP
+fallback. Resolution follows the connected wallet's current network and refuses
+incompatible delivery before prompting. The adapter has no mandatory SDK/WASM
+dependency; applications can inject `createPaymentRecipientResolver()` from the
+SDK binding. Raw wallet calls containing marked recipients are refused.
