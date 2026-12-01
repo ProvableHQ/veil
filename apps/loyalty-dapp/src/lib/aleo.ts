@@ -6,6 +6,7 @@
  * @provablehq/sdk imports.
  */
 import {
+  type PaymentRecipientResolver,
   createPublicClient,
   createWalletClient,
   http,
@@ -27,11 +28,20 @@ export const publicClient = createPublicClient({
 // ---------------------------------------------------------------------------
 // Wallet client — created when a wallet connects
 // ---------------------------------------------------------------------------
-export function createAleoWalletClient(adapter: AleoWalletAdapter) {
-  const { account, transport: walletTransport } = fromWalletAdapter(adapter)
+/**
+ * Creates the loyalty dApp's wallet client with optional payment validation.
+ * @param adapter Connected wallet used for signing and proving.
+ * @param options Optional recipient policy. Defaults to unconfigured.
+ * @returns A wallet client with HTTP read fallback and disabled record reservations.
+ * @throws When the wallet adapter is disconnected.
+ * @example const client = createAleoWalletClient(adapter, { paymentRecipients })
+ */
+export function createAleoWalletClient(adapter: AleoWalletAdapter, options?: { paymentRecipients?: PaymentRecipientResolver }) {
+  const { account, transport: walletTransport, paymentRecipients } = fromWalletAdapter(adapter, options)
 
   return createWalletClient({
     account,
+    paymentRecipients,
     // Wallet transport handles executions; http handles reads as fallback
     transport: fallback([walletTransport, http(API_URL, { network: 'mainnet' })]),
     // Configure record planning without enabling reservations on wallet writes.

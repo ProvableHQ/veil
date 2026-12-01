@@ -1506,3 +1506,12 @@ await client.collect({
 The CLI and agent/MCP write handlers use the SDK default generator. Existing
 providers remain compatible, including explicit legacy empty-witness providers
 for deployments that accept them. Omission now checks the actual current list.
+
+
+## ARC-0031 recipients
+
+Liquidity positions and their withdrawal payouts deliver private records.
+`mint` rejects an exchange-marked `recipient` or `withdrawal` before pool reads
+or wallet requests because ARC-0031 requires public delivery. Do not remove the
+marker to bypass the requirement. A public payment uses Veil's configured
+`transfer` action separately from the liquidity action.

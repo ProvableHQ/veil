@@ -148,7 +148,7 @@ export function createWalletHandlers(walletClient: WalletClient): Record<string,
         throw new Error('Expected an encoded proof string or a wallet freezelist proof request.')
       }
       const txId = await walletClient.transfer({
-        to: input.to as string,
+        to: input.to as TransferParameters['to'],
         amount: BigInt(input.amount),
         asset: input.asset as string | undefined,
         visibility: input.visibility as TransferParameters['visibility'],

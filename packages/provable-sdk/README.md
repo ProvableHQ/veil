@@ -436,3 +436,44 @@ See the [record management guide](../../site/docs/guides/record-inventory.md)
 for memory and SQLite setup, configuration defaults, fees, joins/splits, and
 recovery. The [concurrent swaps example](../../examples/shield-swap/concurrent-swaps.ts)
 composes this client with Shield Swap and persists both reservation and claim data.
+
+
+## ARC-0031 payments
+
+`parsePaymentRecipient`, `encodeExchangeAddress`, `resolvePaymentRecipient`, and
+`PaymentRecipientError` expose the Provable SDK implementation. Parsing validates
+the original lowercase spelling and returns a frozen object suitable for review
+and JSON storage. Keep that object or the original marked address through retries;
+retaining only its canonical address loses the public-delivery instruction.
+
+```ts
+import { loadNetwork, parsePaymentRecipient } from '@provablehq/veil-aleo-sdk'
+
+const aleo = await loadNetwork('testnet')
+const { walletClient } = aleo.createAleoClient({ privateKey: PRIVATE_KEY })
+const recipient = parsePaymentRecipient(
+  'aleox1ml2xr6fawppd6uaf8gn95uy2fpqqg8gk74k0lu8na7uvayk64v8qu8hw5u',
+)
+const transactionId = await walletClient.transfer({
+  to: recipient,
+  amount: 1_000_000n,
+  visibility: 'public',
+})
+```
+
+SDK-created clients configure the resolver automatically. Native credits public
+and private-to-public delivery are supported on mainnet and testnet. Native
+`unshield` requires an explicit private credits `record`. The resolver refuses
+private output and unknown delivery with SDK codes `public_delivery_required`
+and `unknown_delivery`; invalid input uses `invalid_address` or `invalid_recipient`.
+
+For a manually created wallet client, pass
+`paymentRecipients: createPaymentRecipientResolver()`. An optional `getDelivery`
+callback can classify additional **reviewed** network/program/function deployments.
+Do not classify a custom deployment from its function name or token standard alone.
+No Shield deployment table is imported. The resolver performs no network requests,
+signing, or proving.
+
+This feature requires the [development SDK](../../docs/arc0031-development.md)
+until its helpers are published. Wallet adapter and React consumers can inject
+the resolver without making WASM a mandatory dependency of those packages.

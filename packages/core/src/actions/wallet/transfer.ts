@@ -1,3 +1,6 @@
+import { paymentRecipientGuard } from '../../utils/paymentRecipientGuard.js'
+import { ConfigurationError } from '../../errors/errors.js'
+import type { PaymentRecipientInput } from '../../types/paymentRecipient.js'
 import type { Client } from '../../clients/createClient.js'
 import type { TransactionInput } from '../../types/inputRequest.js'
 import type { FreezelistProofInput } from '../../utils/freezelistProof.js'
@@ -13,7 +16,7 @@ export type TransferVisibility = 'public' | 'private' | 'shield' | 'unshield'
 /**
  * Parameters for `walletClient.transfer`.
  *
- * @property to Recipient address (`aleo1...`).
+ * @property to Original payment address or preserved recipient. Marked and structured recipients require the client's paymentRecipients resolver; the resolver validates actual delivery before any wallet prompt or proving.
  * @property amount Amount in the asset's base units — microcredits for
  *   `credits.aleo` — as an atomic integer.
  * @property visibility Optional transfer visibility mode. Defaults to `'public'`.
@@ -28,12 +31,12 @@ export type TransferVisibility = 'public' | 'private' | 'shield' | 'unshield'
  *   require one (e.g. usdcx_stablecoin.aleo, usad_stablecoin.aleo take a
  *   `[MerkleProof; 2u32]`). Accepts an encoded string or a wallet-derived
  *   freezelist request; defaults to no proof. Ignored for `public`/`shield`.
- * @property record Optional literal or wallet-selected ARC-22 token record inserted
+ * @property record Private credits record required for an ARC-0031 native unshield transfer (inserted before the recipient); otherwise optional literal or wallet-selected ARC-22 token record inserted
  *   after recipient and amount on `private`/`unshield` transfers. Defaults to no explicit record, preserving
  *   the existing recipient/amount shape. Ignored for `public`/`shield`.
  */
 export type TransferParameters = {
-  to: string
+  to: PaymentRecipientInput
   amount: bigint
   visibility?: TransferVisibility
   asset?: string
@@ -90,6 +93,7 @@ function getFunctionName(visibility: TransferVisibility): string {
  * @param client Wallet client with an account attached.
  * @param params Recipient, amount, and optional visibility, asset, width, proof, and record.
  * @returns The transaction id to poll with `transactionStatus`.
+ * @throws ConfigurationError When a marked or structured recipient has no resolver. Recipient validation errors propagate before proving or wallet access.
  * @throws AccountNotFoundError if the client has no signing account.
  * @throws ProvingNotConfiguredError if the account is local and the client has no proving config.
  *
@@ -107,19 +111,40 @@ export async function transfer(
   const visibility = params.visibility ?? 'public'
   const asset = params.asset ?? 'credits.aleo'
   const functionName = getFunctionName(visibility)
+  // Resolve the instruction before any asynchronous record or proving work.
+  let to = params.to
+  let assertRecipient: (() => void) | undefined
+  if (typeof to !== 'string' || /^aleox/i.test(to.trim())) {
+    if (!client.paymentRecipients) throw new ConfigurationError('ARC-0031 transfers require paymentRecipients configuration')
+    const recipient = typeof to === 'string' ? to : Object.freeze({ ...to })
+    const resolver = client.paymentRecipients
+    const resolve = () => resolver.resolve({ recipient, program: asset, function: functionName, network: client.transport.config.network ?? undefined })
+    to = resolve()
+    const canonical = to
+    assertRecipient = () => {
+      if (resolve() !== canonical) throw new ConfigurationError('Payment recipient changed during transaction preparation')
+    }
+    if (typeof to !== 'string' || /^aleox/i.test(to.trim())) throw new ConfigurationError('Payment recipient resolver must return a canonical address')
+  }
   const width = params.amountWidth ?? 'u64'
 
   // The proof rides only on the private side — public-side functions of the
   // compliance programs do not take one.
   const isPrivateSide = visibility === 'private' || visibility === 'unshield'
-  const inputs: TransactionInput[] = [params.to, `${params.amount}${width}`]
-  if (isPrivateSide && params.record !== undefined) inputs.push(params.record)
-  if (isPrivateSide && params.merkleProof) inputs.push(params.merkleProof)
+  const nativeExchangeUnshield = !!assertRecipient && asset === 'credits.aleo' && visibility === 'unshield'
+  if (nativeExchangeUnshield && params.record === undefined) throw new ConfigurationError('ARC-0031 native unshield transfers require a private credits record')
+  const inputs: TransactionInput[] = nativeExchangeUnshield
+    ? [params.record!, to, `${params.amount}${width}`]
+    : [to, `${params.amount}${width}`]
+  if (isPrivateSide && params.record !== undefined && !nativeExchangeUnshield) inputs.push(params.record)
+  if (isPrivateSide && params.merkleProof && !nativeExchangeUnshield) inputs.push(params.merkleProof)
 
-  return writeContract(client, {
+  const request = {
+    ...(assertRecipient ? { [paymentRecipientGuard]: assertRecipient } : {}),
     program: asset,
     function: functionName,
     inputs,
     privateFee: isPrivateSide,
-  })
+  }
+  return writeContract(client, request)
 }

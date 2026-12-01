@@ -108,3 +108,19 @@ transfers, for programs whose transfer functions require one (e.g.
 usdcx_stablecoin.aleo, usad_stablecoin.aleo take a `[MerkleProof; 2u32]`).
 Pass it pre-formatted as a single Aleo input string. Ignored for
 `public`/`shield` visibility, where those programs take no proof.
+
+
+## ARC-0031 delivery requirements
+
+`to` also accepts a preserved recipient with `canonicalAddress`, `suppliedAddress`,
+and `recipientRequirement`. Marked `aleox1…` and structured inputs require the
+client's optional `paymentRecipients` resolver. SDK-created clients configure it
+automatically; other clients can pass `createPaymentRecipientResolver()` from
+`@provablehq/veil-aleo-sdk`. This default verifies native credits delivery on
+mainnet and testnet; additional deployments require a reviewed classifier.
+
+Public and unshield funding can satisfy an exchange recipient; private and shield
+delivery cannot. Native ARC-0031 unshield transfers require a private credits
+`record`, which is inserted **before** recipient and amount. Keep the marked
+string or complete recipient object through review, storage, and retries. Generic
+program calls refuse unresolved exchange addresses.

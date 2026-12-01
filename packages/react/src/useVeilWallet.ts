@@ -6,6 +6,7 @@ import {
   http,
   fallback,
   type Network,
+  type PaymentRecipientResolver,
   type PublicClient,
   type TxHistoryResult,
   type WalletClient,
@@ -17,6 +18,7 @@ const DEFAULT_API_URL = 'https://edge.provable.com/api/v2'
 /**
  * Options for {@link useVeilWallet}.
  *
+ * @property paymentRecipients Optional recipient validation and delivery policy. Defaults to unconfigured; provide an SDK resolver to support ARC-0031 transfers.
  * @property rpcUrl Node endpoint both clients read through (and the wallet
  *   client falls back to). Defaults to the Provable API,
  *   `https://edge.provable.com/api/v2`.
@@ -25,6 +27,7 @@ const DEFAULT_API_URL = 'https://edge.provable.com/api/v2'
  *   the transport to one network regardless of the wallet.
  */
 export interface UseVeilWalletConfig {
+  paymentRecipients?: PaymentRecipientResolver
   rpcUrl?: string
   network?: 'mainnet' | 'testnet'
 }
@@ -90,6 +93,7 @@ export interface UseVeilWalletReturn {
 export function useVeilWallet(config?: UseVeilWalletConfig): UseVeilWalletReturn {
   const { rpcUrl = DEFAULT_API_URL } = config ?? {}
 
+  const paymentRecipients = config?.paymentRecipients
   const wallet = useWallet()
 
   // Derive network from the wallet provider context, with config override
@@ -127,13 +131,14 @@ export function useVeilWallet(config?: UseVeilWalletConfig): UseVeilWalletReturn
       algorithmsSupported: () => wallet.algorithmsSupported(),
     }
 
-    const { account, transport: walletTransport } = fromWalletAdapter(adapter)
+    const { account, transport: walletTransport, paymentRecipients: walletPaymentRecipients } = fromWalletAdapter(adapter, { paymentRecipients })
 
     return createWalletClient({
       account,
+      paymentRecipients: walletPaymentRecipients,
       transport: fallback([walletTransport, http(rpcUrl, { network })]),
     })
-  }, [wallet.connected, wallet.address, wallet.network, rpcUrl, network])
+  }, [wallet.connected, wallet.address, wallet.network, rpcUrl, network, paymentRecipients])
 
   const connect = async (walletName?: string) => {
     if (walletName) {

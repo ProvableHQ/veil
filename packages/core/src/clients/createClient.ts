@@ -1,3 +1,4 @@
+import type { PaymentRecipientResolver } from '../types/paymentRecipient.js'
 import type { AnyAccount } from '../types/account.js'
 import type { ProvingConfig } from '../types/proving.js'
 import type { RecordManagementConfig } from '../inventory/types.js'
@@ -14,6 +15,7 @@ import { uid as createUid } from '../utils/uid.js'
  * @property name Optional human-readable name for the client. Defaults to `"Client"`.
  * @property proving Optional proving configuration selecting where zero-knowledge
  *   proofs are generated (wallet, local, or devnode). Omit for read-only clients.
+ * @property paymentRecipients Optional recipient validator and delivery policy. Defaults to unconfigured; marked and structured transfers then fail before submission.
  * @property recordManagement Optional record reservations and recovery. Defaults to disabled;
  *   omission or enabled: false leaves writes unchanged.
  * @property transport Transport that carries requests to the network.
@@ -23,6 +25,7 @@ export type ClientConfig = {
   key?: string | undefined
   name?: string | undefined
   proving?: ProvingConfig | undefined
+  paymentRecipients?: PaymentRecipientResolver | undefined
   recordManagement?: RecordManagementConfig | undefined
   transport: Transport
 }
@@ -39,6 +42,7 @@ export type ClientConfig = {
  * @property name Human-readable name for the client.
  * @property proving Proving configuration, or `undefined` when the client cannot
  *   produce transactions.
+ * @property paymentRecipients Optional recipient validator and delivery policy. Defaults to unconfigured; marked and structured transfers then fail before submission.
  * @property recordManagement Record reservation and recovery settings, or undefined when omitted.
  * @property request Transport request function, called to reach the network.
  * @property transport The transport backing `request`.
@@ -49,6 +53,7 @@ type ClientBase = {
   key: string
   name: string
   proving: ProvingConfig | undefined
+  paymentRecipients?: PaymentRecipientResolver | undefined
   recordManagement?: RecordManagementConfig | undefined
   request: Transport['request']
   transport: Transport
@@ -131,6 +136,7 @@ export function createClient(config: ClientConfig): Client {
     name = 'Client',
     proving,
     recordManagement,
+    paymentRecipients,
     transport,
   } = config
 
@@ -141,6 +147,7 @@ export function createClient(config: ClientConfig): Client {
     key,
     name,
     proving,
+    paymentRecipients,
     // Resolve record settings before action closures capture the client.
     recordManagement: configureRecordManagement(recordManagement, transport),
     request: transport.request,

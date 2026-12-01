@@ -1,4 +1,5 @@
 // Types
+export type { PaymentRecipient, PaymentRecipientInput, PaymentRecipientContext, PaymentRecipientResolver } from './types/paymentRecipient.js'
 export type {
   Account,
   SignerAccount,

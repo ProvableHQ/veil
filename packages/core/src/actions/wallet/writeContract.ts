@@ -1,3 +1,5 @@
+import { paymentRecipientGuard } from '../../utils/paymentRecipientGuard.js'
+import { assertNoExchangeInputs } from '../../utils/assertNoExchangeInputs.js'
 import { management } from '../../inventory/internal.js'
 import { manageRecordSpend, withoutManagement } from '../../inventory/spending.js'
 import { AccountNotFoundError, ProvingNotConfiguredError } from '../../errors/errors.js'
@@ -62,6 +64,7 @@ export type WriteContractReturnType = string
  * @param params Program, function, inputs, and fee/import options.
  * @returns The transaction id to poll with `transactionStatus`.
  * @throws RecordReservationConflictError if enabled management cannot acquire an execution input before proving.
+ * @throws ConfigurationError When raw inputs contain an unresolved exchange address. Use transfer with paymentRecipients configured.
  * @throws AccountNotFoundError if the client has no signing account.
  * @throws ProvingNotConfiguredError if the account is local and the client has no proving config.
  * @throws If `inputs` contains InputRequest objects on the local-proving path.
@@ -77,6 +80,9 @@ export async function writeContract(
   client: Client,
   params: WriteContractParameters,
 ): Promise<WriteContractReturnType> {
+  const assertRecipient = (params as WriteContractParameters & { [paymentRecipientGuard]?: () => void })[paymentRecipientGuard]
+  assertRecipient?.()
+  assertNoExchangeInputs(params.inputs)
   if (management(client)) {
     // Copy the input list and its request objects before awaiting reservations.
     // The inner call journals progress without reserving the inputs again.
@@ -130,6 +136,7 @@ export async function writeContract(
     // proved transaction, or reject the write if its fee exceeds the limit.
     await params.onProgress?.({ type: 'transaction-prepared', transactionId: tx.id, transaction: tx })
 
+    assertRecipient?.()
     const transactionId = await client.request({
       method: 'sendTransaction',
       params: { transaction: JSON.stringify(tx) },
