@@ -10,6 +10,8 @@ import { resolveTransferRoute } from '../../src/actions/internal/resolveTransfer
 import { createBridgeClient } from '../../src/clients/createBridgeClient.js'
 import { buildXReserveBurnCall } from '../../src/builders/buildXReserveBurnCall.js'
 import type { BridgeCheckpoint, BridgeRegistry } from '../../src/types/protocol.js'
+import { isRegistryVersionCompatible } from '../../src/registry/compatibility.js'
+import { NOVEMBER_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
 
 // Captured from main at 044fdcdede0adc53ef4d49836707bbbf9f12cd82,
 // before Arc/CCTP were added. Do not regenerate from the current registry.
@@ -24,6 +26,27 @@ const ALEO_RECIPIENT = 'aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqg
 const oldPlan = () => prepare(legacy, {
   source: { chain: 'aleo', asset: 'usdcx' }, destination: { chain: 'ethereum', asset: 'usdc' },
   amount: '2.5', recipient,
+})
+
+describe('JitoSOL registry upgrade', () => {
+  it.each(Object.keys(NOVEMBER_ROUTE_HASHES))('preserves the November deployment for %s', routeId => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-11-04.verulink-bsc.1', routeId)).toBe(true)
+  })
+
+  it('rejects new routes and altered old deployments under the November version', () => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-11-04.verulink-bsc.1',
+      'hyperlane:solana/jitosol->aleo/jitosol')).toBe(false)
+    const registry = { ...DEFAULT_BRIDGE_REGISTRY, routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route =>
+      route.id === 'verulink:aleo/aleo->bsc/aleo'
+        ? { ...route, metadata: { ...route.metadata, aleoTokenService: 'changed.aleo' } } : route) }
+    expect(isRegistryVersionCompatible(registry, '2026-11-04.verulink-bsc.1', 'verulink:aleo/aleo->bsc/aleo')).toBe(false)
+  })
+
+  it('recovers a November prepared checkpoint without signing or submitting', async () => {
+    const saved = checkpoint()
+    saved.route.registryVersion = '2026-11-04.verulink-bsc.1'
+    expect((await createBridgeClient().recover({ checkpoint: saved })).next).toBe('resume')
+  })
 })
 function checkpoint(): BridgeCheckpoint {
   const plan = oldPlan()

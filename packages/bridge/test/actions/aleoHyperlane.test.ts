@@ -21,6 +21,7 @@ const ROUTES = [
   ['hyperlane:aleo/bat->solana/bat', 'hyp_warp_token_bat_v2.aleo', '11111111111111111111111111111111', false],
   ['hyperlane:aleo/usdg->solana/usdg', 'hyp_warp_token_usdg_v2.aleo', '11111111111111111111111111111111', false],
   ['hyperlane:aleo/zec->solana/zec', 'hyp_warp_token_zec_v2.aleo', '11111111111111111111111111111111', false],
+  ['hyperlane:aleo/jitosol->solana/jitosol', 'hyp_warp_token_jitosol_v2.aleo', '11111111111111111111111111111111', false],
 ] as const
 
 const ETH_GAS_CONFIG_LITERAL = '{\n  gas_overhead: 159337u128,\n  exchange_rate: 402u128,\n  gas_price: 1000000000u128\n}'
@@ -43,7 +44,7 @@ function plan(routeId: string = ROUTES[0][0], recipient: string = ROUTES[0][2]) 
 }
 
 describe('Aleo Hyperlane transfer_remote', () => {
-  it.each([ROUTES[5], ROUTES[6], ROUTES[7], ROUTES[8], ROUTES[9]] as const)(
+  it.each([ROUTES[5], ROUTES[6], ROUTES[7], ROUTES[8], ROUTES[9], ROUTES[10]] as const)(
     'matches the reviewed on-chain app metadata for %s', (routeId, program, recipient) => {
       const call = buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, { plan: plan(routeId, recipient) })
       expect((call.inputs[0] as string).replace(/\s/g, '')).toBe(warpMetadata[program].metadata.replace(/\s/g, ''))

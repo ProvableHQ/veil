@@ -74,10 +74,10 @@ describe('quoteSolanaHyperlaneTransfer', () => {
     await expect(quoteSolanaHyperlaneTransfer(registry, client(rpc), { plan })).rejects.toThrow(BridgeError)
   })
 
-  it('quotes SPL collateral in token atomic units without adding it to the SOL requirement', async () => {
+  it.each(['zec', 'jitosol'])('quotes %s collateral without adding its token amount to the SOL requirement', async asset => {
     const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
-      source: { chain: 'solana', asset: 'zec' },
-      destination: { chain: 'aleo', asset: 'zec' },
+      source: { chain: 'solana', asset },
+      destination: { chain: 'aleo', asset },
       bridgeProtocol: 'hyperlane',
       amount: '0.0001',
       sender: 'D4jZ2sNktKgTrhWVMnjZb5BXP7MMh9N3y5ZLwkyKfozb',
@@ -87,7 +87,7 @@ describe('quoteSolanaHyperlaneTransfer', () => {
 
     const quote = await quoteSolanaHyperlaneTransfer(DEFAULT_BRIDGE_REGISTRY, client(rpc), { plan })
 
-    expect(quote.amountLamports).toBe(10_000n)
+    expect(quote.amountLamports).toBe(asset === 'jitosol' ? 100_000n : 10_000n)
     expect(quote.totalLamports).toBe(
       quote.igpPaymentLamports + quote.networkFeeLamports + quote.rentLamports,
     )

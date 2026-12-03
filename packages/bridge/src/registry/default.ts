@@ -39,6 +39,7 @@ const assets: ProtocolBridgeAsset[] = [
   { id: 'aleo/bat', key: 'bat', chainId: 'aleo', symbol: 'BAT', name: 'Hyperlane BAT', decimals: 18, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_bat_v2.aleo', tokenId: 'aleo1n6kjmle3t0prrwjgpwc87zytasmjdeud5rrwuuawk57ex85qr5fqcv8xzg' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_bat.aleo' } },
   { id: 'aleo/usdg', key: 'usdg', chainId: 'aleo', symbol: 'USDG', name: 'Hyperlane USDG', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdg_v2.aleo', tokenId: 'aleo1s4r80dv7pcggdnzsavjv45r54zjydl2jn64dejerpk6pgnfj5cysj7zzuu' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_usdg.aleo' } },
   { id: 'aleo/zec', key: 'zec', chainId: 'aleo', symbol: 'ZEC', name: 'Hyperlane ZEC', decimals: 8, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_zec_v2.aleo', tokenId: 'aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_zec.aleo' } },
+  { id: 'aleo/jitosol', key: 'jitosol', chainId: 'aleo', symbol: 'JitoSOL', name: 'Hyperlane Jito Staked SOL', decimals: 9, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_jitosol_v2.aleo', tokenId: 'aleo1ddzfn6efsuud7lrskycw9mvyzus04jyfu2pqhe0h9jpur8c7dv9sg8e8dt' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_jitosol.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
   { id: 'aleo/usad', key: 'usad', chainId: 'aleo', symbol: 'USAD', name: 'USAD', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'usad_stablecoin.aleo' }, addressValidationRegex: ALEO_ADDRESS },
   { id: 'ethereum/usdc', key: 'usdc', chainId: 'ethereum', symbol: 'USDC', name: 'USD Coin', decimals: 6, kind: 'token', locator: { kind: 'evm-contract', value: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' }, addressValidationRegex: EVM_ADDRESS },
   { id: 'base/usdc', key: 'usdc', chainId: 'base', symbol: 'USDC', name: 'USD Coin', decimals: 6, kind: 'token', locator: { kind: 'evm-contract', value: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' }, addressValidationRegex: EVM_ADDRESS },
@@ -55,6 +56,7 @@ const assets: ProtocolBridgeAsset[] = [
   { id: 'solana/bat', key: 'bat', chainId: 'solana', symbol: 'BAT', name: 'Basic Attention Token', decimals: 8, kind: 'token', locator: { kind: 'solana-mint', value: 'EPeUFDgHRxs9xxEPVaL6kfGQvCon7jmAWKVUHuux1Tpz' }, addressValidationRegex: SOLANA_ADDRESS },
   { id: 'solana/usdg', key: 'usdg', chainId: 'solana', symbol: 'USDG', name: 'Global Dollar', decimals: 6, kind: 'token', locator: { kind: 'solana-mint', value: '2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH' }, addressValidationRegex: SOLANA_ADDRESS },
   { id: 'solana/zec', key: 'zec', chainId: 'solana', symbol: 'ZEC', name: 'Zcash', decimals: 8, kind: 'token', locator: { kind: 'solana-mint', value: 'A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS' }, addressValidationRegex: SOLANA_ADDRESS },
+  { id: 'solana/jitosol', key: 'jitosol', chainId: 'solana', symbol: 'JitoSOL', name: 'Jito Staked SOL', decimals: 9, kind: 'token', locator: { kind: 'solana-mint', value: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn' }, addressValidationRegex: SOLANA_ADDRESS },
   { id: 'solana/aleo', key: 'aleo', chainId: 'solana', symbol: 'ALEO', name: 'Hyperlane ALEO', decimals: 6, kind: 'token', addressValidationRegex: SOLANA_ADDRESS },
   { id: 'base/aleo', key: 'aleo', chainId: 'base', symbol: 'ALEO', name: 'Hyperlane ALEO', decimals: 6, kind: 'token', addressValidationRegex: EVM_ADDRESS },
   { id: 'hyperevm/aleo', key: 'aleo', chainId: 'hyperevm', symbol: 'ALEO', name: 'Hyperlane ALEO', decimals: 6, kind: 'token', addressValidationRegex: EVM_ADDRESS },
@@ -103,6 +105,7 @@ const ALEO_SOL_REMOTE_ROUTER_SOURCE = 'https://api.explorer.provable.com/v2/main
 const ALEO_SOL_HYPERLANE_CONFIG_SOURCE = 'https://github.com/hyperlane-xyz/hyperlane-registry/blob/418056e21734d26a7d14692e0ec5e902cc9e86bf/deployments/warp_routes/SOL/aleo-config.yaml'
 const ALEO_MAILBOX_PROGRAM_SOURCE = 'https://explorer.provable.com/program/hyp_mailbox.aleo'
 const ALEO_MAILBOX_METADATA_SOURCE = 'https://api.explorer.provable.com/v2/mainnet/program/hyp_mailbox.aleo/mapping/mailbox/true'
+const JITOSOL_PROGRAM_SOURCE = 'https://explorer.provable.com/program/hyp_warp_token_jitosol_v2.aleo'
 
 const ETHEREUM_HYPERLANE_COMMON = {
   sourceChainId: 1,
@@ -239,6 +242,39 @@ const SOLANA_ZEC_METADATA = {
     ZEC_HYPERLANE_CONFIG_SOURCE,
   ),
   solanaSampleTransferSource: ZEC_SOLANA_SAMPLE_TRANSFER_SOURCE,
+} as const
+
+// Pins the Aleo route independently of the registry's Eclipse JitoSOL route.
+// Account bytes and Aleo mappings are captured in test/fixtures/jitosol-mainnet.json
+// (SHA-256 347c86285301f690e02fd9e88a2f4b2062997a61afbd7eedae6a9ae693badc45).
+// The registry commit below corroborates the collateral mint; the Solana
+// router, reciprocal enrollment, and IGP come from finalized mainnet accounts.
+const SOLANA_JITOSOL_METADATA = {
+  routerType: 'spl-collateral',
+  warpProgramAddress: 'gMNoFLzCT5qAyURkcuKrtjqs4ptZvc88PqFiC9Ws9kF',
+  tokenPda: '2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf',
+  dispatchAuthorityPda: '4vmByP37yvEJCmwje4Gaz1ijyvRHqyC27KDjPDH5Lkhd',
+  splTokenProgramAddress: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  collateralMintAddress: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+  escrowPda: 'F8sAgKcK5zR4UBhaC4XZv1BAyZJGmsB23FwwgZJ4YyaX',
+  mailboxProgramAddress: 'E588QtVUvresuXq2KoNEwAmoifCzYGpRBdHByN9KQMbi',
+  mailboxOutboxPda: 'BvZpTuYLAR77mPhH4GtvwEWUTs53GQqkgBNuXpCePVNk',
+  igpProgramAddress: 'BhNcatUDC2D5JTyeaqrdSukiVFsEHK7e3hVmKMztwefv',
+  igpProgramDataPda: '8Cv4PHJ6Cf3xY7dse7wYeZKtuQv9SAN6ujt5w22a2uho',
+  igpAccount: 'JAvHW21tYXE9dtdG83DReqU2b4LUexFuCbtJT5tF8X6M',
+  igpOverheadAccount: 'AkeHBbE5JkwVppujCQQ6WuxsVsJtruBAjUo6fDCFp6fF',
+  splNoopProgramAddress: 'noopb9bkMVfRPU8AsbpTUg8AQkHtKwMYZiFUjNRtMmV',
+  destinationRouter: 'hyp_warp_token_jitosol_v2.aleo/aleo1ddzfn6efsuud7lrskycw9mvyzus04jyfu2pqhe0h9jpur8c7dv9sg8e8dt',
+  destinationDomain: 1634493807,
+  // The token stores 60,000 gas and its OverheadIgp adds 400,000 for Aleo.
+  destinationGasAmount: '460000',
+  registryCommit: '44533d1c3a80ef5c94c30afd9dac19d054874fea',
+  collateralConfigSource: 'https://github.com/hyperlane-xyz/hyperlane-registry/blob/44533d1c3a80ef5c94c30afd9dac19d054874fea/deployments/warp_routes/jitoSOL/eclipsemainnet-solanamainnet-config.yaml',
+  solanaReviewedAt: '2026-12-03T00:00:00Z',
+  solanaConfigSource: 'https://explorer.solana.com/address/2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf',
+  solanaSlot: 477073639,
+  solanaGasSlot: 477073825,
+  deploymentSnapshotSha256: '347c86285301f690e02fd9e88a2f4b2062997a61afbd7eedae6a9ae693badc45',
 } as const
 
 // Intentionally non-live values used only to expose the Aleo transfer_remote ABI.
@@ -409,6 +445,23 @@ const ALEO_ZEC_APP_METADATA = {
   aleoTokenOwner: 'aleo1yv5gy4l5g82dcu47260t6lpls4xvg29zpg2m06jdwvdtm8m06gzsysx6dy',
 } as const
 
+const ALEO_JITOSOL_APP_METADATA = {
+  aleoAppMetadataVerified: true,
+  aleoProgramSource: JITOSOL_PROGRAM_SOURCE,
+  aleoAppMetadataSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo/mapping/app_metadata/true',
+  aleoAppMetadataReviewedAt: '2026-12-03',
+  aleoProgramEdition: 0,
+  aleoProgramSha256: '3dba18f98dd47b90ef6da018ec84e335a51f6d75dee61d15e248c8e24498ef2a',
+  aleoTokenProgramSha256: '6b07e38928bc728d7c2638622dd5c27ba4fdf9ca61a96644f5aedba5b6bcbc62',
+  aleoTokenType: '1',
+  aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
+  aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
+  aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
+  aleoTokenId: '5164705329748376016855377778341281224580418758819550543636912245638719685739field',
+  aleoLocalDecimals: 9,
+  aleoRemoteDecimals: 9,
+} as const
+
 function newWarpRouteAleoRemoteRouter(
   program: string,
   destinationDomain: number,
@@ -483,6 +536,17 @@ const ALEO_ZEC_SOLANA_REMOTE_ROUTER = {
   ),
   aleoRemoteRouterSolanaAddress: '2RBzic8nUNJ8KngRRbsCEjkeM9CtpQN2CCqU1cs1n2y5',
   aleoSampleTransferSource: ZEC_SOLANA_SAMPLE_TRANSFER_SOURCE,
+} as const
+
+const ALEO_JITOSOL_SOLANA_REMOTE_ROUTER = {
+  ...newWarpRouteAleoRemoteRouter(
+    'hyp_warp_token_jitosol_v2.aleo',
+    1399811149,
+    '[10u8, 20u8, 176u8, 200u8, 193u8, 162u8, 31u8, 55u8, 17u8, 33u8, 148u8, 71u8, 30u8, 203u8, 222u8, 65u8, 249u8, 215u8, 237u8, 129u8, 239u8, 195u8, 109u8, 187u8, 15u8, 250u8, 12u8, 247u8, 15u8, 113u8, 247u8, 204u8]',
+    '300000',
+  ),
+  aleoRemoteRouterReviewedAt: '2026-12-03',
+  aleoRemoteRouterSolanaAddress: SOLANA_JITOSOL_METADATA.warpProgramAddress,
 } as const
 
 const ALEO_ETH_REMOTE_ROUTER = {
@@ -657,6 +721,7 @@ const SOL_PAUSE_SOURCES = hyperlanePauseSources('hyp_warp_token_sol_v2.aleo', 'p
 const BAT_PAUSE_SOURCES = hyperlanePauseSources('hyp_warp_token_bat_v2.aleo', 'pause__', 'shield_arc22_bat.aleo')
 const USDG_PAUSE_SOURCES = hyperlanePauseSources('hyp_warp_token_usdg_v2.aleo', 'pause__', 'shield_arc22_usdg.aleo')
 const ZEC_PAUSE_SOURCES = hyperlanePauseSources('hyp_warp_token_zec_v2.aleo', 'pause__', 'shield_arc22_zec.aleo')
+const JITOSOL_PAUSE_SOURCES = hyperlanePauseSources('hyp_warp_token_jitosol_v2.aleo', 'pause__', 'shield_arc22_jitosol.aleo')
 
 // xReserve mints and burns run through the bridge program and the stablecoin
 // program on Aleo, and every EVM leg calls the xReserve contract, which is
@@ -796,6 +861,8 @@ const routes: ProtocolBridgeRoute[] = [
   route('hyperlane:aleo/usdg->solana/usdg', 'hyperlane', 'mainnet', 'aleo/usdg', 'solana/usdg', 'active', 'USDG/aleo', { ...SOLANA_USDG_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdg_v2.aleo', 1399811149), ...ALEO_USDG_APP_METADATA, ...ALEO_USDG_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: USDG_HYPERLANE_CONFIG_SOURCE }, USDG_HYPERLANE_CONFIG_SOURCE, USDG_PAUSE_SOURCES),
   route('hyperlane:solana/zec->aleo/zec', 'hyperlane', 'mainnet', 'solana/zec', 'aleo/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...ALEO_MAILBOX_METADATA }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
   route('hyperlane:aleo/zec->solana/zec', 'hyperlane', 'mainnet', 'aleo/zec', 'solana/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_zec_v2.aleo', 1399811149), ...ALEO_ZEC_APP_METADATA, ...ALEO_ZEC_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: ZEC_HYPERLANE_CONFIG_SOURCE }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
+  route('hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane', 'mainnet', 'solana/jitosol', 'aleo/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...ALEO_MAILBOX_METADATA }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
+  route('hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane', 'mainnet', 'aleo/jitosol', 'solana/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_jitosol_v2.aleo', 1399811149), ...ALEO_JITOSOL_APP_METADATA, ...ALEO_JITOSOL_SOLANA_REMOTE_ROUTER, aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-03' }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'ethereum/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'solana/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'base/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
@@ -828,11 +895,11 @@ const routes: ProtocolBridgeRoute[] = [
  * const bridge = createBridgeClient({ registry: DEFAULT_BRIDGE_REGISTRY })
  */
 export const DEFAULT_BRIDGE_REGISTRY: BridgeRegistry = Object.freeze({
-  version: '2026-11-04.verulink-bsc.1',
+  version: '2026-12-03.hyperlane-jitosol.1',
   chains: Object.freeze(chains),
   assets: Object.freeze(assets),
   routes: Object.freeze(routes),
-  sources: Object.freeze([XRESERVE_SOURCE, ALEO_XRESERVE_SOURCE, HYPERLANE_SOURCE, CCTP_SOURCE, USDC_SOURCE, VERULINK_SOURCE]),
+  sources: Object.freeze([XRESERVE_SOURCE, ALEO_XRESERVE_SOURCE, HYPERLANE_SOURCE, CCTP_SOURCE, USDC_SOURCE, VERULINK_SOURCE, JITOSOL_PROGRAM_SOURCE, SOLANA_JITOSOL_METADATA.collateralConfigSource]),
   getAssets(this: BridgeRegistry, params = {}) {
     const chains = new Map(this.chains.map((chain) => [chain.id, chain]))
     const chainId = params.chainId?.toLowerCase()

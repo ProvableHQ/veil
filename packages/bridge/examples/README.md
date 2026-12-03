@@ -605,7 +605,9 @@ files private and follow the shared helper's
 [recovery notes](#bat-usdg-and-zec-live-quotes-transfers-and-recovery) for stale
 locks and destination-balance verification limits.
 
-## BAT, USDG, and ZEC: live quotes, transfers, and recovery
+<a id="bat-usdg-and-zec-live-quotes-transfers-and-recovery"></a>
+
+## BAT, USDG, ZEC, and JitoSOL: live quotes, transfers, and recovery
 
 `arc22-hyperlane.ts` runs one selected mainnet route. A normal invocation reads
 live fees with public addresses and needs no private key. Execution uses public
@@ -618,6 +620,13 @@ Aleo balances; private records MUST be unshielded separately first.
 | USDG | `hyperlane:ethereum/usdg->aleo/usdg`, `hyperlane:aleo/usdg->ethereum/usdg` |
 | USDG | `hyperlane:solana/usdg->aleo/usdg`, `hyperlane:aleo/usdg->solana/usdg` |
 | ZEC | `hyperlane:solana/zec->aleo/zec`, `hyperlane:aleo/zec->solana/zec` |
+| JitoSOL | `hyperlane:solana/jitosol->aleo/jitosol`, `hyperlane:aleo/jitosol->solana/jitosol` |
+
+JitoSOL uses 9 decimals on both chains. Its routes are registered as active,
+while on-chain pauses independently gate mints and burns. Unpause the deployment
+before attempting a transfer; the SDK's existing pause checks apply. Aleo
+shield/unshield calls use `shield_arc22_jitosol.aleo`; automatic unshield proofs
+target `shield_arc22_freezelist.aleo`.
 
 From the repository root after building the workspace packages:
 

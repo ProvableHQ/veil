@@ -15,6 +15,26 @@ function clients(executeTransaction: AleoWalletClient['executeTransaction']) {
 }
 
 describe('Aleo asset privacy actions', () => {
+  it('uses the JitoSOL ARC-22 token and shared freezelist for privacy conversions', async () => {
+    const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>().mockResolvedValue('at1jitosol')
+    const connected = clients(executeTransaction)
+    const asset = { chain: 'aleo', asset: 'jitosol' }
+    await shield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount: '0.000000001' })
+    expect(executeTransaction.mock.calls[0]![0]).toMatchObject({
+      program: 'shield_arc22_jitosol.aleo', function: 'transfer_public_to_private',
+      inputs: [{ type: 'address', label: 'JitoSOL private recipient' }, '1u128'],
+    })
+    await unshield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount: '0.000000001' })
+    expect(executeTransaction.mock.calls[1]![0]).toMatchObject({
+      program: 'shield_arc22_jitosol.aleo', function: 'transfer_private_to_public',
+      inputs: [
+        { type: 'address', label: 'JitoSOL public recipient' }, '1u128',
+        { type: 'record', program: 'shield_arc22_jitosol.aleo', recordname: 'Token', filters: { amount: { gte: '1u128' } } },
+        { type: 'derived', algorithm: 'program-freezelist-exclusion-proof', args: { freezelistProgram: { type: 'string', value: 'shield_arc22_freezelist.aleo' } } },
+      ],
+    })
+  })
+
   it('shields a decimal ARC-20 amount through the asset privacy program', async () => {
     const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>()
       .mockResolvedValue('at1shield')
