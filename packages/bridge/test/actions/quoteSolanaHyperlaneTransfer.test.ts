@@ -74,7 +74,7 @@ describe('quoteSolanaHyperlaneTransfer', () => {
     await expect(quoteSolanaHyperlaneTransfer(registry, client(rpc), { plan })).rejects.toThrow(BridgeError)
   })
 
-  it.each(['zec', 'jitosol'])('quotes %s collateral without adding its token amount to the SOL requirement', async asset => {
+  it.each(['zec', 'jitosol', 'nvdax'])('quotes %s collateral without adding its token amount to the SOL requirement', async asset => {
     const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
       source: { chain: 'solana', asset },
       destination: { chain: 'aleo', asset },

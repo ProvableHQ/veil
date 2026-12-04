@@ -75,6 +75,8 @@ runtime discovery but does not narrow the exported TypeScript unions.
 | Aleo BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
 | Solana JitoSOL | Aleo | JitoSOL | Hyperlane |
 | Aleo JitoSOL | Solana | JitoSOL | Hyperlane |
+| Solana NVDAx | Aleo | NVDAx | Hyperlane |
+| Aleo NVDAx | Solana | NVDAx | Hyperlane |
 | Ethereum USDC | Aleo | USDCx | Circle xReserve |
 | Arc USDC | Aleo | USDCx | Circle xReserve |
 | Ethereum, Base, or Arbitrum USDC | Arc | USDC | Circle CCTP V2 |
@@ -95,7 +97,14 @@ chain, classic SPL collateral on Solana, and `shield_arc22_jitosol.aleo` on
 Aleo. Registry availability identifies a complete SDK deployment; on-chain
 pauses still control whether mints and burns can proceed. Existing pause checks
 apply to both directions. See the [deployment snapshot](./docs/jitosol.md) for
-pinned accounts and the [ARC-22 example](./examples/README.md#bat-usdg-zec-and-jitosol-live-quotes-transfers-and-recovery).
+pinned accounts and the [ARC-22 example](./examples/README.md#bat-usdg-zec-jitosol-and-nvdax-live-quotes-transfers-and-recovery).
+
+NVDAx is active in both directions with 8 decimals on each chain, Token-2022
+collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Transfers use public
+Aleo balances; shield/unshield uses the shared `shield_arc22_freezelist.aleo`.
+Amounts use raw mint units and do not apply Solana's scaled UI amount multiplier.
+See the [NVDAx deployment snapshot](./docs/nvdax.md) for reviewed accounts,
+mint extensions, gas configuration, and runnable quote commands.
 
 `SolanaHyperlaneRouteMetadata` retains its native SOL fields, including the
 required `nativeCollateralPda`. SPL integrations use `SolanaHyperlaneSplRouteMetadata`;

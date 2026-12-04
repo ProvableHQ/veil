@@ -52,7 +52,7 @@ describe.skipIf(!readOnly)('ARC-22 deployed collateral', () => {
     expect(await rpc.readContract({ address: source.locator!.value as Address, abi, functionName: 'decimals' })).toBe(source.decimals)
   }, 90_000)
 
-  it.each(['bat', 'usdg', 'zec', 'jitosol'])('checks Solana %s program, mint owner, decimals, and escrow', async asset => {
+  it.each(['bat', 'usdg', 'zec', 'jitosol', 'nvdax'])('checks Solana %s program, mint owner, decimals, and escrow', async asset => {
     const route = DEFAULT_BRIDGE_REGISTRY.routes.find(entry => entry.id === `hyperlane:solana/${asset}->aleo/${asset}`)!
     const source = DEFAULT_BRIDGE_REGISTRY.assets.find(entry => entry.id === route.sourceAssetId)!
     const meta = route.metadata!

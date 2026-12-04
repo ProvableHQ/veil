@@ -46,7 +46,7 @@ export type SolanaRpcConfig = {
  * @property splNoopProgramAddress SPL no-op program used to emit Hyperlane message logs.
  * @property destinationDomain Hyperlane domain passed to the transfer instruction.
  * @property destinationGasAmount Destination gas amount quoted for delivery, as a base-10 string.
- * @property registryCommit Hyperlane Registry revision corroborating the deployment or collateral metadata. `solanaConfigSource` identifies the reviewed execution configuration when sourced directly from chain accounts.
+ * @property registryCommit Reviewed upstream revision corroborating deployment metadata or its decoding schema. `solanaConfigSource` identifies execution configuration sourced directly from chain accounts.
  * @property solanaReviewedAt ISO 8601 timestamp of the last manual review of this deployment.
  * @property solanaConfigSource Identifies where the reviewed configuration values were sourced from.
  * @example

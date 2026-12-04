@@ -25,11 +25,13 @@ function evmClient(paused: Record<string, boolean>) {
 }
 
 describe('getRouteStatus', () => {
-  it.each(['hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol'])(
-    'reports a paused JitoSOL token independently of registry availability: %s', async routeId => {
+  it.each(['hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol',
+    'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax'])(
+    'reports a paused ARC-22 token independently of registry availability: %s', async routeId => {
+      const asset = routeId.includes('nvdax') ? 'nvdax' : 'jitosol'
       const aleo = aleoClient({
-        'hyp_warp_token_jitosol_v2.aleo/pause__/false': 'false',
-        'shield_arc22_jitosol.aleo/pause__/false': 'true',
+        [`hyp_warp_token_${asset}_v2.aleo/pause__/false`]: null,
+        [`shield_arc22_${asset}.aleo/pause__/false`]: 'true',
       })
       const status = await getRouteStatus(DEFAULT_BRIDGE_REGISTRY, { aleo }, { routeId })
       expect(status.paused).toBe(true)

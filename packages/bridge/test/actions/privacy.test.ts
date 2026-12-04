@@ -15,21 +15,24 @@ function clients(executeTransaction: AleoWalletClient['executeTransaction']) {
 }
 
 describe('Aleo asset privacy actions', () => {
-  it('uses the JitoSOL ARC-22 token and shared freezelist for privacy conversions', async () => {
+  it.each([
+    { key: 'jitosol', symbol: 'JitoSOL', amount: '0.000000001' },
+    { key: 'nvdax', symbol: 'NVDAx', amount: '0.00000001' },
+  ])('uses the $symbol ARC-22 token and shared freezelist for privacy conversions', async ({ key, symbol, amount }) => {
     const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>().mockResolvedValue('at1jitosol')
     const connected = clients(executeTransaction)
-    const asset = { chain: 'aleo', asset: 'jitosol' }
-    await shield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount: '0.000000001' })
+    const asset = { chain: 'aleo', asset: key }
+    await shield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount })
     expect(executeTransaction.mock.calls[0]![0]).toMatchObject({
-      program: 'shield_arc22_jitosol.aleo', function: 'transfer_public_to_private',
-      inputs: [{ type: 'address', label: 'JitoSOL private recipient' }, '1u128'],
+      program: `shield_arc22_${key}.aleo`, function: 'transfer_public_to_private',
+      inputs: [{ type: 'address', label: `${symbol} private recipient` }, '1u128'],
     })
-    await unshield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount: '0.000000001' })
+    await unshield(DEFAULT_BRIDGE_REGISTRY, connected, { asset, amount })
     expect(executeTransaction.mock.calls[1]![0]).toMatchObject({
-      program: 'shield_arc22_jitosol.aleo', function: 'transfer_private_to_public',
+      program: `shield_arc22_${key}.aleo`, function: 'transfer_private_to_public',
       inputs: [
-        { type: 'address', label: 'JitoSOL public recipient' }, '1u128',
-        { type: 'record', program: 'shield_arc22_jitosol.aleo', recordname: 'Token', filters: { amount: { gte: '1u128' } } },
+        { type: 'address', label: `${symbol} public recipient` }, '1u128',
+        { type: 'record', program: `shield_arc22_${key}.aleo`, recordname: 'Token', filters: { amount: { gte: '1u128' } } },
         { type: 'derived', algorithm: 'program-freezelist-exclusion-proof', args: { freezelistProgram: { type: 'string', value: 'shield_arc22_freezelist.aleo' } } },
       ],
     })

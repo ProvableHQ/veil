@@ -35,7 +35,7 @@ describe('readDestinationBalance', () => {
     expect(getAccountData).toHaveBeenCalledWith('FPAwNBT635S69zX3d8XLFDRBin4yHfVRkPhAvZN1kQ2K')
   })
 
-  it.each(['zec', 'jitosol'])('treats an uncreated %s recipient token account as a zero balance', async asset => {
+  it.each(['zec', 'jitosol', 'nvdax'])('treats an uncreated %s recipient token account as a zero balance', async asset => {
     const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
       source: { chain: 'aleo', asset },
       destination: { chain: 'solana', asset },

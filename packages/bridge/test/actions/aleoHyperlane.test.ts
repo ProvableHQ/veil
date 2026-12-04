@@ -22,6 +22,7 @@ const ROUTES = [
   ['hyperlane:aleo/usdg->solana/usdg', 'hyp_warp_token_usdg_v2.aleo', '11111111111111111111111111111111', false],
   ['hyperlane:aleo/zec->solana/zec', 'hyp_warp_token_zec_v2.aleo', '11111111111111111111111111111111', false],
   ['hyperlane:aleo/jitosol->solana/jitosol', 'hyp_warp_token_jitosol_v2.aleo', '11111111111111111111111111111111', false],
+  ['hyperlane:aleo/nvdax->solana/nvdax', 'hyp_warp_token_nvdax_v2.aleo', '11111111111111111111111111111111', false],
 ] as const
 
 const ETH_GAS_CONFIG_LITERAL = '{\n  gas_overhead: 159337u128,\n  exchange_rate: 402u128,\n  gas_price: 1000000000u128\n}'
