@@ -608,7 +608,7 @@ locks and destination-balance verification limits.
 <a id="bat-usdg-and-zec-live-quotes-transfers-and-recovery"></a>
 <a id="bat-usdg-zec-and-jitosol-live-quotes-transfers-and-recovery"></a>
 
-## BAT, USDG, ZEC, JitoSOL, and NVDAx: live quotes, transfers, and recovery
+## BAT, USDG, ZEC, jitoSOL, and NVDAx: live quotes, transfers, and recovery
 
 `arc22-hyperlane.ts` runs one selected mainnet route. A normal invocation reads
 live fees with public addresses and needs no private key. Execution uses public
@@ -621,10 +621,10 @@ Aleo balances; private records MUST be unshielded separately first.
 | USDG | `hyperlane:ethereum/usdg->aleo/usdg`, `hyperlane:aleo/usdg->ethereum/usdg` |
 | USDG | `hyperlane:solana/usdg->aleo/usdg`, `hyperlane:aleo/usdg->solana/usdg` |
 | ZEC | `hyperlane:solana/zec->aleo/zec`, `hyperlane:aleo/zec->solana/zec` |
-| JitoSOL | `hyperlane:solana/jitosol->aleo/jitosol`, `hyperlane:aleo/jitosol->solana/jitosol` |
+| jitoSOL | `hyperlane:solana/jitosol->aleo/jitosol`, `hyperlane:aleo/jitosol->solana/jitosol` |
 | NVDAx | `hyperlane:solana/nvdax->aleo/nvdax`, `hyperlane:aleo/nvdax->solana/nvdax` |
 
-JitoSOL uses 9 decimals on both chains. Its routes are registered as active,
+jitoSOL uses 9 decimals on both chains. Its routes are registered as active,
 while on-chain pauses independently gate mints and burns. Unpause the deployment
 before attempting a transfer; the SDK's existing pause checks apply. Aleo
 shield/unshield calls use `shield_arc22_jitosol.aleo`; automatic unshield proofs

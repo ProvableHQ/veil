@@ -82,9 +82,13 @@ function routeFingerprint(
   // Old snapshots predate the optional wallet-proof list association. Exclude
   // only that additive field; token programs and all route metadata still match.
   const asset = (entry: ProtocolBridgeAsset) => {
-    if (!entry.privacy) return entry
-    const { freezelistProgram: _freezelistProgram, ...privacy } = entry.privacy
-    return { ...entry, privacy }
+    // Preserve historical fingerprints across the display-only jitoSOL correction.
+    const comparable = (entry.id === 'aleo/jitosol' || entry.id === 'solana/jitosol') && entry.symbol === 'jitoSOL'
+      ? { ...entry, symbol: 'JitoSOL' }
+      : entry
+    if (!comparable.privacy) return comparable
+    const { freezelistProgram: _freezelistProgram, ...privacy } = comparable.privacy
+    return { ...comparable, privacy }
   }
   // Pause flag locations are read-only probes added after the pinned snapshots
   // and never change what a transaction submits, so they stay out of the hash.

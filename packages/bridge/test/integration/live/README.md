@@ -120,7 +120,7 @@ than repeated, and submitted legs remain recoverable without fresh gas. Keep
 the recipient idle during each roundtrip so unrelated transfers cannot distort
 the exact balance assertions.
 
-## ARC-22 routes: BAT, USDG, ZEC, JitoSOL, and NVDAx
+## ARC-22 routes: BAT, USDG, ZEC, jitoSOL, and NVDAx
 
 Run mainnet reads without keys or transaction submission:
 
@@ -160,7 +160,7 @@ passing end-to-end transfer test.
 State filenames are route-specific, and restart uses the saved checkpoint instead
 of repeating the transfer. Delivery, not source acceptance, is the pass condition.
 
-JitoSOL uses `hyperlane:solana/jitosol->aleo/jitosol` and
+jitoSOL uses `hyperlane:solana/jitosol->aleo/jitosol` and
 `hyperlane:aleo/jitosol->solana/jitosol`. It was added from a read-only deployment
 snapshot on 2026-12-03. No tests were run for this addition; live transfers must
 wait until the deployment is unpaused.

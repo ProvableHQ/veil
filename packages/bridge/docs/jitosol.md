@@ -1,4 +1,4 @@
-# JitoSOL on Solana and Aleo
+# jitoSOL on Solana and Aleo
 
 The default registry registers both Hyperlane directions as `active`:
 
@@ -12,7 +12,7 @@ execution guard rejects a positively paused route before requesting a signature.
 Unpausing the deployment requires no SDK availability change.
 
 The caller selects `asset: 'jitosol'` on both chains. Both assets have 9 decimals;
-one atomic unit is `0.000000001` JitoSOL. Bridging uses public Aleo balances.
+one atomic unit is `0.000000001` jitoSOL. Bridging uses public Aleo balances.
 `shield` and `unshield` use the ARC-22 token program, and automatic unshield
 proofs use `shield_arc22_freezelist.aleo`. A compatible wallet needs the grant
 returned by `unshieldFreezelistProofGrant` for the unshield proof input.
@@ -68,7 +68,7 @@ Sources:
   decoded using the [pinned Hyperlane account schema](https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/45c0988962fd0c931fc18221bd21c60f458dd732/typescript/sdk/src/token/adapters/serialization.ts)
   and [IGP schema](https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/45c0988962fd0c931fc18221bd21c60f458dd732/typescript/sdk/src/gas/adapters/serialization.ts).
 - [Hyperlane Registry collateral reference](https://github.com/hyperlane-xyz/hyperlane-registry/blob/44533d1c3a80ef5c94c30afd9dac19d054874fea/deployments/warp_routes/jitoSOL/eclipsemainnet-solanamainnet-config.yaml).
-  This file corroborates the JitoSOL mint and decimals for the Eclipse–Solana
+  This file corroborates the jitoSOL mint and decimals for the Eclipse–Solana
   route. It does not describe the Aleo router; execution accounts are pinned
   independently from the recorded mainnet reads.
 

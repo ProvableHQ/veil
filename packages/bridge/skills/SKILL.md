@@ -30,7 +30,7 @@ Copy the whole examples directory: route entrypoints import sibling helpers.
 - Aleo to Ethereum through Hyperlane: `eth-to-ethereum.ts`,
   `wbtc-to-ethereum.ts`, and `usdt-to-ethereum.ts`.
 - Solana through Hyperlane: `sol-to-aleo.ts` and `sol-to-solana.ts`.
-- JitoSOL through Hyperlane: `arc22-hyperlane.ts` with
+- jitoSOL through Hyperlane: `arc22-hyperlane.ts` with
   `hyperlane:solana/jitosol->aleo/jitosol` or `hyperlane:aleo/jitosol->solana/jitosol`.
   On-chain pause flags independently gate mints and burns on these active registry routes.
 - NVDAx through Hyperlane: `arc22-hyperlane.ts` with

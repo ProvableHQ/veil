@@ -54,8 +54,8 @@ export const NOVEMBER_ROUTE_HASHES: Readonly<Record<string, string>> = {
 }
 
 /**
- * Preserves route fingerprints from Veil 4c9b129 for JitoSOL registry recovery.
- * Reuses the unchanged November deployments and pins both JitoSOL directions.
+ * Preserves route fingerprints from Veil 4c9b129 for jitoSOL registry recovery.
+ * Reuses the unchanged November deployments and pins both jitoSOL directions.
  * @example const fingerprint = JITOSOL_ROUTE_HASHES['hyperlane:solana/jitosol->aleo/jitosol']
  */
 export const JITOSOL_ROUTE_HASHES: Readonly<Record<string, string>> = {

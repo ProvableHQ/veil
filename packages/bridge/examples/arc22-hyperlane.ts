@@ -11,7 +11,7 @@ import {
 import { aleoExampleOptions } from './options.js'
 
 /**
- * Lists the fourteen directed BAT, USDG, ZEC, JitoSOL, and NVDAx routes exercised by this example.
+ * Lists the fourteen directed BAT, USDG, ZEC, jitoSOL, and NVDAx routes exercised by this example.
  * @example const solanaDeposits = ARC22_ROUTES.filter(route => route.startsWith('hyperlane:solana/'))
  */
 export const ARC22_ROUTES = [

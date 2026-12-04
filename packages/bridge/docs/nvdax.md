@@ -91,6 +91,6 @@ Sources:
   and [NVDAx mint](https://explorer.solana.com/address/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh).
 - [Pinned Hyperlane token schema](https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/45c0988962fd0c931fc18221bd21c60f458dd732/typescript/sdk/src/token/adapters/serialization.ts).
 
-The NVDAx registry version is `2026-12-04.hyperlane-nvdax.1`. Prior JitoSOL and
+The NVDAx registry version is `2026-12-04.hyperlane-nvdax.1`. Prior jitoSOL and
 older checkpoints remain recoverable only while their route deployment
 fingerprints match. No fund-moving NVDAx transfer was run for this integration.

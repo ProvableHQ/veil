@@ -16,7 +16,7 @@ function clients(executeTransaction: AleoWalletClient['executeTransaction']) {
 
 describe('Aleo asset privacy actions', () => {
   it.each([
-    { key: 'jitosol', symbol: 'JitoSOL', amount: '0.000000001' },
+    { key: 'jitosol', symbol: 'jitoSOL', amount: '0.000000001' },
     { key: 'nvdax', symbol: 'NVDAx', amount: '0.00000001' },
   ])('uses the $symbol ARC-22 token and shared freezelist for privacy conversions', async ({ key, symbol, amount }) => {
     const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>().mockResolvedValue('at1jitosol')

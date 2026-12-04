@@ -33,7 +33,7 @@ describe('NVDAx registry upgrade', () => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-03.hyperlane-jitosol.1', routeId)).toBe(true)
   })
 
-  it.each(['deployment', 'decimals', 'domain', 'availability'])('rejects an altered JitoSOL %s', field => {
+  it.each(['deployment', 'decimals', 'domain', 'availability'])('rejects an altered jitoSOL %s', field => {
     const routeId = 'hyperlane:solana/jitosol->aleo/jitosol'
     const registry = { ...DEFAULT_BRIDGE_REGISTRY,
       routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === routeId
@@ -53,7 +53,7 @@ describe('NVDAx registry upgrade', () => {
     },
   )
 
-  it('recovers a preceding JitoSOL checkpoint without a signing client', async () => {
+  it('recovers a preceding jitoSOL checkpoint without a signing client', async () => {
     const progress = await createBridgeClient().recover({ checkpoint: {
       version: 1,
       intent: { source: { chain: 'aleo', asset: 'jitosol' }, destination: { chain: 'solana', asset: 'jitosol' },
@@ -66,7 +66,7 @@ describe('NVDAx registry upgrade', () => {
   })
 })
 
-describe('JitoSOL registry upgrade', () => {
+describe('jitoSOL registry upgrade', () => {
   it.each(Object.keys(NOVEMBER_ROUTE_HASHES))('preserves the November deployment for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-11-04.verulink-bsc.1', routeId)).toBe(true)
   })

@@ -64,7 +64,7 @@ describe('DEFAULT_BRIDGE_REGISTRY', () => {
   })
 
   it('routes the requested non-USDCx assets through Hyperlane', () => {
-    for (const symbol of ['ETH', 'WBTC', 'USDT', 'SOL', 'BAT', 'USDG', 'ZEC', 'JitoSOL', 'NVDAx', 'ALEO', 'USAD']) {
+    for (const symbol of ['ETH', 'WBTC', 'USDT', 'SOL', 'BAT', 'USDG', 'ZEC', 'jitoSOL', 'NVDAx', 'ALEO', 'USAD']) {
       const assetIds = new Set(DEFAULT_BRIDGE_REGISTRY.assets
         .filter((asset) => asset.symbol === symbol)
         .map((asset) => asset.id))

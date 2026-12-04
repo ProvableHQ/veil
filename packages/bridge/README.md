@@ -73,8 +73,8 @@ runtime discovery but does not narrow the exported TypeScript unions.
 | Aleo SOL | Solana | SOL | Hyperlane |
 | Solana BAT, USDG, or ZEC | Aleo | BAT, USDG, or ZEC | Hyperlane |
 | Aleo BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
-| Solana JitoSOL | Aleo | JitoSOL | Hyperlane |
-| Aleo JitoSOL | Solana | JitoSOL | Hyperlane |
+| Solana jitoSOL | Aleo | jitoSOL | Hyperlane |
+| Aleo jitoSOL | Solana | jitoSOL | Hyperlane |
 | Solana NVDAx | Aleo | NVDAx | Hyperlane |
 | Aleo NVDAx | Solana | NVDAx | Hyperlane |
 | Ethereum USDC | Aleo | USDCx | Circle xReserve |
@@ -92,7 +92,7 @@ the classic SPL Token program; USDG uses Token-2022. The SDK can build and
 submit both Solana-to-Aleo and Aleo-to-Solana transfers and tracks delivery by
 the recipient's associated token account.
 
-JitoSOL is registered as active in both directions with 9 decimals on each
+jitoSOL is registered as active in both directions with 9 decimals on each
 chain, classic SPL collateral on Solana, and `shield_arc22_jitosol.aleo` on
 Aleo. Registry availability identifies a complete SDK deployment; on-chain
 pauses still control whether mints and burns can proceed. Existing pause checks

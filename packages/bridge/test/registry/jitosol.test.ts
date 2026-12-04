@@ -14,11 +14,11 @@ const tokenAddress = '2Bwri3FCjx5wY9bqsGHXyfxRWo7NiByyyhsefjNGXTbf'
 const token = Buffer.from(snapshot.solana.accounts[tokenAddress].data[0]!, 'base64')
 const pubkey = (offset: number) => getBase58Decoder().decode(token.subarray(offset, offset + 32))
 
-describe('JitoSOL mainnet deployment', () => {
+describe('jitoSOL mainnet deployment', () => {
   it('discovers both active directions and their 9-decimal assets', () => {
     expect(registry.getRoutes({ symbol: 'jitosol' }).map(route => route.id)).toEqual([inbound.id, outbound.id])
-    expect(registry.getAssets({ symbol: 'JitoSOL' }).map(asset => [asset.id, asset.decimals]))
-      .toEqual([['aleo/jitosol', 9], ['solana/jitosol', 9]])
+    expect(registry.getAssets({ symbol: 'jitoSOL' }).map(asset => [asset.id, asset.symbol, asset.decimals]))
+      .toEqual([['aleo/jitosol', 'jitoSOL', 9], ['solana/jitosol', 'jitoSOL', 9]])
     expect([inbound.availability, outbound.availability]).toEqual(['active', 'active'])
   })
 
