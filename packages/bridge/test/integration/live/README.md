@@ -120,7 +120,7 @@ than repeated, and submitted legs remain recoverable without fresh gas. Keep
 the recipient idle during each roundtrip so unrelated transfers cannot distort
 the exact balance assertions.
 
-## PR #169: BAT, USDG, and ZEC
+## ARC-22 routes: BAT, USDG, ZEC, jitoSOL, and NVDAx
 
 Run mainnet reads without keys or transaction submission:
 
@@ -129,16 +129,16 @@ BRIDGE_ARC22_READ_ONLY=1 pnpm vitest run \
   packages/bridge/test/integration/live/mainnet/arc22-hyperlane.live.test.ts
 ```
 
-This runs 16 real-network checks: ten directional quotes, two Ethereum collateral
-checks, three Solana mint/program/escrow checks, and recovery of the historical
+This runs 22 real-network checks: fourteen directional quotes, two Ethereum collateral
+checks, five Solana mint/program/escrow checks, and recovery of the historical
 ZEC Solana deposit in the PR fixture through canonical Aleo Mailbox delivery.
 It does not create a new transfer. HTTP/RPC failures fail the checks; there is no
 mock or silent fallback. Public endpoints can rate-limit; override
 `BRIDGE_LIVE_ETHEREUM_RPC_URL`, `BRIDGE_LIVE_SOLANA_RPC_URL`, or `ALEO_RPC_URL`.
 
-The same file has ten independently selectable fund-moving cases. Select exactly
+The same file has fourteen independently selectable fund-moving cases. Select exactly
 one route and configure its source key using the
-[example instructions](../../../examples/README.md#bat-usdg-and-zec-live-quotes-transfers-and-recovery).
+[example instructions](../../../examples/README.md#bat-usdg-zec-jitosol-and-nvdax-live-quotes-transfers-and-recovery).
 Amounts are explicit, never inferred from a wallet balance. For example:
 
 ```sh
@@ -154,11 +154,26 @@ BRIDGE_LIVE_MAINNET_EXECUTE=I_ACKNOWLEDGE_THIS_SUBMITS_MAINNET_TRANSACTIONS \
   pnpm vitest run packages/bridge/test/integration/live/mainnet/arc22-hyperlane.live.test.ts
 ```
 
-Only the selected transfer runs; the other nine are skipped. Without the execution
-acknowledgement all ten are skipped, so a quote-only run cannot be mistaken for a
+Only the selected transfer runs; the other thirteen are skipped. Without the execution
+acknowledgement all fourteen are skipped, so a quote-only run cannot be mistaken for a
 passing end-to-end transfer test.
 State filenames are route-specific, and restart uses the saved checkpoint instead
 of repeating the transfer. Delivery, not source acceptance, is the pass condition.
+
+jitoSOL uses `hyperlane:solana/jitosol->aleo/jitosol` and
+`hyperlane:aleo/jitosol->solana/jitosol`. It was added from a read-only deployment
+snapshot on 2026-12-03. No tests were run for this addition; live transfers must
+wait until the deployment is unpaused.
+
+NVDAx uses `hyperlane:solana/nvdax->aleo/nvdax` and
+`hyperlane:aleo/nvdax->solana/nvdax`, with 8 decimals on both chains and Token-2022
+collateral on Solana. The deployment snapshot was read on 2026-12-04; adding a
+route does not run a fund-moving test. To check only its live quotes and collateral:
+
+```sh
+BRIDGE_ARC22_READ_ONLY=1 pnpm vitest run \
+  packages/bridge/test/integration/live/mainnet/arc22-hyperlane.live.test.ts -t nvdax
+```
 
 Validation on 2026-10-01 against PR head `ac7f718` plus these tests: **16 read-only
 live checks passed**, including historical ZEC recovery. **No new fund-moving

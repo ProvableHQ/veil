@@ -17,7 +17,8 @@ Deprecated options stay supported until the next major release.
 ## Upgrading existing bridge integrations
 
 Existing method signatures remain supported. Plans and checkpoints saved with
-registries `2026-08-31.solana-deposits.1` and `2026-09-30.hyperlane-bat-usdg-zec.1` work with this release when the route,
+registries `2026-08-31.solana-deposits.1`, `2026-09-30.hyperlane-bat-usdg-zec.1`, and
+`2026-11-04.verulink-bsc.1` work with this release when the route,
 assets, and protocol-specific chain details match the reviewed previous
 snapshot. Recovery validates that match before reading a network or signing.
 It does not repeat a submitted source transaction. Unknown versions or changed
@@ -72,6 +73,10 @@ runtime discovery but does not narrow the exported TypeScript unions.
 | Aleo SOL | Solana | SOL | Hyperlane |
 | Solana BAT, USDG, or ZEC | Aleo | BAT, USDG, or ZEC | Hyperlane |
 | Aleo BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
+| Solana jitoSOL | Aleo | jitoSOL | Hyperlane |
+| Aleo jitoSOL | Solana | jitoSOL | Hyperlane |
+| Solana NVDAx | Aleo | NVDAx | Hyperlane |
+| Aleo NVDAx | Solana | NVDAx | Hyperlane |
 | Ethereum USDC | Aleo | USDCx | Circle xReserve |
 | Arc USDC | Aleo | USDCx | Circle xReserve |
 | Ethereum, Base, or Arbitrum USDC | Arc | USDC | Circle CCTP V2 |
@@ -86,6 +91,20 @@ BAT, USDG, and ZEC use SPL-collateral warp routes on Solana. BAT and ZEC use
 the classic SPL Token program; USDG uses Token-2022. The SDK can build and
 submit both Solana-to-Aleo and Aleo-to-Solana transfers and tracks delivery by
 the recipient's associated token account.
+
+jitoSOL is registered as active in both directions with 9 decimals on each
+chain, classic SPL collateral on Solana, and `shield_arc22_jitosol.aleo` on
+Aleo. Registry availability identifies a complete SDK deployment; on-chain
+pauses still control whether mints and burns can proceed. Existing pause checks
+apply to both directions. See the [deployment snapshot](./docs/jitosol.md) for
+pinned accounts and the [ARC-22 example](./examples/README.md#bat-usdg-zec-jitosol-and-nvdax-live-quotes-transfers-and-recovery).
+
+NVDAx is active in both directions with 8 decimals on each chain, Token-2022
+collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Transfers use public
+Aleo balances; shield/unshield uses the shared `shield_arc22_freezelist.aleo`.
+Amounts use raw mint units and do not apply Solana's scaled UI amount multiplier.
+See the [NVDAx deployment snapshot](./docs/nvdax.md) for reviewed accounts,
+mint extensions, gas configuration, and runnable quote commands.
 
 `SolanaHyperlaneRouteMetadata` retains its native SOL fields, including the
 required `nativeCollateralPda`. SPL integrations use `SolanaHyperlaneSplRouteMetadata`;

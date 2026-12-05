@@ -30,6 +30,13 @@ Copy the whole examples directory: route entrypoints import sibling helpers.
 - Aleo to Ethereum through Hyperlane: `eth-to-ethereum.ts`,
   `wbtc-to-ethereum.ts`, and `usdt-to-ethereum.ts`.
 - Solana through Hyperlane: `sol-to-aleo.ts` and `sol-to-solana.ts`.
+- jitoSOL through Hyperlane: `arc22-hyperlane.ts` with
+  `hyperlane:solana/jitosol->aleo/jitosol` or `hyperlane:aleo/jitosol->solana/jitosol`.
+  On-chain pause flags independently gate mints and burns on these active registry routes.
+- NVDAx through Hyperlane: `arc22-hyperlane.ts` with
+  `hyperlane:solana/nvdax->aleo/nvdax` or `hyperlane:aleo/nvdax->solana/nvdax`.
+  Both chains use 8 decimals; Solana uses Token-2022. Amounts use raw mint units,
+  without the mint's scaled UI multiplier. See the [deployment guide](../docs/nvdax.md).
 - USDG through Hyperlane in both directions: `usdg-ethereum.ts` for
   Ethereum ↔ Aleo and `usdg-solana.ts` for Solana ↔ Aleo. Pass `to-aleo` or
   `from-aleo`; the tutorial documents quote-only runs and checkpoint recovery.

@@ -14,6 +14,8 @@ The bridge client assigns each asset family to its canonical protocol:
 - Circle CCTP moves native USDC between Arc and Ethereum, Base, or Arbitrum.
 - Verulink moves public native ALEO to wrapped ALEO on BNB Smart Chain (BSC) and back. Both directions require a destination claim and BNB for BSC gas.
 - Hyperlane Warp Routes move ETH, WBTC, USDT, SOL, BAT, USDG, and ZEC. Hyperlane ALEO and USAD entries remain available for deployment discovery and require complete metadata before quoting or execution.
+- jitoSOL uses Hyperlane between Solana and Aleo with 9 decimals on both chains. Both directions are registered as active; on-chain pause flags control whether mints and burns proceed.
+- NVDAx uses Hyperlane between Solana and Aleo with 8 decimals on both chains, Token-2022 collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Both directions are active. Amounts use raw mint units without the Solana scaled UI multiplier.
 
 The current API provides a versioned route registry, discovery, and transfer
 quotes that return the validated execution plan:

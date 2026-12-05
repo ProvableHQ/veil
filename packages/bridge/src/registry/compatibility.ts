@@ -1,5 +1,5 @@
 import { sha256, stringToHex } from 'viem'
-import { SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
 import type { BridgeRegistry, ProtocolBridgeAsset, ProtocolBridgeChain } from '../types/protocol.js'
 
 // SHA-256 of canonical route, asset, and chain data from main commit
@@ -82,9 +82,13 @@ function routeFingerprint(
   // Old snapshots predate the optional wallet-proof list association. Exclude
   // only that additive field; token programs and all route metadata still match.
   const asset = (entry: ProtocolBridgeAsset) => {
-    if (!entry.privacy) return entry
-    const { freezelistProgram: _freezelistProgram, ...privacy } = entry.privacy
-    return { ...entry, privacy }
+    // Preserve historical fingerprints across the display-only jitoSOL correction.
+    const comparable = (entry.id === 'aleo/jitosol' || entry.id === 'solana/jitosol') && entry.symbol === 'jitoSOL'
+      ? { ...entry, symbol: 'JitoSOL' }
+      : entry
+    if (!comparable.privacy) return comparable
+    const { freezelistProgram: _freezelistProgram, ...privacy } = comparable.privacy
+    return { ...comparable, privacy }
   }
   // Pause flag locations are read-only probes added after the pinned snapshots
   // and never change what a transaction submits, so they stay out of the hash.
@@ -109,6 +113,20 @@ function routeFingerprint(
  */
 export function isRegistryVersionCompatible(registry: BridgeRegistry, version: string, routeId: string): boolean {
   if (version === registry.version) return true
+  if (registry.version === '2026-12-04.hyperlane-nvdax.1') {
+    if (version === '2026-12-03.hyperlane-jitosol.1') {
+      const expected = JITOSOL_ROUTE_HASHES[routeId]
+      return expected !== undefined && routeFingerprint(registry, routeId, false) === expected
+    }
+    return isRegistryVersionCompatible({ ...registry, version: '2026-12-03.hyperlane-jitosol.1' }, version, routeId)
+  }
+  if (registry.version === '2026-12-03.hyperlane-jitosol.1') {
+    if (version === '2026-11-04.verulink-bsc.1') {
+      const expected = NOVEMBER_ROUTE_HASHES[routeId]
+      return expected !== undefined && routeFingerprint(registry, routeId, false) === expected
+    }
+    return isRegistryVersionCompatible({ ...registry, version: '2026-11-04.verulink-bsc.1' }, version, routeId)
+  }
   if (registry.version === '2026-11-04.verulink-bsc.1') {
     if (version === CURRENT_REGISTRY_VERSION) {
       const expected = SEPTEMBER_ROUTE_HASHES[routeId]

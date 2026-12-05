@@ -72,6 +72,8 @@ describe('getRoutes', () => {
       'hyperlane:aleo/bat->solana/bat',
       'hyperlane:aleo/usdg->solana/usdg',
       'hyperlane:aleo/zec->solana/zec',
+      'hyperlane:aleo/jitosol->solana/jitosol',
+      'hyperlane:aleo/nvdax->solana/nvdax',
       'hyperlane:aleo/aleo->solana/aleo',
     ])
   })

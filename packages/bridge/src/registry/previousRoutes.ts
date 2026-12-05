@@ -41,3 +41,25 @@ export const SEPTEMBER_ROUTE_HASHES: Readonly<Record<string, string>> = {
   'hyperlane:ethereum/usad->aleo/usad': '0xdbe044e86456de025a3895341d2bee19f2f1443ae35b0c727ce1ff95fb8ca6a6',
   'hyperlane:aleo/usad->ethereum/usad': '0x7ca2bf58c99ea3a9528b4aad047e2fc47e17bae1453c3acf8f1a7ded7f682d02'
 }
+
+/**
+ * Preserves route fingerprints from Veil 5bce609 for November registry recovery.
+ * Reuses the unchanged September deployments and pins the two added Verulink directions.
+ * @example const fingerprint = NOVEMBER_ROUTE_HASHES['verulink:aleo/aleo->bsc/aleo']
+ */
+export const NOVEMBER_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...SEPTEMBER_ROUTE_HASHES,
+  'verulink:aleo/aleo->bsc/aleo': '0x5303977b3913ea8017add719ddeb2d3a6fe7aef19d8170fc460c44c86b7d031d',
+  'verulink:bsc/aleo->aleo/aleo': '0x3ff85b998b1071e6dff266fdcf0b1f2f0440d023a590433344514c8af19aee31',
+}
+
+/**
+ * Preserves route fingerprints from Veil 4c9b129 for jitoSOL registry recovery.
+ * Reuses the unchanged November deployments and pins both jitoSOL directions.
+ * @example const fingerprint = JITOSOL_ROUTE_HASHES['hyperlane:solana/jitosol->aleo/jitosol']
+ */
+export const JITOSOL_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...NOVEMBER_ROUTE_HASHES,
+  'hyperlane:solana/jitosol->aleo/jitosol': '0x31c7f383d19b5273aa008f736265e348206bf47620f09ece6b8698ee83c8d652',
+  'hyperlane:aleo/jitosol->solana/jitosol': '0x59f0874fb561d493e337f584a73a865e2d44f694a9dae0cc7088862e929c1ba7',
+}
