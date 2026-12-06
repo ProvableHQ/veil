@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LEO_RELEASE: leo-lang-v4.4.6
+  LEO_RELEASE: leo-lang-v4.5.0
 
 jobs:
   first-swap-example:
