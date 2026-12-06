@@ -1,5 +1,11 @@
 # @provablehq/veil-codegen
 
+## 0.17.1
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.1
+
 ## 0.17.0
 
 ### Patch Changes

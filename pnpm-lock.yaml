@@ -12,11 +12,11 @@ importers:
         specifier: ^2.31.0
         version: 2.31.0(@types/node@25.5.0)
       '@provablehq/aleo-devnode':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.5.0
+        version: 0.5.0
       '@provablehq/sdk':
-        specifier: ^0.13.1
-        version: 0.13.1
+        specifier: ^0.13.2
+        version: 0.13.2
       '@solana/kit':
         specifier: ^8.0.0
         version: 8.1.0(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
@@ -114,8 +114,8 @@ importers:
         specifier: 0.35.0
         version: 0.35.0(@solana/kit@8.1.0(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6))(viem@2.54.6(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.0.5))
       '@provablehq/sdk':
-        specifier: ^0.13.1
-        version: 0.13.1
+        specifier: ^0.13.2
+        version: 0.13.2
       '@provablehq/veil-aleo-sdk':
         specifier: workspace:*
         version: link:../provable-sdk
@@ -157,7 +157,7 @@ importers:
   packages/devnode:
     dependencies:
       '@provablehq/veil-core':
-        specifier: workspace:>=0.17.0 <1.0.0
+        specifier: workspace:>=0.17.1 <1.0.0
         version: link:../core
 
   packages/leo: {}
@@ -168,13 +168,13 @@ importers:
         specifier: ^1.7.2
         version: 1.8.0
       '@provablehq/sdk':
-        specifier: ^0.13.1
-        version: 0.13.1
+        specifier: ^0.13.2
+        version: 0.13.2
       '@provablehq/veil-aleo-devnode':
-        specifier: workspace:>=0.17.0 <1.0.0
+        specifier: workspace:>=0.17.1 <1.0.0
         version: link:../devnode
       '@provablehq/veil-core':
-        specifier: workspace:>=0.17.0 <1.0.0
+        specifier: workspace:>=0.17.1 <1.0.0
         version: link:../core
       '@scure/bip39':
         specifier: ^1.4.0
@@ -231,8 +231,8 @@ importers:
         version: link:../core
     devDependencies:
       '@provablehq/sdk':
-        specifier: ^0.13.1
-        version: 0.13.1
+        specifier: ^0.13.2
+        version: 0.13.2
       '@provablehq/veil-aleo-sdk':
         specifier: workspace:*
         version: link:../provable-sdk
@@ -258,7 +258,7 @@ importers:
   packages/wallet-adapter:
     dependencies:
       '@provablehq/veil-core':
-        specifier: workspace:>=0.17.0 <1.0.0
+        specifier: workspace:>=0.17.1 <1.0.0
         version: link:../core
     devDependencies:
       '@provablehq/aleo-types':
@@ -1137,33 +1137,33 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
-  '@provablehq/aleo-devnode-darwin-arm64@0.4.0':
-    resolution: {integrity: sha512-18a2mbuzzj/3iF41wRxVJipBm5JoOp6cjk8hB+VALRQ7RARO8GRiPXshawRSlwGuLYIy4TyW6adTjImpf2s8hw==}
+  '@provablehq/aleo-devnode-darwin-arm64@0.5.0':
+    resolution: {integrity: sha512-FGLr43wpShesLRDLjgTJJLGi00ptwzwRc6fVm0AwhBVSmX5cPOQYU8Immsxsj7Xt9oAgV202Gzqqf/UU5QNsDA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@provablehq/aleo-devnode-darwin-x64@0.4.0':
-    resolution: {integrity: sha512-ajXQgmGaYbG0aIdR37miT2l/pUok/8YMtkpL4bIhpwyE8FMnF840bKsQQbvYpD5wyfUXOj+/2wAGc4R9uVmDXg==}
+  '@provablehq/aleo-devnode-darwin-x64@0.5.0':
+    resolution: {integrity: sha512-QuXDpt4X7iBBXnC1YeiopDbYHYC+iZ6aQPBrAy8xpt9Hf+J0O4hc3YxBTRUz049qyIP7XA5DMgd9tfnKiD4ncA==}
     cpu: [x64]
     os: [darwin]
 
-  '@provablehq/aleo-devnode-linux-arm64@0.4.0':
-    resolution: {integrity: sha512-PuDcQYpYTxy/Desnp0lHG6jiI72zbLqj7H5ZHGVDTyUvFeNGwkoyOtrrgfgmhRnwP0BMVQXKAGaJYJT3xCZqdQ==}
+  '@provablehq/aleo-devnode-linux-arm64@0.5.0':
+    resolution: {integrity: sha512-Q/Qg2wgfkrvK6+ymAe97WCnzgBMLibKZhIIBVYvQeQJikdSiXRyh90YsCZzCD6YfPGCya9dcUkXeTVouVvyhqQ==}
     cpu: [arm64]
     os: [linux]
 
-  '@provablehq/aleo-devnode-linux-x64@0.4.0':
-    resolution: {integrity: sha512-hHqOL+6IHwcrp3wFz2GQrYx1ohGtWssYiSmYiEY+SlQCE5TOQljyRXeRWIJr7hDWz50D0LX9Nzd4V2XkYOfIvg==}
+  '@provablehq/aleo-devnode-linux-x64@0.5.0':
+    resolution: {integrity: sha512-gEkUdtY7kciEvybO1rrGu/emGRAjg0mDqhYWEghFLVJ6E8FLNK8fpMbBHkA8EQCgCypnwtOU4UsmceU+eVubrQ==}
     cpu: [x64]
     os: [linux]
 
-  '@provablehq/aleo-devnode-win32-x64@0.4.0':
-    resolution: {integrity: sha512-747tp3S09Eo/B50orrs35uzLaISk7EyVu0RiQmwCJsQ5shjSqpo5ehbG6Wui+jOKdhAHQinp0/lEqWELENc22w==}
+  '@provablehq/aleo-devnode-win32-x64@0.5.0':
+    resolution: {integrity: sha512-o1h4XX6AnWuaeW+GrSj8hzODlSTWF+8iM754u8ZCbgwN2NcfaK7S0DLl0MdLdtckXPl4F7EdClNRog4ZUXXp7Q==}
     cpu: [x64]
     os: [win32]
 
-  '@provablehq/aleo-devnode@0.4.0':
-    resolution: {integrity: sha512-mNhD6TVWEmfKzxtCLIDRpsTITbK0ZHhYm4omMO99jTiExkNm8M6EQ9tM4grSXXGtawe2lZatC4eBpIRrpLCc9A==}
+  '@provablehq/aleo-devnode@0.5.0':
+    resolution: {integrity: sha512-0bBzAZFkrTTGnApksoLBTy6ussnyw4Txj1V3t97uWfnTPvOE8gv2vUdMkwWfqMwBwZ2ABx5IknXPIyORF4CQTQ==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -1197,11 +1197,11 @@ packages:
   '@provablehq/aleo-wallet-standard@1.6.0':
     resolution: {integrity: sha512-ejazjV43FsNo+1v3357q8qMyLzMdUNeC1abjNUQJQ52kklbrPEMizsrK4DgZM6Ia8ZqfMxdIbC3PGvcjaJkPLA==}
 
-  '@provablehq/sdk@0.13.1':
-    resolution: {integrity: sha512-eEtktpwGzlUMZrwo9yCARN/ckSsxqHP6YIZTj806oGeOuKiEoklM8N8iZO4XxgOgEFmL4u7yA3NJZaY/saJnUA==}
+  '@provablehq/sdk@0.13.2':
+    resolution: {integrity: sha512-EBgz6kphhjH2T+eqCdTFuwbnYM6V347kjAyy1ZGN2CH+oS7yperFkd8VokQxOICrMkTgpPWNLeAXtxLXy7OsRQ==}
 
-  '@provablehq/wasm@0.13.1':
-    resolution: {integrity: sha512-V+5orVaSNh7qq/9U0z7S+HmOZRKUPk7ETFxJGSOvyZvVenoVWix6E80MU0y2DW5UQkiE9SqykqGeuth0pKUxDg==}
+  '@provablehq/wasm@0.13.2':
+    resolution: {integrity: sha512-I9e4lyNX/NLfTcEVhtFJFcEwG+lfW8rYaJJcifBaEWnaXm06aiLCVaNDsNIb2AsJOg06zF3eNR0Mb/RFRMVDlw==}
 
   '@puzzlehq/sdk-core@1.0.4':
     resolution: {integrity: sha512-tL/RzseDfSRaVLCqMg9UIbgVK0+jDEq5QgBwvvboBixEiL1qseYkEN5udX4nsJF3J5YrNm984MKQIt08JZra7A==}
@@ -5463,28 +5463,28 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@provablehq/aleo-devnode-darwin-arm64@0.4.0':
+  '@provablehq/aleo-devnode-darwin-arm64@0.5.0':
     optional: true
 
-  '@provablehq/aleo-devnode-darwin-x64@0.4.0':
+  '@provablehq/aleo-devnode-darwin-x64@0.5.0':
     optional: true
 
-  '@provablehq/aleo-devnode-linux-arm64@0.4.0':
+  '@provablehq/aleo-devnode-linux-arm64@0.5.0':
     optional: true
 
-  '@provablehq/aleo-devnode-linux-x64@0.4.0':
+  '@provablehq/aleo-devnode-linux-x64@0.5.0':
     optional: true
 
-  '@provablehq/aleo-devnode-win32-x64@0.4.0':
+  '@provablehq/aleo-devnode-win32-x64@0.5.0':
     optional: true
 
-  '@provablehq/aleo-devnode@0.4.0':
+  '@provablehq/aleo-devnode@0.5.0':
     optionalDependencies:
-      '@provablehq/aleo-devnode-darwin-arm64': 0.4.0
-      '@provablehq/aleo-devnode-darwin-x64': 0.4.0
-      '@provablehq/aleo-devnode-linux-arm64': 0.4.0
-      '@provablehq/aleo-devnode-linux-x64': 0.4.0
-      '@provablehq/aleo-devnode-win32-x64': 0.4.0
+      '@provablehq/aleo-devnode-darwin-arm64': 0.5.0
+      '@provablehq/aleo-devnode-darwin-x64': 0.5.0
+      '@provablehq/aleo-devnode-linux-arm64': 0.5.0
+      '@provablehq/aleo-devnode-linux-x64': 0.5.0
+      '@provablehq/aleo-devnode-win32-x64': 0.5.0
 
   '@provablehq/aleo-types@1.0.1': {}
 
@@ -5543,9 +5543,9 @@ snapshots:
       '@provablehq/aleo-types': 1.3.0
       eventemitter3: 5.0.4
 
-  '@provablehq/sdk@0.13.1':
+  '@provablehq/sdk@0.13.2':
     dependencies:
-      '@provablehq/wasm': 0.13.1
+      '@provablehq/wasm': 0.13.2
       '@scure/base': 2.0.0
       '@serenity-kit/noble-sodium': 0.2.3
       comlink: 4.4.2
@@ -5553,7 +5553,7 @@ snapshots:
       mime: 4.1.0
       xmlhttprequest-ssl: 4.0.0
 
-  '@provablehq/wasm@0.13.1': {}
+  '@provablehq/wasm@0.13.2': {}
 
   '@puzzlehq/sdk-core@1.0.4(buffer@6.0.3)(bufferutil@4.1.0)(supports-color@10.2.2)(utf-8-validate@6.0.6)':
     dependencies:

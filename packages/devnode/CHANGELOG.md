@@ -1,5 +1,15 @@
 # @provablehq/veil-aleo-devnode
 
+## 0.17.1
+
+### Patch Changes
+
+- Update `@provablehq/sdk` and its WASM dependency to 0.13.2, which uses snarkVM
+  5.0.0 and adds consensus version V23. The devnode consensus-heights defaults
+  gain a 23rd entry to match, and the tested `@provablehq/aleo-devnode` release
+  moves to 0.5.0. An `aleo-devnode` binary older than 0.5.0 rejects the 23-entry
+  list and exits at startup.
+
 ## 0.17.0
 
 ## 0.16.2

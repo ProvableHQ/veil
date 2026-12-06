@@ -1,5 +1,7 @@
 # @provablehq/veil-aleo-wallet-adapter
 
+## 0.17.1
+
 ## 0.17.0
 
 ### Patch Changes

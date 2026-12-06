@@ -1578,15 +1578,15 @@ function buildSdk(initialNetwork: SupportedNetwork, initialSdk: SdkModule): Aleo
 // devnode transactions. MUST mirror the CONSENSUS_VERSION_HEIGHTS default that
 // @provablehq/veil-aleo-devnode passes to the aleo-devnode process, so the
 // transaction builder and the node agree on which consensus version is active
-// at each height. The values equal snarkVM 4.12's built-in
-// TEST_CONSENSUS_VERSION_HEIGHTS (@provablehq/sdk 0.13.0, aleo-devnode 0.4.0):
-// 22 entries, V1 at genesis and V2–V22 one block apart from height 5.
-// aleo-devnode auto-advances to height 25 at startup, so a ready node runs the
-// latest consensus version (V22) before the first caller transaction. snarkVM
-// 4.12 validates the list — exactly one entry per consensus version, first
+// at each height. The values equal snarkVM 5.0's built-in
+// TEST_CONSENSUS_VERSION_HEIGHTS (@provablehq/sdk 0.13.2, aleo-devnode 0.5.0):
+// 23 entries, V1 at genesis and V2–V23 one block apart from height 5.
+// aleo-devnode auto-advances to height 26 at startup, so a ready node runs the
+// latest consensus version (V23) before the first caller transaction. snarkVM
+// validates the list — exactly one entry per consensus version, first
 // height 0, scheduled heights strictly increasing, only a u32::MAX tail may
 // repeat — and a bad list panics inside the WASM with an opaque `unreachable`.
-const DEVNODE_CONSENSUS_HEIGHTS = '0,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25'
+const DEVNODE_CONSENSUS_HEIGHTS = '0,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26'
 
 /** Creates a new random Aleo account (uses static SDK binaries). */
 export function generateAccount(): LocalAccount<'privateKey'> {
