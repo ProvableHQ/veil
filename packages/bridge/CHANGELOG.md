@@ -1,5 +1,13 @@
 # @provablehq/aleo-bridge-sdk
 
+## 0.17.1
+
+### Patch Changes
+
+- 4c9b129: Register active jitoSOL Hyperlane routes in both directions between Solana and Aleo, with pinned SPL collateral and ARC-22 privacy metadata, on-chain pause checks, and recovery compatibility for existing registry snapshots.
+- 5818825: Add NVDAx Hyperlane transfers between Solana and Aleo using reviewed Token-2022 collateral, 8-decimal amounts, ARC-22 privacy metadata, and on-chain pause checks. Extend the runnable example and retain recovery compatibility for existing jitoSOL and older checkpoints.
+  - @provablehq/veil-core@0.17.1
+
 ## 0.17.0
 
 ### Patch Changes
