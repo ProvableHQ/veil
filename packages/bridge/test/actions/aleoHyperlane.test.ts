@@ -45,7 +45,7 @@ function plan(routeId: string = ROUTES[0][0], recipient: string = ROUTES[0][2]) 
 }
 
 describe('Aleo Hyperlane transfer_remote', () => {
-  it.each([ROUTES[5], ROUTES[6], ROUTES[7], ROUTES[8], ROUTES[9], ROUTES[10]] as const)(
+  it.each([ROUTES[5], ROUTES[6], ROUTES[7], ROUTES[8], ROUTES[9], ROUTES[10], ROUTES[11]] as const)(
     'matches the reviewed on-chain app metadata for %s', (routeId, program, recipient) => {
       const call = buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, { plan: plan(routeId, recipient) })
       expect((call.inputs[0] as string).replace(/\s/g, '')).toBe(warpMetadata[program].metadata.replace(/\s/g, ''))
