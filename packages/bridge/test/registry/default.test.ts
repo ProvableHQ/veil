@@ -5,7 +5,7 @@ import { BridgeError } from '../../src/errors/bridgeErrors.js'
 
 describe('DEFAULT_BRIDGE_REGISTRY', () => {
   it('uses a distinct version for the NVDAx topology', () => {
-    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-04.hyperlane-nvdax.1')
+    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-07.hyperlane-owner-metadata.1')
   })
 
   it.each([

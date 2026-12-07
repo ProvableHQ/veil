@@ -11,7 +11,7 @@ import { createBridgeClient } from '../../src/clients/createBridgeClient.js'
 import { buildXReserveBurnCall } from '../../src/builders/buildXReserveBurnCall.js'
 import type { BridgeCheckpoint, BridgeRegistry } from '../../src/types/protocol.js'
 import { isRegistryVersionCompatible } from '../../src/registry/compatibility.js'
-import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
 
 // Captured from main at 044fdcdede0adc53ef4d49836707bbbf9f12cd82,
 // before Arc/CCTP were added. Do not regenerate from the current registry.
@@ -28,8 +28,36 @@ const oldPlan = () => prepare(legacy, {
   amount: '2.5', recipient,
 })
 
+describe('warp owner metadata update', () => {
+  const changedRoutes = ['hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane:aleo/nvdax->solana/nvdax']
+
+  it.each(Object.keys(NVDAX_ROUTE_HASHES).filter(id => !changedRoutes.includes(id)))(
+    'accepts the unchanged December 4 route %s', routeId => {
+      expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-04.hyperlane-nvdax.1', routeId)).toBe(true)
+    },
+  )
+
+  it.each(['jitosol', 'nvdax'])('rejects a stale %s withdrawal before wallet access', async asset => {
+    const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+      source: { chain: 'aleo', asset }, destination: { chain: 'solana', asset },
+      amount: '0.00000001', recipient: '11111111111111111111111111111111',
+    })
+    const saved = { ...plan, registryVersion: '2026-12-04.hyperlane-nvdax.1' }
+    expect(() => buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, {
+      plan: saved, mode: 'signer', gasPaymentMicrocredits: 1n,
+    })).toThrow(/registry/i)
+    await expect(createBridgeClient().recover({ checkpoint: {
+      version: 1,
+      intent: { source: { chain: 'aleo', asset }, destination: { chain: 'solana', asset },
+        bridgeProtocol: 'hyperlane', amount: plan.amountIn, recipient: plan.recipient },
+      route: { id: plan.route.id, registryVersion: saved.registryVersion },
+      source: { preparedTransaction: { transactionId: 'at1prepared', serializedTransaction: '{"id":"at1prepared"}' } },
+    } })).rejects.toThrow(/checkpoint.*route/i)
+  })
+})
+
 describe('NVDAx registry upgrade', () => {
-  it.each(Object.keys(JITOSOL_ROUTE_HASHES))('preserves the preceding deployment for %s', routeId => {
+  it.each(Object.keys(JITOSOL_ROUTE_HASHES).filter(id => id !== 'hyperlane:aleo/jitosol->solana/jitosol'))('preserves the preceding deployment for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-03.hyperlane-jitosol.1', routeId)).toBe(true)
   })
 
@@ -53,16 +81,15 @@ describe('NVDAx registry upgrade', () => {
     },
   )
 
-  it('recovers a preceding jitoSOL checkpoint without a signing client', async () => {
-    const progress = await createBridgeClient().recover({ checkpoint: {
+  it('rejects a preceding jitoSOL prepared transaction after the owner changes', async () => {
+    await expect(createBridgeClient().recover({ checkpoint: {
       version: 1,
       intent: { source: { chain: 'aleo', asset: 'jitosol' }, destination: { chain: 'solana', asset: 'jitosol' },
         bridgeProtocol: 'hyperlane', amount: '0.00005', sender: ALEO_RECIPIENT,
         recipient: '11111111111111111111111111111111' },
       route: { id: 'hyperlane:aleo/jitosol->solana/jitosol', registryVersion: '2026-12-03.hyperlane-jitosol.1' },
       source: { preparedTransaction: { transactionId: 'at1prepared', serializedTransaction: '{"id":"at1prepared"}' } },
-    } })
-    expect(progress.next).toBe('resume')
+    } })).rejects.toThrow(/checkpoint.*route/i)
   })
 })
 

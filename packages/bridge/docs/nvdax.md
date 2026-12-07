@@ -74,6 +74,12 @@ failure and is not permission to submit a second transfer.
 
 ## Snapshot provenance
 
+Aleo app metadata was read again on 2026-12-07. The current configuration owner
+is `aleo13edp6ke6nycqevfyxp0xg2xa3wuvmsxwntjtw4r2uhuhx0fskuxqjz5h2q`. The new mapping literal and its source are recorded in
+`test/fixtures/warp-owner-metadata-2026-12-07.json`; the original deployment snapshot stays unchanged.
+The registry version is `2026-12-07.hyperlane-owner-metadata.1`. Saved outbound plans and prepared transactions
+from earlier registry versions require a new plan because their owner metadata changed.
+
 The recorded account bytes and Aleo mapping literals are in
 `test/fixtures/nvdax-mainnet.json`, with SHA-256
 `3c93ca53a32a3deda9fa16a7feed226f27fa019ba106f79c81fde668deda5526`.
@@ -91,6 +97,6 @@ Sources:
   and [NVDAx mint](https://explorer.solana.com/address/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh).
 - [Pinned Hyperlane token schema](https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/45c0988962fd0c931fc18221bd21c60f458dd732/typescript/sdk/src/token/adapters/serialization.ts).
 
-The NVDAx registry version is `2026-12-04.hyperlane-nvdax.1`. Prior jitoSOL and
+The initial NVDAx registry version was `2026-12-04.hyperlane-nvdax.1`. Prior jitoSOL and
 older checkpoints remain recoverable only while their route deployment
 fingerprints match. No fund-moving NVDAx transfer was run for this integration.

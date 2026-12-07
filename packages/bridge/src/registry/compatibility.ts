@@ -1,5 +1,5 @@
 import { sha256, stringToHex } from 'viem'
-import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
 import type { BridgeRegistry, ProtocolBridgeAsset, ProtocolBridgeChain } from '../types/protocol.js'
 
 // SHA-256 of canonical route, asset, and chain data from main commit
@@ -113,6 +113,13 @@ function routeFingerprint(
  */
 export function isRegistryVersionCompatible(registry: BridgeRegistry, version: string, routeId: string): boolean {
   if (version === registry.version) return true
+  if (registry.version === '2026-12-07.hyperlane-owner-metadata.1') {
+    if (version === '2026-12-04.hyperlane-nvdax.1') {
+      const expected = NVDAX_ROUTE_HASHES[routeId]
+      return expected !== undefined && routeFingerprint(registry, routeId, false) === expected
+    }
+    return isRegistryVersionCompatible({ ...registry, version: '2026-12-04.hyperlane-nvdax.1' }, version, routeId)
+  }
   if (registry.version === '2026-12-04.hyperlane-nvdax.1') {
     if (version === '2026-12-03.hyperlane-jitosol.1') {
       const expected = JITOSOL_ROUTE_HASHES[routeId]
