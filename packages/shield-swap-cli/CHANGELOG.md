@@ -1,5 +1,13 @@
 # @provablehq/shield-swap-cli
 
+## 0.17.2
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.2
+- @provablehq/veil-aleo-sdk@0.17.2
+- @provablehq/shield-swap-sdk@0.17.2
+
 ## 0.17.1
 
 ### Patch Changes
