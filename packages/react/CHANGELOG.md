@@ -1,5 +1,12 @@
 # @provablehq/veil-aleo-react-hooks
 
+## 0.17.2
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.2
+- @provablehq/veil-aleo-wallet-adapter@0.17.2
+
 ## 0.17.1
 
 ### Patch Changes
