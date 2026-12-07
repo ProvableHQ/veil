@@ -53,6 +53,12 @@ The mint and escrow are owned by classic SPL Token, and the mint reports 9 decim
 
 ## Provenance and future updates
 
+Aleo app metadata was read again on 2026-12-07. The current configuration owner
+is `aleo1m239fgeg7frrz6w3q5c7lygf57g5usq7262k6rkzqh5fsj5mpu8sat26le`. The new mapping literal and its source are recorded in
+`test/fixtures/warp-owner-metadata-2026-12-07.json`; the original deployment snapshot stays unchanged.
+The registry version is `2026-12-07.hyperlane-owner-metadata.1`. Saved outbound plans and prepared transactions
+from earlier registry versions require a new plan because their owner metadata changed.
+
 The repository records account bytes and Aleo mapping literals in
 `packages/bridge/test/fixtures/jitosol-mainnet.json`. Its SHA-256 is
 `347c86285301f690e02fd9e88a2f4b2062997a61afbd7eedae6a9ae693badc45`.

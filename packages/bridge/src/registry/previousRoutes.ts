@@ -63,3 +63,14 @@ export const JITOSOL_ROUTE_HASHES: Readonly<Record<string, string>> = {
   'hyperlane:solana/jitosol->aleo/jitosol': '0x31c7f383d19b5273aa008f736265e348206bf47620f09ece6b8698ee83c8d652',
   'hyperlane:aleo/jitosol->solana/jitosol': '0x59f0874fb561d493e337f584a73a865e2d44f694a9dae0cc7088862e929c1ba7',
 }
+
+/**
+ * Preserves route fingerprints from Veil 7d69bc2d for NVDAx registry recovery.
+ * Reuses the unchanged jitoSOL deployments and pins both NVDAx directions.
+ * @example const fingerprint = NVDAX_ROUTE_HASHES['hyperlane:solana/nvdax->aleo/nvdax']
+ */
+export const NVDAX_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...JITOSOL_ROUTE_HASHES,
+  'hyperlane:solana/nvdax->aleo/nvdax': '0xa4ad5f4c4c09fa253fde3de616475119b5e9fa50508e73345445aa202d07181d',
+  'hyperlane:aleo/nvdax->solana/nvdax': '0x4b92176112eadfafa43bc9519e055c4372f7ac3c2bbd0b306dc36fa8cc17c833',
+}

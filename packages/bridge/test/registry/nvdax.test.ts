@@ -9,6 +9,7 @@ import { solanaRouteMetadata } from '../../src/protocols/hyperlane/solanaMetadat
 import { buildTransferRemoteInstruction, deriveAssociatedTokenAddress } from '../../src/solana/transferRemote.js'
 import { aleoAddressToBytes32 } from '../../src/utils/xreserve.js'
 import snapshot from '../fixtures/nvdax-mainnet.json'
+import ownerMetadata from '../fixtures/warp-owner-metadata-2026-12-07.json'
 
 const registry = DEFAULT_BRIDGE_REGISTRY
 const inbound = registry.routes.find(route => route.id === 'hyperlane:solana/nvdax->aleo/nvdax')!
@@ -75,9 +76,10 @@ describe('NVDAx mainnet deployment', () => {
     })
     expect(call.program).toBe('hyp_warp_token_nvdax_v2.aleo')
     expect(call.function).toBe('transfer_remote_as_signer')
+    expect(outbound.metadata!.aleoAppMetadataReviewedAt).toBe(ownerMetadata.reviewedAt)
     expect(call.usesPlaceholderConfiguration).toBe(false)
     expect(call.placeholderFields).toEqual([])
-    expect(call.inputs[0]!.toString().replace(/\s/g, '')).toBe(snapshot.aleo.appMetadata.replace(/\s/g, ''))
+    expect(call.inputs[0]!.toString().replace(/\s/g, '')).toBe(ownerMetadata.nvdax.appMetadata.replace(/\s/g, ''))
     expect(call.inputs[2]!.toString().replace(/\s/g, '')).toBe(snapshot.aleo.remoteRouter.replace(/\s/g, ''))
     expect(call.inputs[5]).toBe('1u128')
     expect(snapshot.aleo.warpTokenRole).toBe('3u16') // Minter and burner.

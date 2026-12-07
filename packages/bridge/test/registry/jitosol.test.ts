@@ -6,6 +6,7 @@ import { buildAleoHyperlaneTransferRemoteCall } from '../../src/builders/buildAl
 import { solanaRouteMetadata } from '../../src/protocols/hyperlane/solanaMetadata.js'
 import { aleoAddressToBytes32 } from '../../src/utils/xreserve.js'
 import snapshot from '../fixtures/jitosol-mainnet.json'
+import ownerMetadata from '../fixtures/warp-owner-metadata-2026-12-07.json'
 
 const registry = DEFAULT_BRIDGE_REGISTRY
 const inbound = registry.routes.find(route => route.id === 'hyperlane:solana/jitosol->aleo/jitosol')!
@@ -61,9 +62,10 @@ describe('jitoSOL mainnet deployment', () => {
       }),
       gasPaymentMicrocredits: 1n,
     })
+    expect(outbound.metadata!.aleoAppMetadataReviewedAt).toBe(ownerMetadata.reviewedAt)
     expect(call.usesPlaceholderConfiguration).toBe(false)
     expect(call.placeholderFields).toEqual([])
-    expect(call.inputs[0]!.toString().replace(/\s/g, '')).toBe(snapshot.aleo.appMetadata.replace(/\s/g, ''))
+    expect(call.inputs[0]!.toString().replace(/\s/g, '')).toBe(ownerMetadata.jitosol.appMetadata.replace(/\s/g, ''))
     expect(call.inputs[2]!.toString().replace(/\s/g, '')).toBe(snapshot.aleo.remoteRouter.replace(/\s/g, ''))
     expect(call.inputs[5]).toBe('1u128')
   })
