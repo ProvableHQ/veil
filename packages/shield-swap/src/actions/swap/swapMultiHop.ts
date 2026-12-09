@@ -3,6 +3,7 @@ import {
   executeContract,
   writeContract,
   type Client,
+  type ProvingProgressHandler,
   type InputRequest,
   type TransactionInput,
 } from '@provablehq/veil-core'
@@ -72,10 +73,12 @@ import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
  *   when proving locally or via a service that requires them.
  * @property program Core AMM program override. Defaults to
  *   `shield_swap.aleo`.
+ * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none; local proving emits transaction-prepared before broadcast.
  * @property routerProgram Swap router override for wrapped-input dispatch.
  *   Defaults to `shield_swap_router.aleo`.
  */
 export type SwapMultiHopParameters = {
+  onProgress?: ProvingProgressHandler
   poolKeys: string[]
   tokenInId: string
   amountIn: bigint
@@ -308,12 +311,14 @@ export async function swapMultiHop(client: Client, params: SwapMultiHopParameter
             program: routerProgram,
             function: 'swap_mh_from_wrapped',
             imports: params.imports,
+            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [recordInput, senderProof!, identity.blindingFactor, identity.blindedAddress, ...tail],
           })
         : executeContract(client, {
             program,
             function: 'swap_multi_hop',
             imports: params.imports,
+            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [identity.blindingFactor, identity.blindedAddress, recordInput, ...tail],
           })
     })
@@ -367,6 +372,7 @@ export async function swapMultiHop(client: Client, params: SwapMultiHopParameter
     program: route.wrapped ? routerProgram : program,
     function: route.wrapped ? 'swap_mh_from_wrapped' : 'swap_multi_hop',
     imports: params.imports ? Object.keys(params.imports) : undefined,
+    ...(params.onProgress ? { onProgress: params.onProgress } : {}),
     inputs: route.wrapped
       ? [params.tokenRecord, senderProof!, ...blindingInputs, ...tail]
       : [...blindingInputs, params.tokenRecord, ...tail],

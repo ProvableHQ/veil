@@ -1,0 +1,8 @@
+export { XstockClient } from './client.js'
+export type { XstockClientConfig, PreparedXstockAmount } from './client.js'
+export { formatXstockShares, parseXstockShares, validateXstockContext } from './amounts.js'
+export type { UiMultiplier, XstockAmountContext } from './amounts.js'
+export type { XstockBinding } from './protocol.js'
+export type { XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource } from './types.js'
+export { emptyXstockEvidenceState, xstockSourceKey } from './evidence.js'
+export { XstockReadError } from './errors.js'

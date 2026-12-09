@@ -226,3 +226,10 @@ export { formatDecimalAmount, parseDecimalAmount } from './utils/units.js'
 export type { EvmCctpTransferQuote, EvmCctpTransferExecution } from './types/cctp.js'
 
 export type { VerulinkQuote, VerulinkExecution } from './types/verulink.js'
+
+// Shares convert only at explicit UI boundaries; transaction amounts remain raw.
+export { XstockClient, formatXstockShares, parseXstockShares, validateXstockContext } from '@provablehq/veil-xstock'
+export type { XstockClientConfig, PreparedXstockAmount, UiMultiplier, XstockAmountContext, XstockBinding, XstockEvidenceStore, XstockEvidenceState, XstockSource } from '@provablehq/veil-xstock'
+export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError } from '@provablehq/veil-xstock'
+export { prepareShareTransfer } from './actions/prepareShareTransfer.js'
+export type { PrepareShareTransferParameters } from './actions/prepareShareTransfer.js'

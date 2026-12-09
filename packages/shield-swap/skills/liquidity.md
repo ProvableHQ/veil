@@ -186,3 +186,16 @@ liquidity is determined at execution, and its preview is only an estimate.
 | Mint reverts on amounts | Desired amounts far out of ratio for the range | Let the smaller side lead: size both from quotes around `slot.tick`. |
 | `burn` rejected | Liquidity or owed balances remain | Decrease to zero and collect everything first. |
 | Position reads `null` right after mint | Finalize/indexer lag | Poll `getPosition` for a few seconds. |
+
+
+### xStock share amounts
+
+Existing amount inputs remain raw token units, before the xStock UI multiplier.
+Do not treat one raw token unit as one share. Explicit CLI share input uses
+`swap --amount-shares`; `shares --token NVDAx --shares 1 --json` prepares a raw debit,
+and `balances --token NVDAx --shares` displays shares. These require the trusted
+`SHIELD_SWAP_XSTOCK_API_URL` protocol v1 authority. Missing, expired, pending-update,
+or regressed evidence MUST stop share conversion; never assume factor one.
+Retain the original shares and revalidate before authorization and after waits;
+a factor or debit change requires a new quote and review. See
+[`@provablehq/veil-xstock`](../../xstock/README.md) for SDK helpers and storage rules.

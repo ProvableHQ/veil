@@ -22,7 +22,7 @@ export type GetBalancesParameters = {
  * A single token's public, private, and combined balance.
  *
  * @property symbol Token symbol from the registry (e.g. `ETHx`).
- * @property decimals Token decimals — apply them to render a human amount.
+ * @property decimals Raw token decimals. Displayed xStock shares additionally require an authoritative multiplier.
  * @property public Public balance (raw base units) from the AMM token
  *   program's on-chain `balances` mapping.
  * @property private Private balance (raw base units) summed from the user's records.

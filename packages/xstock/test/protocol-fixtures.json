@@ -1,0 +1,260 @@
+{
+  "registry": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "bindings": [
+        {
+          "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_nvdax.aleo/0",
+          "aleoAssetCode": "NVDAX_ALEO",
+          "solanaAssetCode": "NVDAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+        },
+        {
+          "bindingId": "2242793b5ddf32b1731c6cd79ff05053888a33886bb49f547a4f76772d8baa9f",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_qqqx.aleo/0",
+          "aleoAssetCode": "QQQX_ALEO",
+          "solanaAssetCode": "QQQX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ"
+        },
+        {
+          "bindingId": "5b74ffabf83990f0301b1cb89de413ffeccf6486b5469e752c6f3abca39efbad",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_spyx.aleo/0",
+          "aleoAssetCode": "SPYX_ALEO",
+          "solanaAssetCode": "SPYX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+        },
+        {
+          "bindingId": "841a03515fe540f5ed39de750c013f1de533c5976757a99af1a40a0201c8e5cd",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_tslax.aleo/0",
+          "aleoAssetCode": "TSLAX_ALEO",
+          "solanaAssetCode": "TSLAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB"
+        }
+      ]
+    }
+  },
+  "display": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "results": {
+        "NVDAX_ALEO": {
+          "binding": {
+            "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+            "network": "mainnet",
+            "tokenKey": "shield_arc22_nvdax.aleo/0",
+            "aleoAssetCode": "NVDAX_ALEO",
+            "solanaAssetCode": "NVDAX_SOLANA",
+            "decimals": 8,
+            "sourceNetwork": "mainnet-beta",
+            "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+          },
+          "outcome": {
+            "status": "ready",
+            "observation": {
+              "sourceChain": "SOLANA",
+              "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+              "current": "1.25",
+              "pendingUpdate": null,
+              "observedSlot": 100,
+              "observedAt": 2000000000,
+              "evaluatedAt": 2000000000,
+              "validUntil": 2000000600
+            },
+            "retryAfterMs": 0
+          }
+        },
+        "NVDAX_SOLANA": {
+          "binding": {
+            "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+            "network": "mainnet",
+            "tokenKey": "shield_arc22_nvdax.aleo/0",
+            "aleoAssetCode": "NVDAX_ALEO",
+            "solanaAssetCode": "NVDAX_SOLANA",
+            "decimals": 8,
+            "sourceNetwork": "mainnet-beta",
+            "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+          },
+          "outcome": {
+            "status": "ready",
+            "observation": {
+              "sourceChain": "SOLANA",
+              "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+              "current": "1.25",
+              "pendingUpdate": null,
+              "observedSlot": 100,
+              "observedAt": 2000000000,
+              "evaluatedAt": 2000000000,
+              "validUntil": 2000000600
+            },
+            "retryAfterMs": 0
+          }
+        },
+        "UNKNOWN": {
+          "binding": null,
+          "outcome": {
+            "status": "unsupported",
+            "reason": "unknown-binding",
+            "observation": null,
+            "retryAfterMs": 0
+          }
+        }
+      }
+    }
+  },
+  "ready": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "network": "mainnet",
+      "tokenKey": "shield_arc22_nvdax.aleo/0",
+      "result": {
+        "binding": {
+          "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_nvdax.aleo/0",
+          "aleoAssetCode": "NVDAX_ALEO",
+          "solanaAssetCode": "NVDAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+        },
+        "outcome": {
+          "status": "ready",
+          "observation": {
+            "sourceChain": "SOLANA",
+            "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+            "current": "1.25",
+            "pendingUpdate": null,
+            "observedSlot": 100,
+            "observedAt": 2000000000,
+            "evaluatedAt": 2000000000,
+            "validUntil": 2000000600
+          },
+          "retryAfterMs": 0
+        }
+      }
+    }
+  },
+  "blocked": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "network": "mainnet",
+      "tokenKey": "shield_arc22_nvdax.aleo/0",
+      "result": {
+        "binding": {
+          "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_nvdax.aleo/0",
+          "aleoAssetCode": "NVDAX_ALEO",
+          "solanaAssetCode": "NVDAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+        },
+        "outcome": {
+          "status": "blocked",
+          "reason": "activation-pending",
+          "observation": {
+            "sourceChain": "SOLANA",
+            "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+            "current": "1.25",
+            "pendingUpdate": {
+              "value": "1.5",
+              "effectiveAt": 2000000010
+            },
+            "observedSlot": 101,
+            "observedAt": 2000000005,
+            "evaluatedAt": 2000000005,
+            "validUntil": 2000000005
+          },
+          "retryAfterMs": 2000
+        }
+      }
+    }
+  },
+  "failed": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "network": "mainnet",
+      "tokenKey": "shield_arc22_nvdax.aleo/0",
+      "result": {
+        "binding": {
+          "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_nvdax.aleo/0",
+          "aleoAssetCode": "NVDAX_ALEO",
+          "solanaAssetCode": "NVDAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+        },
+        "outcome": {
+          "status": "unavailable",
+          "reason": "read-failed",
+          "observation": null,
+          "retryAfterMs": 30000
+        }
+      }
+    }
+  },
+  "belowFloor": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "network": "mainnet",
+      "tokenKey": "shield_arc22_nvdax.aleo/0",
+      "result": {
+        "binding": {
+          "bindingId": "be017248ab7830707484893750033874d150c4f85ed36a85cd17605430431227",
+          "network": "mainnet",
+          "tokenKey": "shield_arc22_nvdax.aleo/0",
+          "aleoAssetCode": "NVDAX_ALEO",
+          "solanaAssetCode": "NVDAX_SOLANA",
+          "decimals": 8,
+          "sourceNetwork": "mainnet-beta",
+          "sourceMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+        },
+        "outcome": {
+          "status": "unavailable",
+          "reason": "below-floor",
+          "observation": null,
+          "retryAfterMs": 2001
+        }
+      }
+    }
+  },
+  "unsupported": {
+    "data": {
+      "schemaVersion": 1,
+      "registryRevision": "6c26deeb74caa0514928ff371e61ba218e2149c6c2f35c787aa9a4ff421dd89e",
+      "network": "mainnet",
+      "tokenKey": "unknown.aleo/0",
+      "result": {
+        "binding": null,
+        "outcome": {
+          "status": "unsupported",
+          "reason": "unknown-binding",
+          "observation": null,
+          "retryAfterMs": 0
+        }
+      }
+    }
+  }
+}

@@ -15,8 +15,10 @@
  *   shield-swap balances --all               # include zero balances
  *   shield-swap balances --json
  */
+import { formatXstockShares } from '@provablehq/shield-swap-sdk'
+import { loadXstocks } from '../xstocks.js'
 import { loadSession, formatAmount } from '../session.js'
-import { flags, step, done, output, run, table } from '../shared.js'
+import { flags, step, done, output, run, table, fail } from '../shared.js'
 import { dim, green, greenBright, greenDim } from '../color.js'
 
 const USAGE = `shield-swap balances — private and public holdings per token
@@ -24,6 +26,7 @@ const USAGE = `shield-swap balances — private and public holdings per token
   --network <testnet|mainnet>   default testnet
   --token <symbol|id>           only this token
   --all                         include tokens with a zero balance
+  --shares                      show xStock shares for --token using a configured authority
   --json                        machine-readable output`
 
 /**
@@ -32,8 +35,9 @@ const USAGE = `shield-swap balances — private and public holdings per token
  * @param argv Arguments after the subcommand name, as the dispatcher supplies them.
  */
 export async function main(argv: string[]): Promise<void> {
-  const args = flags({ token: { type: 'string' }, all: { type: 'boolean' } }, USAGE, argv)
+  const args = flags({ token: { type: 'string' }, all: { type: 'boolean' }, shares: { type: 'boolean' } }, USAGE, argv)
 
+  if (args.shares && !args.token) fail('--shares requires --token to select an authoritative xStock identity')
   await run(async () => {
     const { client, account, network } = await loadSession({ network: args.network as string | undefined })
     done(`session on ${network} for ${account.address}`)
@@ -55,7 +59,14 @@ export async function main(argv: string[]): Promise<void> {
       .filter((row) => args.all || row.total > 0n)
       .sort((a, b) => a.symbol.localeCompare(b.symbol))
 
-    output({ network, address: account.address, tokens: rows }, (data) => {
+    const xstocks = args.shares ? loadXstocks() : undefined
+    if (xstocks && !only?.underlyingProgram) throw new Error('Share display requires a canonical underlying token program')
+    const context = xstocks && only ? await xstocks.display(`${only.underlyingProgram}/0`, network) : undefined
+    if (context && context.binding.decimals !== only!.decimals) throw new Error('Token decimals conflict with the xStock binding')
+    const tokens = rows.map((row) => ({ ...row, ...(context ? { shares: {
+      private: formatXstockShares(row.private, context), public: formatXstockShares(row.public, context), total: formatXstockShares(row.total, context),
+    } } : {}) }))
+    output({ network, address: account.address, tokens, shareContext: context }, (data) => {
       if (!data.tokens.length) {
         console.log('\nNo balances. Fund the account (testnet: `shield-swap setup`) and try again.')
         return
@@ -65,16 +76,16 @@ export async function main(argv: string[]): Promise<void> {
       // left-aligned column that pad becomes a visible indent — the points would
       // line up while the numbers started at three different places.
       table(
-        ['TOKEN', 'PRIVATE', 'PUBLIC', 'TOTAL', 'TOKEN ID'],
+        ['TOKEN', args.shares ? 'PRIVATE SHARES' : 'PRIVATE (RAW)', args.shares ? 'PUBLIC SHARES' : 'PUBLIC (RAW)', args.shares ? 'TOTAL SHARES' : 'TOTAL (RAW)', 'TOKEN ID'],
         // Green throughout, because every figure here is money the account holds.
         // The private side is brightest: it is the only one a swap can spend, so a
         // reader deciding whether a trade is possible wants it to stand out from a
         // public balance that has to be wrapped or transferred first.
         data.tokens.map((row) => [
           row.symbol,
-          greenBright(formatAmount(row.private, row.decimals)),
-          greenDim(formatAmount(row.public, row.decimals)),
-          green(formatAmount(row.total, row.decimals)),
+          greenBright(row.shares?.private ?? formatAmount(row.private, row.decimals)),
+          greenDim(row.shares?.public ?? formatAmount(row.public, row.decimals)),
+          green(row.shares?.total ?? formatAmount(row.total, row.decimals)),
           dim(row.id),
         ]),
         // Left throughout: the amounts already line up on their decimal points, and

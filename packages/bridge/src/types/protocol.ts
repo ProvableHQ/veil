@@ -66,7 +66,7 @@ export type AleoPrivacyCapability = {
  * @property chainId Chain carrying this representation.
  * @property symbol Display symbol.
  * @property name Human-readable asset name.
- * @property decimals Number of decimal places accepted in display amounts.
+ * @property decimals Number of decimal places accepted in raw token amounts; xStock shares require explicit multiplier conversion.
  * @property kind Whether the representation is native currency or a token.
  * @property locator Onchain identifier when the deployment is known.
  * @property addressValidationRegex Optional recipient validation expression.
@@ -290,7 +290,7 @@ export type CctpOptions = {
  * @property source Chain and asset debited by the transfer.
  * @property destination Chain and asset delivered by the transfer.
  * @property bridgeProtocol Optional protocol constraint. Omit when exactly one route matches the endpoints.
- * @property amount Decimal source amount in display units.
+ * @property amount Decimal source amount in raw token units; excludes any xStock UI multiplier.
  * @property recipient Destination-chain recipient.
  * @property sender Optional source-chain sender used by future fee and approval planning.
  * @property mintMode Aleo mint transition selected for xReserve delivery. Defaults to `public`.
@@ -366,7 +366,7 @@ export type BridgePlan = {
  * @property source Chain and asset debited by the transfer.
  * @property destination Chain and asset delivered by the transfer.
  * @property bridgeProtocol Resolved protocol selected during preparation.
- * @property amount Decimal source amount in display units.
+ * @property amount Decimal source amount in raw token units; excludes any xStock UI multiplier.
  * @property recipient Destination-chain recipient.
  * @property sender Source-chain sender when the plan or executing wallet resolved one.
  * @property mintMode Aleo destination transition selected by the caller.

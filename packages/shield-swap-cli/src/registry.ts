@@ -43,6 +43,10 @@ export const COMMANDS: Record<string, Command> = {
     summary: 'List pools with their on-chain depth and whether they are tradeable.',
     load: () => import('./commands/pools.js'),
   },
+  shares: {
+    summary: 'Convert xStock shares and raw amounts using authoritative multiplier evidence.',
+    load: () => import('./commands/shares.js'),
+  },
   balances: {
     summary: 'Private and public holdings per token.',
     load: () => import('./commands/balances.js'),
@@ -112,6 +116,8 @@ Usage: shield-swap <command> [options]
 ${lines.join('\n')}
 
 Run \`shield-swap <command> --help\` for a command's own flags.
+
+Amounts use raw token units unless a flag explicitly names shares.
 
 Trading command options:
   --network <testnet|mainnet>   default testnet; mainnet is never implicit
