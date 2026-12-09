@@ -29,7 +29,7 @@ import { requireFieldOutput } from '../../utils/outputs.js'
 import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
 
 /**
- * Parameters for {@link swapMultiHop}.
+ * Describes a raw atomic swap across two or three pools.
  *
  * @property poolKeys The 2–3 pool keys in route order (the contract asserts
  *   `2 <= hop_count <= 3`; a single hop uses `swap`). Get routes from the
@@ -76,6 +76,9 @@ import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
  * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none; local proving emits transaction-prepared before broadcast.
  * @property routerProgram Swap router override for wrapped-input dispatch.
  *   Defaults to `shield_swap_router.aleo`.
+ *
+ * @example
+ * const params: SwapMultiHopParameters = { poolKeys: ['1field', '2field'], tokenInId: '3field', amountIn: 80000000n }
  */
 export type SwapMultiHopParameters = {
   onProgress?: ProvingProgressHandler

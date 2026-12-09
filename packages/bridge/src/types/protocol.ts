@@ -71,6 +71,8 @@ export type AleoPrivacyCapability = {
  * @property locator Onchain identifier when the deployment is known.
  * @property addressValidationRegex Optional recipient validation expression.
  * @property privacy Optional Aleo public/private conversion capability.
+ * @example
+ * const asset: ProtocolBridgeAsset = registry.assets.find(asset => asset.id === 'aleo/nvdax')!
  */
 export type ProtocolBridgeAsset = {
   id: string
@@ -284,7 +286,7 @@ export type CctpOptions = {
 }
 
 /**
- * Parameters for preparing a protocol bridge transfer.
+ * Defines the endpoints, raw token amount, and recipient of a bridge transfer.
  *
  * @property cctp Optional CCTP finality, forwarding, and fee ceiling; only valid for CCTP routes.
  * @property source Chain and asset debited by the transfer.
@@ -295,6 +297,9 @@ export type CctpOptions = {
  * @property sender Optional source-chain sender used by future fee and approval planning.
  * @property mintMode Aleo mint transition selected for xReserve delivery. Defaults to `public`.
  * @property privateRecipient Deprecated alias for `mintMode: 'private'`. Defaults to false.
+ *
+ * @example
+ * const params: PrepareParameters = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, amount: '0.8', recipient }
  */
 export type PrepareParameters = {
   cctp?: CctpOptions | undefined

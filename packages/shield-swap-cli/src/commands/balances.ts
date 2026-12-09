@@ -32,7 +32,11 @@ const USAGE = `shield-swap balances — private and public holdings per token
 /**
  * Runs the `balances` subcommand.
  *
+ * Missing or incompatible flags exit with a nonzero status before command execution.
  * @param argv Arguments after the subcommand name, as the dispatcher supplies them.
+ * @returns Resolves after printing the result or reporting a command failure.
+ * @example
+ * await main(['--token', 'NVDAx', '--shares', '--network', 'mainnet', '--json'])
  */
 export async function main(argv: string[]): Promise<void> {
   const args = flags({ token: { type: 'string' }, all: { type: 'boolean' }, shares: { type: 'boolean' } }, USAGE, argv)

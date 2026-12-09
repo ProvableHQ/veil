@@ -6,10 +6,12 @@ import { formatDecimalAmount } from '../utils/units.js'
 /**
  * Describes an explicit share-denominated bridge preparation.
  * @property xstocks Trusted multiplier reader with shared durable evidence storage.
- * @property tokenKey Canonical Aleo token key identifying both bridge representations.
- * @property shares Original displayed share amount, converted once to raw units.
- * @property spendableAtomic Source account's spendable atomic balance, not a displayed share balance.
+ * @property tokenKey Canonical Aleo token key identifying both bridge representations; wrapper transitions support token index zero.
+ * @property shares Positive decimal share input of at most 1024 characters, converted once to a u128 raw debit.
+ * @property spendableAtomic Source account's nonnegative bigint atomic balance, before display conversion.
  * @property transfer Ordinary transfer endpoints and recipient; amount is derived from shares.
+ * @example
+ * const params: PrepareShareTransferParameters = { xstocks, tokenKey: 'shield_arc22_nvdax.aleo/0', shares: '1', spendableAtomic: 100000000n, transfer }
  */
 export type PrepareShareTransferParameters = {
   xstocks: XstockClient

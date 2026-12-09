@@ -11,10 +11,13 @@ import type { XstockEvidenceStore } from './types.js'
 /**
  * Configures the trusted Wallet Services protocol v1 endpoint and evidence persistence.
  * @property baseUrl Wallet Services origin; there is no implicit metadata authority.
- * @property store Shared durable transactional source evidence store. Required for share preparation; absent stores permit display only.
+ * @property store Shared durable transactional source evidence store. Required for share
+ *   preparation; defaults to in-memory evidence for display only when omitted.
  * @property fetch Fetch implementation. Defaults to globalThis.fetch.
  * @property headers Optional authority authentication headers. Defaults to none.
  * @property now Current Unix milliseconds. Defaults to Date.now.
+ * @example
+ * const config: XstockClientConfig = { baseUrl: 'https://wallet-services.example', store }
  */
 export type XstockClientConfig = {
   baseUrl: string
@@ -27,9 +30,11 @@ export type XstockClientConfig = {
 /**
  * Preserves a reviewed share intent independently of its rounded atomic debit.
  * @property context Immutable authoritative binding and accepted observation.
- * @property generation Durable recovery generation that fences the review.
+ * @property generation Nonnegative safe-integer recovery generation that prevents reuse after recovery.
  * @property shares Original decimal share input; never reconstructed from a rounded debit.
  * @property atomicAmount Positive u128 raw atomic debit used by transactions and quotes.
+ * @example
+ * const intent: PreparedXstockAmount = await xstocks.prepare({ tokenKey, network: 'mainnet', shares: '1', spendableAtomic: 100000000n })
  */
 export type PreparedXstockAmount = Readonly<{
   context: XstockAmountContext
@@ -39,9 +44,34 @@ export type PreparedXstockAmount = Readonly<{
 }>
 
 /**
+ * Defines the token identity, entered shares, and source account balance for preparation.
+ * @property tokenKey Canonical Aleo program/token index from the trusted registry.
+ * @property network Explicit Aleo deployment network; protocol v1 bindings support mainnet.
+ * @property shares Positive decimal input of at most 1024 characters, rounded down to atomic units.
+ * @property spendableAtomic Nonnegative bigint atomic balance available to the source account.
+ */
+type PrepareAmountParameters = {
+  tokenKey: string
+  network: 'mainnet' | 'testnet'
+  shares: string
+  spendableAtomic: bigint
+}
+
+/**
+ * Reports whether refreshed evidence preserves the reviewed factor and atomic debit.
+ * @property status Requires a new quote and review when the factor or debit changed.
+ * @property prepared Refreshed intent to retain for the next authorization check.
+ */
+type AmountRevalidation = {
+  status: 'ready' | 'reconfirmation-required'
+  prepared: PreparedXstockAmount
+}
+
+/**
  * Reads authoritative identities and multipliers without changing transaction units.
  * Shares use exact integer arithmetic. Source evidence is ordered across accounts and aliases;
- * missing or blocked observations never become factor one. No method signs or submits a transaction.
+ * missing or blocked observations never become factor one. Read methods contact the configured
+ *   metadata authority and may persist evidence. No method signs or submits a transaction.
  * @example
  * const xstocks = new XstockClient({ baseUrl: walletServicesUrl, store })
  * const intent = await xstocks.prepare({ tokenKey: 'shield_arc22_nvdax.aleo/0', network: 'mainnet', shares: '1', spendableAtomic: 100000000n })
@@ -55,6 +85,8 @@ export class XstockClient {
   /**
    * Configures the authority and persistence without making requests or requesting a signature.
    * @param config Explicit trusted endpoint, optional HTTP settings, and shared durable store.
+   * @example
+   * const client = new XstockClient({ baseUrl: walletServicesUrl, store })
    */
   constructor(private readonly config: XstockClientConfig) {
     this.config = { ...config, headers: config.headers && { ...config.headers } }
@@ -89,6 +121,7 @@ export class XstockClient {
     const registry = await this.registry.load()
     const binding = registry.token(tokenKey, network)
     if (!binding) throw new XstockReadError('unsupported')
+    // Synchronize durable ordering before requesting source evidence.
     const before = await this.evidence.read(binding)
     const response = await this.request('observations', { assetCodes: binding.aleoAssetCode }, xstockBatchResponseSchema)
     const entries = Object.entries(response.results)
@@ -105,14 +138,16 @@ export class XstockClient {
 
   /**
    * Prepares an exact share debit using identity-bound fresh evidence and shared persistence.
+   * Contacts the metadata authority and commits source evidence before returning.
    * Pending issuer updates block preparation because these APIs carry no execution-enforced expiry.
    * @param params Canonical token identity, share input, and currently spendable atomic balance.
    * @returns Immutable review intent containing the original shares and raw debit.
-   * @throws When persistence is absent, evidence is unusable, shares exceed spendability, or the debit cannot fit u128.
+   * @throws When persistence is absent, evidence is unusable, shares exceed spendability, or the
+   *   debit cannot fit u128.
    * @example
    * const intent = await xstocks.prepare({ tokenKey, network: 'mainnet', shares: '1.5', spendableAtomic })
    */
-  async prepare(params: { tokenKey: string; network: 'mainnet' | 'testnet'; shares: string; spendableAtomic: bigint }): Promise<PreparedXstockAmount> {
+  async prepare(params: PrepareAmountParameters): Promise<PreparedXstockAmount> {
     return this.prepareInternal({ ...params })
   }
 
@@ -120,15 +155,18 @@ export class XstockClient {
    * Revalidates the original share intent after quote or review waits.
    * Call immediately before authorization, and again after any further wait. A changed factor
    * requires another review even when both factors round to the same atomic debit.
-   * @param prepared Previously reviewed intent returned by this client.
-   * @param spendableAtomic Latest spendable atomic balance for the same account and token.
+   * @param prepared Previously reviewed intent returned by this same client instance; copied or
+   *   deserialized intents are rejected.
+   * @param spendableAtomic Latest nonnegative bigint atomic balance available to the same source
+   *   account and token.
    * @returns The refreshed intent and whether the host must rebuild its quote and request review.
-   * @throws When evidence regresses, identity or recovery generation changes, or spendability is insufficient.
+   * @throws When the intent belongs to another instance, evidence regresses, identity or recovery
+   *   generation changes, or spendability is insufficient.
    * @example
    * const result = await xstocks.revalidate(intent, spendableAtomic)
    * if (result.status !== 'ready') throw new Error('Rebuild the quote and review again')
    */
-  async revalidate(prepared: PreparedXstockAmount, spendableAtomic: bigint): Promise<{ status: 'ready' | 'reconfirmation-required'; prepared: PreparedXstockAmount }> {
+  async revalidate(prepared: PreparedXstockAmount, spendableAtomic: bigint): Promise<AmountRevalidation> {
     if (!this.prepared.has(prepared)) throw new Error('Share intent must originate from this xStock client')
     const { binding } = prepared.context
     const next = await this.prepareInternal({ tokenKey: binding.tokenKey, network: binding.network, shares: prepared.shares, spendableAtomic }, prepared)
@@ -136,13 +174,14 @@ export class XstockClient {
     return { status: sameFactor && next.atomicAmount === prepared.atomicAmount ? 'ready' : 'reconfirmation-required', prepared: next }
   }
 
-  private async prepareInternal(params: { tokenKey: string; network: 'mainnet' | 'testnet'; shares: string; spendableAtomic: bigint }, reviewed?: PreparedXstockAmount): Promise<PreparedXstockAmount> {
+  private async prepareInternal(params: PrepareAmountParameters, reviewed?: PreparedXstockAmount): Promise<PreparedXstockAmount> {
     if (typeof params.shares !== 'string' || params.shares.length > 1024 || !/^\d+(?:\.\d+)?$/.test(params.shares) || !/[1-9]/.test(params.shares)) throw new Error('Expected a positive decimal share amount')
     if (typeof params.spendableAtomic !== 'bigint' || params.spendableAtomic < 0n) throw new Error('Expected a non-negative spendable atomic bigint balance')
     if (!this.config.store) throw new XstockReadError('persistence-required')
     const registry = await this.registry.load()
     const binding = registry.token(params.tokenKey, params.network)
     if (!binding) throw new XstockReadError('unsupported')
+    // Synchronize durable ordering before requesting source evidence.
     const before = await this.evidence.read(binding)
     if (reviewed && (reviewed.context.binding.bindingId !== binding.bindingId || reviewed.generation !== before.generation)) throw new XstockReadError('binding-changed')
     const floor = Math.max(before.evidence?.observation.observedSlot ?? 0, reviewed?.context.observation.observedSlot ?? 0)
@@ -153,10 +192,12 @@ export class XstockClient {
         !response.result.binding || !registry.matches(response.result.binding)) throw new XstockReadError('binding-changed')
     const outcome = response.result.outcome
     if (outcome.status === 'unavailable') throw new XstockReadError(outcome.reason === 'below-floor' ? 'regressed' : 'unavailable')
+    // Commit blocks and slot floors before checking whether conversion is permitted.
     await this.evidence.accept(binding, { status: outcome.status, observation: outcome.observation }, before.generation)
     const current = await this.evidence.read(binding)
     const observation = checkSigningObservation(outcome.observation, current, { generation: before.generation, floor, wallStart: this.now(), monoStart: 0 }, this.now(), 0)
     const context = Object.freeze({ binding, observation })
+    // Derive the debit from the original shares, then retain both for review.
     const atomicAmount = parseXstockShares(params.shares, context, this.now())
     if (atomicAmount > params.spendableAtomic) throw new Error('Insufficient spendable atomic balance')
     const prepared = Object.freeze({ context, generation: current.generation, shares: params.shares, atomicAmount })

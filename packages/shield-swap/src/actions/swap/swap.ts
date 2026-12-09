@@ -26,7 +26,7 @@ import { requireFieldOutput } from '../../utils/outputs.js'
 import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
 
 /**
- * Parameters for {@link swap}.
+ * Describes a raw atomic single-pool swap and its signing inputs.
  *
  * @property poolKey Pool key field literal to trade against.
  * @property tokenInId Token id (field literal) being sold. Must be one of
@@ -78,6 +78,9 @@ import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
  * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none; local proving emits transaction-prepared before broadcast.
  * @property routerProgram Swap router override for wrapped-input dispatch.
  *   Defaults to `shield_swap_router.aleo`.
+ *
+ * @example
+ * const params: SwapParameters = { poolKey: '1field', tokenInId: '2field', amountIn: 80000000n, onProgress: event => console.log(event.type) }
  */
 export type SwapParameters = {
   onProgress?: ProvingProgressHandler
@@ -113,6 +116,8 @@ export type SwapParameters = {
  * @property nonce Optional u64 nonce; defaults to a random value.
  * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none.
  * @property routerProgram Wrapped-input router override; defaults to shield_swap_router.aleo.
+ * @example
+ * const params: SwapFromQuoteParameters = { quote: offer, onProgress: event => console.log(event.type) }
  */
 export type SwapFromQuoteParameters = Pick<SwapParameters,
   'tokenRecord' | 'proofs' | 'freezelists' | 'imports' | 'blindedIdentity' | 'blindedIdentities' |

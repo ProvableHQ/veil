@@ -9,9 +9,13 @@ import type { z } from 'zod'
  * @property current Exact positive decimal display factor active at evaluatedAt.
  * @property pendingUpdate Scheduled factor and Unix activation time, or null; never applied locally.
  * @property observedSlot Nonnegative safe-integer finalized slot used for durable ordering.
- * @property observedAt Server observation timestamp in Unix seconds; unchanged on cache hits.
- * @property evaluatedAt Verified finalized Solana Clock timestamp in Unix seconds.
- * @property validUntil Refresh deadline in Unix seconds; not a transaction expiry.
+ * @property observedAt Nonnegative integer Unix seconds, bounded so conversion to milliseconds stays
+ *   within Number.MAX_SAFE_INTEGER; unchanged on cache hits.
+ * @property evaluatedAt Verified Solana Clock in nonnegative integer Unix seconds; lies between
+ *   observedAt - 90 and observedAt + 5.
+ * @property validUntil Nonnegative integer Unix seconds, at most observedAt + 600; not a transaction expiry.
+ * @example
+ * const multiplier: UiMultiplier = context.observation
  */
 export type UiMultiplier = Readonly<z.infer<typeof xstockObservationSchema>>
 
@@ -19,6 +23,8 @@ export type UiMultiplier = Readonly<z.infer<typeof xstockObservationSchema>>
  * Binds a multiplier to its authoritative Aleo token and Solana source identity.
  * @property binding Validated registry identity, including network and eight atomic decimals.
  * @property observation Finalized source evidence; never a factor inferred from a symbol.
+ * @example
+ * const context: XstockAmountContext = { binding, observation }
  */
 export type XstockAmountContext = { binding: XstockBinding; observation: UiMultiplier }
 
@@ -42,7 +48,8 @@ function render(value: bigint, scale: number): string {
 /**
  * Validates multiplier identity and usability at the point of conversion.
  * @param context Registry binding and source observation to validate.
- * @param nowMs Current Unix milliseconds. Defaults to the device clock.
+ * @param nowMs Finite Unix milliseconds supplied as a number. Defaults to Date.now(); pass a clock
+ *   value for deterministic conversion.
  * @returns A detached context with matching source and valid observation times.
  * @throws When metadata is malformed, mismatched, future-dated, expired, or at a pending activation.
  * @example
@@ -62,10 +69,13 @@ export function validateXstockContext(context: XstockAmountContext, nowMs = Date
 
 /**
  * Converts raw atomic units to exact displayed xStock shares without floating-point arithmetic.
- * Computes atomic / 10^decimals * current; applies the factor exactly once and performs no I/O.
- * @param atomic Signed atomic quantity, including balance or position deltas.
+ * Computes atomic / 10^decimals * current; applies the factor exactly once without contacting a
+ *   network or requesting a signature.
+ * @param atomic Signed bigint atomic quantity, including balance or position deltas; no u128 bound
+ *   is imposed on display.
  * @param context Authoritative binding and finalized multiplier observation.
- * @param nowMs Current Unix milliseconds. Defaults to the device clock.
+ * @param nowMs Finite Unix milliseconds supplied as a number. Defaults to Date.now(); pass a clock
+ *   value for deterministic conversion.
  * @returns Exact decimal shares without rounding or grouping separators.
  * @throws When the observation is unavailable, expired, invalid, or bound to another mint.
  * @example
@@ -79,10 +89,12 @@ export function formatXstockShares(atomic: bigint, context: XstockAmountContext,
 
 /**
  * Converts displayed xStock shares to atomic units, rounding down using integer division.
- * Retains the original share input for later revalidation; this pure helper does not authorize signing.
+ * Computes a bigint debit without retaining the input, contacting a network, or requesting a signature.
+ * Use XstockClient.prepare to retain a share intent for later revalidation.
  * @param shares Positive decimal share quantity; at most 1024 characters.
  * @param context Authoritative binding and finalized multiplier observation.
- * @param nowMs Current Unix milliseconds. Defaults to the device clock.
+ * @param nowMs Finite Unix milliseconds supplied as a number. Defaults to Date.now(); pass a clock
+ *   value for deterministic conversion.
  * @returns Positive u128 atomic debit; fractional atomic dust is discarded.
  * @throws When metadata or the amount is invalid, below one atomic unit, or exceeds u128.
  * @example

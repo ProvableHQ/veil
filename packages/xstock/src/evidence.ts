@@ -49,7 +49,16 @@ function assertSource(source: XstockSource, evidence: XstockEvidence | null) {
     throw new XstockReadError('invalid');
 }
 
-/** Validate external candidate data at the persistence boundary, before any write. */
+/**
+ * Validates candidate source evidence before persistence.
+ * @param source Network and mint that the observation must match.
+ * @param value Untrusted ready or blocked evidence received from the authority.
+ * @param now Current Unix milliseconds as a finite number; permits at most five seconds of future skew.
+ * @returns Detached, immutable evidence without reading storage or writing state.
+ * @throws XstockReadError when the candidate is malformed, source-mismatched, or future-dated.
+ * @example
+ * const evidence = parseXstockEvidence(source, candidate, Date.now())
+ */
 export function parseXstockEvidence(
   source: XstockSource,
   value: unknown,
@@ -63,7 +72,15 @@ export function parseXstockEvidence(
   return snapshotEvidence(result.data);
 }
 
-/** Validate persisted ordering independently of the current device clock. */
+/**
+ * Validates stored evidence independently of the current device clock.
+ * @param source Network and mint to which stored evidence must belong.
+ * @param value Complete generation, revision, and evidence loaded from shared storage.
+ * @returns Detached state with nonnegative safe-integer versions; expired evidence retains its slot floor.
+ * @throws XstockReadError when versions, evidence, or source identity are invalid.
+ * @example
+ * const state = parseXstockEvidenceState(source, await store.read(source))
+ */
 export function parseXstockEvidenceState(
   source: XstockSource,
   value: unknown
@@ -77,7 +94,16 @@ export function parseXstockEvidenceState(
   });
 }
 
-/** Pure ordering policy over validated immutable evidence. Expiry never lowers a floor. */
+/**
+ * Selects source evidence without lowering an accepted slot floor.
+ * Computes the selection without contacting a network or persisting the result.
+ * @param previous Accepted evidence, or null before the first observation.
+ * @param candidate Validated candidate for the same source.
+ * @returns Evidence with the newest slot; equal-slot blocks win and deadlines cannot extend.
+ * @throws XstockReadError when equal slots disagree or finalized Clock regresses.
+ * @example
+ * const accepted = newestXstockEvidence(null, candidate)
+ */
 export function newestXstockEvidence(
   previous: XstockEvidence | null,
   candidate: XstockEvidence
@@ -104,7 +130,15 @@ export function newestXstockEvidence(
   return candidate;
 }
 
-/** Compare canonical fields without depending on serialization or property order. */
+/**
+ * Compares every canonical field of two accepted observations.
+ * Performs no network or storage operations.
+ * @param a First evidence value, or null when absent.
+ * @param b Second evidence value, or null when absent.
+ * @returns Whether status, source, factor, pending update, slot, and timestamps agree.
+ * @example
+ * const unchanged = equalXstockEvidence(previous, candidate)
+ */
 export function equalXstockEvidence(a: XstockEvidence | null, b: XstockEvidence | null): boolean {
   if (!a || !b) return a === b;
   const x = a.observation,
@@ -130,7 +164,16 @@ function increment(value: number) {
   if (!Number.isSafeInteger(value + 1)) throw new XstockReadError('invalid');
   return value + 1;
 }
-/** Core alone owns reset fencing, evidence selection, and storage versions. */
+/**
+ * Applies evidence acceptance or an explicit recovery to a stored version.
+ * Computes a transition only; the storage adapter must commit it atomically.
+ * @param previous Validated authoritative state supplied by the storage transaction.
+ * @param action Candidate with its expected generation, or an explicit version-checked recovery.
+ * @returns Next immutable state; generation mismatches and stale recovery attempts leave state unchanged.
+ * @throws XstockReadError when evidence conflicts or incrementing a version exceeds Number.MAX_SAFE_INTEGER.
+ * @example
+ * const next = transitionXstockEvidence(previous, { type: 'accept', generation: previous.generation, evidence: candidate })
+ */
 export function transitionXstockEvidence(
   previous: XstockEvidenceState,
   action: Transition
@@ -148,7 +191,16 @@ export function transitionXstockEvidence(
   if (equalXstockEvidence(evidence, previous.evidence)) return previous;
   return Object.freeze({ ...previous, revision: increment(previous.revision), evidence });
 }
-/** Orders storage generations first and revisions second without consulting the device clock. */
+/**
+ * Orders storage generations first and revisions second.
+ * Reads neither a device clock nor persistent storage.
+ * @param a First nonnegative safe-integer generation and revision.
+ * @param b Second nonnegative safe-integer generation and revision.
+ * @returns A negative number for an older version, zero for equal versions, or a positive number for
+ *   a newer version.
+ * @example
+ * const order = compareXstockVersions({ generation: 0, revision: 1 }, { generation: 0, revision: 2 })
+ */
 export function compareXstockVersions(
   a: Pick<XstockEvidenceState, 'generation' | 'revision'>,
   b: Pick<XstockEvidenceState, 'generation' | 'revision'>
@@ -156,7 +208,13 @@ export function compareXstockVersions(
   return a.generation - b.generation || a.revision - b.revision;
 }
 
-/** Display/test reference: the adapter supplies atomicity and has no feature policy. */
+/**
+ * Creates an in-memory evidence store for display and deterministic examples.
+ * Allocates process memory only. Do not use as durable persistence for signing preparation.
+ * @returns A synchronous transactional store that loses evidence when the process ends.
+ * @example
+ * const store = createInMemoryXstockEvidenceStore()
+ */
 export function createInMemoryXstockEvidenceStore(): XstockEvidenceStore {
   const states = new Map<string, XstockEvidenceState>();
   const read = (source: XstockSource) =>

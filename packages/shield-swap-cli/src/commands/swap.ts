@@ -41,7 +41,11 @@ const USAGE = `shield-swap swap — sell one token for another and claim the out
 /**
  * Runs the `swap` subcommand.
  *
+ * Missing or incompatible flags exit with a nonzero status before command execution.
  * @param argv Arguments after the subcommand name, as the dispatcher supplies them.
+ * @returns Resolves after printing the result or reporting a command failure.
+ * @example
+ * await main(['--from', 'NVDAx', '--to', 'USDCx', '--amount-shares', '1', '--network', 'mainnet', '--json'])
  */
 export async function main(argv: string[]): Promise<void> {
   const args = flags(

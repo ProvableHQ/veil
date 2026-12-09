@@ -17,16 +17,37 @@ import type {
   XstockSource,
 } from './types.js';
 
-/** Sole evidence owner. Atomic policy lives in Core; storage versions fence delayed completions. */
+/**
+ * Orders source evidence and publishes only committed storage versions.
+ * Uses shared transactional persistence to reject rollback and prevent delayed writes from crossing
+ *   recovery generations.
+ * @example
+ * const repository = new XstockEvidenceRepository(store, Date.now)
+ */
 export class XstockEvidenceRepository {
   private readonly states = new Map<string, XstockEvidenceState>();
   private readonly listeners = new Set<() => void>();
   private notificationPending = false;
+  /**
+   * Configures shared evidence persistence without reading or writing it.
+   * @param store Transactional source store shared across aliases and signing accounts.
+   * @param now Clock returning current Unix milliseconds for candidate validation.
+   * @example
+   * const repository = new XstockEvidenceRepository(store, Date.now)
+   */
   constructor(
     private readonly store: XstockEvidenceStore,
     private readonly now: () => number
   ) {}
 
+  /**
+   * Reads authoritative persistence and checks accepted version progress.
+   * @param source Source network and mint whose durable ordering floor is required.
+   * @returns Validated immutable state, retaining a newer version learned while a read was in flight.
+   * @throws XstockReadError when persistence is unreadable, malformed, or rolled back.
+   * @example
+   * const state = await repository.read(source)
+   */
   async read(source: XstockSource): Promise<XstockEvidenceState> {
     const known = this.current(source);
     try {
@@ -44,6 +65,16 @@ export class XstockEvidenceRepository {
       throw asXstockReadError(error);
     }
   }
+  /**
+   * Commits validated source evidence through an atomic storage transaction.
+   * @param source Network and mint that the candidate must match.
+   * @param candidate Ready or blocked observation whose slot and timestamps are validated before commit.
+   * @param generation Nonnegative safe-integer generation captured before the request.
+   * @returns Committed state, or a newer accepted state that superseded its completion.
+   * @throws XstockReadError when persistence fails, evidence conflicts, or the recovery generation changes.
+   * @example
+   * const state = await repository.accept(source, candidate, previous.generation)
+   */
   async accept(
     source: XstockSource,
     candidate: XstockEvidence,
@@ -61,6 +92,17 @@ export class XstockEvidenceRepository {
     if (reset || state.generation !== generation) throw new XstockReadError('reset');
     return state;
   }
+  /**
+   * Performs an explicit recovery only at the expected durable version.
+   * @param source Source network and mint selected by operator support tooling.
+   * @param expected Exact generation and revision approved for recovery; callers must invalidate
+   *   outstanding reviews.
+   * @returns Whether the transaction advanced the generation and cleared evidence; stale attempts
+   *   leave state unchanged.
+   * @throws XstockReadError when storage fails or persisted versions regress.
+   * @example
+   * const recovered = await repository.reset(source, expected)
+   */
   async reset(source: XstockSource, expected: XstockEvidenceState): Promise<boolean> {
     const version = { generation: expected.generation, revision: expected.revision };
     let changed = false;
@@ -72,9 +114,24 @@ export class XstockEvidenceRepository {
     this.publish(source, committed);
     return changed;
   }
+  /**
+   * Reads the latest committed state known to this instance.
+   * @param source Source network and mint used to select the in-memory entry.
+   * @returns Known state, or undefined; does not replace an authoritative persistence read for signing.
+   * @example
+   * const known = repository.current(source)
+   */
   current(source: XstockSource) {
     return this.states.get(xstockSourceKey(source));
   }
+  /**
+   * Subscribes to committed evidence changes coalesced within one microtask.
+   * @param listener Callback invoked after committed state publication; observer failures cannot
+   *   alter acceptance.
+   * @returns A disposer for this subscription.
+   * @example
+   * const unsubscribe = repository.subscribe(() => console.log(repository.current(source)))
+   */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => {

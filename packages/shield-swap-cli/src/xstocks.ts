@@ -7,10 +7,11 @@ import { STATE_ROOT } from './state-files.js'
 /**
  * Opens transactional multiplier evidence shared across CLI accounts and processes.
  * Uses exclusive source locks and atomic, fsynced replacement files. A crashed lock is
- * never broken automatically because a slow writer may still own it.
+ * never broken automatically because a slow writer may still own it. Construction
+ * performs no filesystem operations; returned methods read and write shared state.
  * @param directory Storage root for all source networks and mints.
  * @returns Durable store compatible with the shared xStock reader.
- * @throws When storage or locking fails; corrupt data never becomes empty evidence.
+ * Returned methods reject storage or locking failures; corrupt data never becomes empty evidence.
  * @example
  * const store = fileXstockEvidenceStore('/tmp/trader/xstocks')
  */

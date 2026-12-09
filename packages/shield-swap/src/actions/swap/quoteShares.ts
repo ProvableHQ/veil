@@ -5,10 +5,17 @@ import { tokenData } from '../../utils/tokens.js'
 
 /**
  * Describes an explicit xStock share quote without changing the raw quote API.
+ * @property from Input token symbol or id; its underlying program must match tokenKey.
+ * @property to Output token symbol or id.
+ * @property slippageBps Whole basis points from 0 through 10000. Defaults to 50; a zero output floor is rejected.
+ * @property program Optional AMM program; defaults to the normal quote deployment.
+ * @property api Optional DEX API; defaults to the decorated client's API. Required on a bare client.
  * @property xstocks Trusted multiplier reader backed by shared durable source evidence.
- * @property tokenKey Canonical Aleo token key from the multiplier registry.
- * @property shares Original decimal share input; rounded down only at atomic conversion.
- * @property spendableAtomic Source account's currently spendable raw atomic balance.
+ * @property tokenKey Canonical Aleo token key from the multiplier registry; wrapper transitions support token index zero.
+ * @property shares Positive decimal share input of at most 1024 characters; rounded down only at atomic conversion.
+ * @property spendableAtomic Source account's nonnegative bigint raw atomic balance.
+ * @example
+ * const params: QuoteSharesParameters = { xstocks, tokenKey: 'shield_arc22_nvdax.aleo/0', from: 'NVDAx', to: 'USDCx', shares: '1', spendableAtomic: 100000000n }
  */
 export type QuoteSharesParameters = Omit<QuoteParameters, 'amountIn'> & {
   xstocks: XstockClient

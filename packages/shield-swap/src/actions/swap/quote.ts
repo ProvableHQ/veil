@@ -63,6 +63,8 @@ export type SwapQuote = {
  * @property slippageBps Whole basis points below expected output; defaults to 50 (0.5%). A zero floor is rejected.
  * @property program Core AMM deployment; defaults to the decorator's program or shield_swap.aleo.
  * @property api DEX API client; defaults to the decorated client's API. Required on a bare client.
+ * @example
+ * const params: QuoteParameters = { from: 'NVDAx', to: 'USDCx', amountIn: 80000000n }
  */
 export type QuoteParameters = {
   from: string

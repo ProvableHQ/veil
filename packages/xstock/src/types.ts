@@ -6,6 +6,8 @@ import type { XstockBinding } from './protocol.js';
  * Identifies finalized source evidence independently of wallet accounts and asset aliases.
  * @property sourceNetwork Solana source network; protocol v1 supports mainnet-beta.
  * @property sourceMint Canonical Solana mint backing every alias.
+ * @example
+ * const source: XstockSource = { sourceNetwork: 'mainnet-beta', sourceMint: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh' }
  */
 export type XstockSource = Readonly<{
   sourceNetwork: XstockBinding['sourceNetwork'];
@@ -15,6 +17,8 @@ export type XstockSource = Readonly<{
  * Carries accepted ready or blocked source evidence; expiry never erases its ordering floor.
  * @property status Whether the authority permits use of this observation.
  * @property observation Finalized factor, source slot, and observation deadlines.
+ * @example
+ * const evidence: XstockEvidence = { status: 'ready', observation }
  */
 export type XstockEvidence = Readonly<{
   status: 'ready' | 'blocked';
@@ -22,9 +26,11 @@ export type XstockEvidence = Readonly<{
 }>;
 /**
  * Persists the complete ordered evidence state in a shared atomic store.
- * @property generation Explicit operator recovery generation; old in-flight writes cannot cross it.
- * @property revision Monotonic storage version within the generation.
+ * @property generation Nonnegative safe-integer recovery generation; old in-flight writes cannot cross it.
+ * @property revision Nonnegative safe-integer storage revision, monotonic within its generation.
  * @property evidence Accepted source evidence, or null before any acceptance.
+ * @example
+ * const state: XstockEvidenceState = { generation: 0, revision: 0, evidence: null }
  */
 export type XstockEvidenceState = Readonly<{
   generation: number;
@@ -45,6 +51,8 @@ export interface XstockEvidenceStore {
    * @param source Source network and mint used as the storage key.
    * @returns Complete stored state, or emptyXstockEvidenceState() when absent.
    * @throws When persistence cannot be read or decoded.
+   * @example
+   * const state = await store.read(source)
    */
   read(source: XstockSource): XstockEvidenceState | Promise<XstockEvidenceState>;
   /**
@@ -56,13 +64,17 @@ export interface XstockEvidenceStore {
    * @param reducer Pure synchronous transition applied inside the transaction.
    * @returns Resolves after commit; rejection must leave persistence unchanged.
    * @throws When the transaction cannot commit or the reducer rejects its input.
+   * @example
+   * await store.update(source, current => current)
    */
   update(
     source: XstockSource,
     reducer: (current: XstockEvidenceState) => XstockEvidenceState
   ): void | Promise<void>;
 }
-/** Identifies metadata failures that prevent displaying or preparing share amounts. */
+/** Identifies metadata failures that prevent displaying or preparing share amounts. * @example
+ * const reason: XstockReadFailure = 'expired'
+ */
 export type XstockReadFailure =
   | 'invalid'
   | 'unsupported'
