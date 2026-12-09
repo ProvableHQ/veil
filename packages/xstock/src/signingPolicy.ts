@@ -2,7 +2,6 @@
 import { XstockReadError } from './errors.js';
 import type { XstockEvidenceState } from './types.js';
 import type { UiMultiplier } from './amounts.js';
-import { XSTOCK_MAX_CLOCK_FUTURE_MS } from './protocol.js';
 import {
   isFreshSigningMultiplier,
   snapshotUiMultiplier,
@@ -10,44 +9,32 @@ import {
 } from './observation.js';
 
 /**
- * Carries the reviewed version, slot floor, and local expiry clocks for authorization checks.
+ * Captures the reviewed recovery generation and minimum finalized slot.
  * @property generation Nonnegative safe-integer recovery generation captured before the lookup.
  * @property floor Minimum acceptable finalized slot as a nonnegative safe integer.
- * @property transactionExpiresAt Optional execution-enforced Unix expiry in seconds; omitted by
- *   default, which rejects pending updates.
- * @property wallStart Unix milliseconds captured before work that can delay authorization.
- * @property monoStart Monotonic milliseconds captured alongside wallStart for expiry checks.
  * @example
- * const context: SigningContext = { generation: 0, floor: 0, wallStart: Date.now(), monoStart: performance.now() }
+ * const context: SigningContext = { generation: 0, floor: 0 }
  */
-export type SigningContext = {
-  generation: number;
-  floor: number;
-  transactionExpiresAt?: number;
-  wallStart: number;
-  monoStart: number;
-};
+export type SigningContext = { generation: number; floor: number };
 
 /**
  * Checks source freshness against the final durable evidence read.
  * Computes the check without reading a network or writing storage; callers must recheck after further waits.
  * @param candidate Validated finalized observation returned for the requested binding.
  * @param current Authoritative shared state read after candidate persistence.
- * @param context Reviewed generation, minimum slot, and optional execution-enforced expiry clocks.
+ * @param context Reviewed recovery generation and minimum finalized slot.
  * @param now Current Unix milliseconds as a finite number.
- * @param monotonicNow Current monotonic milliseconds used to detect elapsed execution expiry.
  * @returns Detached observation with the earliest accepted deadline, suitable for immediate share conversion.
  * @throws XstockReadError when evidence is reset, blocked, regressed, expired, over thirty seconds
  *   old, or unsafe across a pending update.
  * @example
- * const observation = checkSigningObservation(candidate, current, context, Date.now(), performance.now())
+ * const observation = checkSigningObservation(candidate, current, context, Date.now())
  */
 export function checkSigningObservation(
   candidate: UiMultiplier,
   current: XstockEvidenceState,
   context: SigningContext,
-  now: number,
-  monotonicNow: number
+  now: number
 ): UiMultiplier {
   if (current.generation !== context.generation) throw new XstockReadError('reset');
   if (!current.evidence) throw new XstockReadError('unavailable');
@@ -63,19 +50,6 @@ export function checkSigningObservation(
   });
   if (!isFreshSigningMultiplier(observation, now)) throw new XstockReadError('invalid');
   if (now >= uiMultiplierExpiresAt(observation)) throw new XstockReadError('expired');
-  const expiry = context.transactionExpiresAt;
-  if (
-    expiry !== undefined &&
-    (now >= expiry * 1000 ||
-      monotonicNow >= context.monoStart + expiry * 1000 - context.wallStart ||
-      observation.evaluatedAt >= expiry)
-  )
-    throw new XstockReadError('execution-expired');
-  if (
-    observation.pendingUpdate &&
-    (expiry === undefined ||
-      expiry >= observation.pendingUpdate.effectiveAt - XSTOCK_MAX_CLOCK_FUTURE_MS / 1000)
-  )
-    throw new XstockReadError('activation-pending');
+  if (observation.pendingUpdate) throw new XstockReadError('activation-pending');
   return observation;
 }

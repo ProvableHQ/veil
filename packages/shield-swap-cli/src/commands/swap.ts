@@ -19,9 +19,8 @@
  *   shield-swap swap --from USDCx --to ETH --amount-raw 1500000 --execute
  *   shield-swap swap --from USDCx --to ETH --amount 1.5 --no-claim --execute
  */
-import { SwapOutputNotFinalizedError, parseUnits, formatXstockShares, type PreparedXstockAmount } from '@provablehq/shield-swap-sdk'
-import { loadXstocks } from '../xstocks.js'
-import { planQuotedSwap } from '../quoted-swap.js'
+import { SwapOutputNotFinalizedError, formatXstockShares } from '@provablehq/shield-swap-sdk'
+import { prepareCliSwap } from '../prepare-swap.js'
 import { loadSession, formatAmount } from '../session.js'
 import { flags, step, done, warn, output, confirmed, run, fail, basisPoints } from '../shared.js'
 
@@ -30,7 +29,7 @@ const USAGE = `shield-swap swap — sell one token for another and claim the out
   --from <symbol|id>            token to sell            (required)
   --to <symbol|id>              token to buy             (required)
   --amount <decimal>            raw token units, e.g. 1.5 (or --amount-raw)
-  --amount-shares <decimal>     displayed xStock shares; requires a configured multiplier authority
+  --amount-shares <decimal>     displayed xStock shares; requires authority config and Node 22.13+
   --amount-raw <integer>        raw base units
   --slippage <bps>              default 50 (0.5%)
   --no-claim                    submit the swap, leave the output for shield-swap history
@@ -73,37 +72,15 @@ export async function main(argv: string[]): Promise<void> {
     const { client, network } = await loadSession({ network: args.network as string | undefined })
     done(`session on ${network}`)
 
-    const from = await client.tokenData(args.from as string)
-    const xstocks = args['amount-shares'] !== undefined ? loadXstocks() : undefined
-    let intent: PreparedXstockAmount | undefined
-    let amountIn = args['amount-raw']
-      ? BigInt(args['amount-raw'] as string)
-      : args.amount !== undefined ? parseUnits(args.amount as string, from.decimals) : 0n
-
-    // Fail before planning if the account cannot cover it: the private side is
-    // what funds a swap, and record selection needs ONE record big enough.
-    const balances = await client.getBalances({ tokens: [from.id] })
-    const held = balances[from.id]?.private ?? 0n
-    if (xstocks) {
-      if (!from.underlyingProgram) throw new Error('Share input requires a canonical underlying token program')
-      intent = await xstocks.prepare({ tokenKey: `${from.underlyingProgram}/0`, network, shares: args['amount-shares'] as string, spendableAtomic: held })
-      if (from.decimals !== intent.context.binding.decimals) throw new Error('Token decimals conflict with the xStock binding')
-      amountIn = intent.atomicAmount
-    }
-    if (held < amountIn) {
-      throw new Error(
-        `holding ${formatAmount(held, from.decimals, from.symbol)} privately, ` +
-          `which is less than the ${formatAmount(amountIn, from.decimals, from.symbol)} this swap sells. ` +
-          'Note a swap spends one record, not the sum of several.',
-      )
-    }
-
-    step(`planning ${from.symbol} → ${args.to as string}`)
-    const plan = await planQuotedSwap(client, {
-      from: from.id,
-      to: args.to as string,
-      amountIn,
-      ...(slippageBps === undefined ? {} : { slippageBps }),
+    const amount = args['amount-shares'] !== undefined
+      ? { kind: 'shares' as const, value: args['amount-shares'] as string }
+      : args['amount-raw']
+        ? { kind: 'atomic' as const, value: args['amount-raw'] as string }
+        : { kind: 'token' as const, value: args.amount as string }
+    step(`planning ${args.from as string} → ${args.to as string}`)
+    const { plan, share } = await prepareCliSwap(client, {
+      from: args.from as string, to: args.to as string, network, amount,
+      slippageBps,
     })
     done(`${plan.multiHop ? `${plan.poolKeys.length}-hop route` : 'direct pool'} found`)
 
@@ -124,25 +101,18 @@ export async function main(argv: string[]): Promise<void> {
       ['route', plan.poolKeys.join(' → ')],
       ['claim', args['no-claim'] ? 'no, left for `shield-swap history`' : 'yes, in this run'],
     ]
-    if (intent) planLines.unshift(['requested shares', `${intent.shares} ${from.symbol}`], ['sell (shares)', `${formatXstockShares(intent.atomicAmount, intent.context)} ${from.symbol}`])
+    if (share) planLines.unshift(['requested shares', `${share.intent.shares} ${plan.from.symbol}`],
+      ['sell (shares)', `${formatXstockShares(share.intent.atomicAmount, share.intent.context)} ${plan.from.symbol}`])
     if (!confirmed({ execute: args.execute as boolean | undefined, network, plan: planLines })) {
-      output({ network, submitted: false, shareIntent: intent, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
+      output({ network, submitted: false, shareIntent: share?.intent, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
       return
     }
 
     step('proving and submitting the swap — this takes a minute or two')
-    const revalidateShares = async () => {
-      if (!intent || !xstocks) return
-      const latest = await client.getBalances({ tokens: [from.id] })
-      const checked = await xstocks.revalidate(intent, latest[from.id]?.private ?? 0n)
-      if (checked.status !== 'ready') throw new Error('xStock multiplier or debit changed; rebuild the quote and review the swap again')
-      intent = checked.prepared
-    }
-    await revalidateShares()
-    const handle = await client.swap({ quote: plan.quote, imports: plan.imports, ...(intent ? {
-      // Proving can outlive the observation; check fresh evidence again before broadcast.
-      onProgress: async (event) => { if (event.type === 'transaction-prepared') await revalidateShares() },
-    } : {}) })
+    await share?.revalidate()
+    const handle = await client.swap({ quote: plan.quote, imports: plan.imports,
+      ...(share ? { onProgress: share.onProgress } : {}),
+    })
     done(`swap landed: tx ${handle.transactionId}, swapId ${handle.swapId}`)
 
     let claim: { transactionId: string; amountOut: bigint } | undefined

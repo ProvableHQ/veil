@@ -7,7 +7,7 @@ import {
   parseXstockEvidence,
   parseXstockEvidenceState,
   xstockSourceKey,
-  transitionXstockEvidence,
+  acceptXstockEvidence,
   compareXstockVersions,
 } from './evidence.js';
 import type {
@@ -26,8 +26,6 @@ import type {
  */
 export class XstockEvidenceRepository {
   private readonly states = new Map<string, XstockEvidenceState>();
-  private readonly listeners = new Set<() => void>();
-  private notificationPending = false;
   /**
    * Configures shared evidence persistence without reading or writing it.
    * @param store Transactional source store shared across aliases and signing accounts.
@@ -84,7 +82,7 @@ export class XstockEvidenceRepository {
     const committed = await this.update(source, (current) => {
       if (!hasValidUiMultiplierTimes(evidence.observation, this.now()))
         throw new XstockReadError('invalid');
-      return transitionXstockEvidence(current, { type: 'accept', generation, evidence });
+      return acceptXstockEvidence(current, { generation, evidence });
     });
     const reset = committed.generation !== generation;
     const state = this.publish(source, committed);
@@ -92,51 +90,8 @@ export class XstockEvidenceRepository {
     if (reset || state.generation !== generation) throw new XstockReadError('reset');
     return state;
   }
-  /**
-   * Performs an explicit recovery only at the expected durable version.
-   * @param source Source network and mint selected by operator support tooling.
-   * @param expected Exact generation and revision approved for recovery; callers must invalidate
-   *   outstanding reviews.
-   * @returns Whether the transaction advanced the generation and cleared evidence; stale attempts
-   *   leave state unchanged.
-   * @throws XstockReadError when storage fails or persisted versions regress.
-   * @example
-   * const recovered = await repository.reset(source, expected)
-   */
-  async reset(source: XstockSource, expected: XstockEvidenceState): Promise<boolean> {
-    const version = { generation: expected.generation, revision: expected.revision };
-    let changed = false;
-    const committed = await this.update(source, (current) => {
-      const next = transitionXstockEvidence(current, { type: 'reset', expected: version });
-      changed = next !== current;
-      return next;
-    });
-    this.publish(source, committed);
-    return changed;
-  }
-  /**
-   * Reads the latest committed state known to this instance.
-   * @param source Source network and mint used to select the in-memory entry.
-   * @returns Known state, or undefined; does not replace an authoritative persistence read for signing.
-   * @example
-   * const known = repository.current(source)
-   */
-  current(source: XstockSource) {
+  private current(source: XstockSource) {
     return this.states.get(xstockSourceKey(source));
-  }
-  /**
-   * Subscribes to committed evidence changes coalesced within one microtask.
-   * @param listener Callback invoked after committed state publication; observer failures cannot
-   *   alter acceptance.
-   * @returns A disposer for this subscription.
-   * @example
-   * const unsubscribe = repository.subscribe(() => console.log(repository.current(source)))
-   */
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
   }
 
   private async update(
@@ -171,18 +126,6 @@ export class XstockEvidenceRepository {
       if (order === 0) return previous;
     }
     this.states.set(key, state);
-    if ((!previous && !state.evidence) || this.notificationPending) return state;
-    this.notificationPending = true;
-    queueMicrotask(() => {
-      this.notificationPending = false;
-      for (const listener of this.listeners) {
-        try {
-          listener();
-        } catch {
-          /* Observer failures cannot alter acceptance. */
-        }
-      }
-    });
     return state;
   }
 

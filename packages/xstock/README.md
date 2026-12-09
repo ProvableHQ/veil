@@ -92,3 +92,9 @@ Both bridge representations must match the registry binding and source mint.
 A transfer arriving later can display a different share quantity while delivering
 the same raw amount. Shielding and unshielding also keep atomic amounts unchanged;
 convert explicit shares first and pass raw token units to those actions.
+
+Registry loading is coalesced once per reader instance. The reader does not poll,
+subscribe, schedule retries, refresh accepted registries, or perform evidence recovery.
+Create another reader to load an updated registry while keeping the same durable
+source store. Generation checks still reject a review after externally coordinated
+recovery; blocked and regressed evidence remains unusable.

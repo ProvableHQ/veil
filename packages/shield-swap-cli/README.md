@@ -164,7 +164,7 @@ FeeMaster account by default, so a faucet-funded account needs no public credits
 | `setup` | Sets up all credentials Shield Swap requires, idempotently: the account, DEX authentication, Provable API credentials, invite-code redemption, API token, testnet airdrop. | Nothing (an invite code when access is locked; a key file for a returning account) |
 | `redeem` | Redeems a referral code, or gets/creates the account's shareable code with `--generate`. | Session; referral code when redeeming |
 | `pools` | Lists pools from the API and joins each with chain state, so the tradeable flag and the depth come from the mappings rather than the index. | Session |
-| `shares` | Converts xStock shares to a raw debit, or raw atomic units to shares; submits nothing. | Session, `SHIELD_SWAP_XSTOCK_API_URL` |
+| `shares` | Converts xStock shares to a raw debit, or raw atomic units to shares; submits nothing. | Session, `SHIELD_SWAP_XSTOCK_API_URL`, Node 22.13+ |
 | `balances` | Private and public holdings per token, reconciled against the registry. | Session, record access |
 | `inventory` | Inspect, plan, rebalance, or maintain spendable records; report pending operations. | Account, record access, Node 22.13+ |
 | `positions` | Every liquidity position the account holds, with its range, its backing amounts, and the fees earned that a collect would pay. | Session, record access |
@@ -551,7 +551,8 @@ changing the atomic units held in a record, bridge message, or AMM position.
 
 Set `SHIELD_SWAP_XSTOCK_API_URL` to the trusted Wallet Services origin implementing
 `/common/xstocks/registry`, `/observations`, and `/observation` protocol v1. There is
-no inferred authority or fallback factor. Only registered identities support shares;
+no inferred authority or fallback factor. Explicit CLI share commands require Node 22.13+
+for transactional evidence storage. Only registered identities support shares;
 the current authority registers mainnet xStocks.
 
 ```sh
@@ -574,10 +575,18 @@ The `shares` command is a conversion and review tool for raw-unit workflows, inc
 liquidity commands. Its output is not a signing authorization. Copying the raw amount
 into another command fixes that raw debit; it does not preserve an ongoing share intent.
 
-Evidence lives under `<SHIELD_SWAP_STATE_DIR>/xstocks` (default `.shield-swap/xstocks`),
-keyed by source network and mint, shared across accounts. Do not clear or restore older
-evidence on logout or account changes. File updates use exclusive source locks and
-atomic replacement. If a process crashes with a lock held, an operator must first
-establish that its writer is stopped before removing the lock; locks are never broken
-automatically. Share metadata is trusted authority data, not a consensus-backed price
-or a guarantee of the factor at transaction execution.
+Evidence lives in `<SHIELD_SWAP_STATE_DIR>/xstocks/evidence.sqlite` (default
+`.shield-swap/xstocks/evidence.sqlite`), keyed by source network and mint across
+accounts. SQLite serializes read/reduce/write transactions across processes and
+commits with full synchronization. Do not clear or restore older evidence on
+logout or account changes.
+
+Existing per-source JSON evidence is imported on first access without changing
+its generation, revision, accepted slot, or blocked status. Stop older CLI processes
+before migrating. A legacy `.lock` file blocks import; confirm its writer is stopped
+before removing that stale lock. Keep the legacy files until migration is complete;
+new commands use the database once a source has been imported. SQLite itself handles
+writer locks and releases them when a process exits.
+
+Share metadata is trusted authority data, not a consensus-backed price or a guarantee
+of the factor at transaction execution.

@@ -1,65 +1,79 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile, lstat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { XstockClient, emptyXstockEvidenceState, xstockSourceKey, type XstockEvidenceStore, type XstockSource, type XstockEvidenceState } from '@provablehq/shield-swap-sdk'
+import { openPrivateDatabase } from './sqlite.js'
 import { STATE_ROOT } from './state-files.js'
 
 /**
- * Opens transactional multiplier evidence shared across CLI accounts and processes.
- * Uses exclusive source locks and atomic, fsynced replacement files. A crashed lock is
- * never broken automatically because a slow writer may still own it. Construction
- * performs no filesystem operations; returned methods read and write shared state.
- * @param directory Storage root for all source networks and mints.
- * @returns Durable store compatible with the shared xStock reader.
- * Returned methods reject storage or locking failures; corrupt data never becomes empty evidence.
+ * Opens transactional multiplier evidence shared across accounts and processes.
+ * Loads SQLite lazily on first use; requires Node 22.13+. Imports existing JSON
+ * evidence on first access to a source without lowering its generation, revision, or slot.
+ * Legacy CLI writers must be stopped before migration; an existing legacy lock blocks import.
+ * @param directory Storage root containing evidence.sqlite and any legacy source JSON files.
+ * @returns Durable source store with close() to release its lazy database connection.
+ * @throws Returned methods reject corrupt data, active legacy writers, and database failures.
  * @example
- * const store = fileXstockEvidenceStore('/tmp/trader/xstocks')
+ * const store = fileXstockEvidenceStore('.shield-swap/xstocks')
+ * try { const state = await store.read(source) } finally { await store.close() }
  */
-export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore {
-  const path = (source: XstockSource) => join(directory, createHash('sha256').update(xstockSourceKey(source)).digest('hex'))
-  const read = async (source: XstockSource): Promise<XstockEvidenceState> => {
-    try { return JSON.parse(await readFile(`${path(source)}.json`, 'utf8')) as XstockEvidenceState }
+export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore & { close(): Promise<void> } {
+  let opening: ReturnType<typeof openPrivateDatabase> | undefined
+  const database = () => opening ??= openPrivateDatabase(join(directory, 'evidence.sqlite')).then(db => {
+    try {
+      db.exec('CREATE TABLE IF NOT EXISTS xstock_evidence (source TEXT PRIMARY KEY, data TEXT NOT NULL)')
+      return db
+    } catch (error) { db.close(); throw error }
+  })
+  const legacy = async (source: XstockSource): Promise<XstockEvidenceState> => {
+    const name = createHash('sha256').update(xstockSourceKey(source)).digest('hex')
+    try {
+      await lstat(join(directory, `${name}.lock`))
+      throw new Error('Legacy xStock writer lock exists; stop old CLI processes before migrating evidence')
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+    try { return JSON.parse(await readFile(join(directory, `${name}.json`), 'utf8')) as XstockEvidenceState }
     catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyXstockEvidenceState()
       throw error
     }
   }
+  const read = async (source: XstockSource): Promise<XstockEvidenceState> => {
+    const db = await database()
+    const key = xstockSourceKey(source)
+    const row = db.prepare('SELECT data FROM xstock_evidence WHERE source = ?').get(key)
+    if (row) return JSON.parse(row.data as string) as XstockEvidenceState
+    // Import without replacing a source another process has already committed.
+    const initial = await legacy(source)
+    db.prepare('INSERT OR IGNORE INTO xstock_evidence(source, data) VALUES (?, ?)').run(key, JSON.stringify(initial))
+    const saved = db.prepare('SELECT data FROM xstock_evidence WHERE source = ?').get(key)!
+    return JSON.parse(saved.data as string) as XstockEvidenceState
+  }
   return {
     read,
     async update(source, reducer) {
-      await mkdir(directory, { recursive: true, mode: 0o700 })
-      const lockPath = `${path(source)}.lock`
-      const deadline = Date.now() + 10000
-      let lock: Awaited<ReturnType<typeof open>>
-      // Serialize the full read/reduce/commit transaction, including other processes.
-      while (true) {
-        try { lock = await open(lockPath, 'wx', 0o600); break }
-        catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-          if (Date.now() >= deadline) throw new Error(`xStock evidence lock unavailable: ${lockPath}`)
-          await new Promise((resolve) => setTimeout(resolve, 25))
-        }
-      }
-      const temporary = `${path(source)}.${randomUUID()}.tmp`
+      // Migration may perform I/O, so finish it before acquiring the transaction lock.
+      await read(source)
+      const db = await database()
+      const key = xstockSourceKey(source)
+      db.exec('BEGIN IMMEDIATE')
       try {
-        const next = reducer(await read(source))
-        const file = await open(temporary, 'wx', 0o600)
-        try { await file.writeFile(JSON.stringify(next)); await file.sync() }
-        finally { await file.close() }
-        await rename(temporary, `${path(source)}.json`)
-        const dir = await open(directory, 'r')
-        try { await dir.sync() } finally { await dir.close() }
-      } finally {
-        await unlink(temporary).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error })
-        await lock.close()
-        await unlink(lockPath)
+        const row = db.prepare('SELECT data FROM xstock_evidence WHERE source = ?').get(key)!
+        const next = reducer(JSON.parse(row.data as string) as XstockEvidenceState)
+        db.prepare('UPDATE xstock_evidence SET data = ? WHERE source = ?').run(JSON.stringify(next), key)
+        db.exec('COMMIT')
+        // No fallible cleanup runs after COMMIT: rejection always denotes an aborted update.
+      } catch (error) {
+        try { db.exec('ROLLBACK') } catch { /* Preserve the transaction failure. */ }
+        throw error
       }
     },
+    async close() { if (opening) { const db = await opening; db.close(); opening = undefined } },
   }
 }
 
 /**
  * Opens the CLI's explicitly configured multiplier authority and durable evidence store.
+ * Database access is deferred until a source is read or updated; requires Node 22.13+ then.
  * @returns Reader shared across accounts by source identity; performs no network requests at construction.
  * @throws When SHIELD_SWAP_XSTOCK_API_URL has not been configured.
  * @example

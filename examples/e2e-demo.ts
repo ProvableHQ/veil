@@ -23,7 +23,7 @@ import {
 } from '../packages/core/src/index.js'
 import { aleoAgentTools } from '../packages/core/src/agent/index.js'
 import { loadNetwork, type AleoSdk } from '../packages/provable-sdk/src/index.js'
-import { ApiClient, shieldSwapAlgorithmGrants, parseXstockShares, formatXstockShares, type XstockAmountContext } from '../packages/shield-swap/src/index.js'
+import { ApiClient, shieldSwapAlgorithmGrants, getXstockTokenKey, parseXstockShares, formatXstockShares, type XstockAmountContext } from '../packages/shield-swap/src/index.js'
 import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshieldFreezelistProofGrant, DEFAULT_BRIDGE_REGISTRY } from '../packages/bridge/src/index.js'
 
 const API_URL = 'https://edge.provable.com/api/v2'
@@ -45,6 +45,8 @@ describe('Explicit xStock display shares', () => {
         observedAt: nowMs / 1000, evaluatedAt: nowMs / 1000, validUntil: nowMs / 1000 + 600,
       },
     }
+    const tokenKey = getXstockTokenKey({ id: '1field', symbol: 'NVDAx', decimals: 8, underlyingProgram: 'shield_arc22_nvdax.aleo' })
+    expect(tokenKey).toBe(context.binding.tokenKey)
     const atomicDebit = parseXstockShares('1', context, nowMs)
     expect(atomicDebit).toBe(80000000n)
     expect(formatXstockShares(atomicDebit, context, nowMs)).toBe('1')

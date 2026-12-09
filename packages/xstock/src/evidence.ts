@@ -157,39 +157,30 @@ export function equalXstockEvidence(a: XstockEvidence | null, b: XstockEvidence 
   );
 }
 
-type Transition =
-  | { type: 'accept'; generation: number; evidence: XstockEvidence }
-  | { type: 'reset'; expected: Pick<XstockEvidenceState, 'generation' | 'revision'> };
-function increment(value: number) {
-  if (!Number.isSafeInteger(value + 1)) throw new XstockReadError('invalid');
-  return value + 1;
-}
 /**
- * Applies evidence acceptance or an explicit recovery to a stored version.
- * Computes a transition only; the storage adapter must commit it atomically.
- * @param previous Validated authoritative state supplied by the storage transaction.
- * @param action Candidate with its expected generation, or an explicit version-checked recovery.
- * @returns Next immutable state; generation mismatches and stale recovery attempts leave state unchanged.
- * @throws XstockReadError when evidence conflicts or incrementing a version exceeds Number.MAX_SAFE_INTEGER.
- * @example
- * const next = transitionXstockEvidence(previous, { type: 'accept', generation: previous.generation, evidence: candidate })
+ * Defines an evidence candidate and its captured recovery generation.
+ * @property generation Nonnegative safe-integer generation read before requesting the candidate.
+ * @property evidence Validated ready or blocked observation for the same source.
  */
-export function transitionXstockEvidence(
-  previous: XstockEvidenceState,
-  action: Transition
-): XstockEvidenceState {
-  if (action.type === 'reset') {
-    if (compareXstockVersions(previous, action.expected) !== 0) return previous;
-    return Object.freeze({
-      generation: increment(previous.generation),
-      revision: 0,
-      evidence: null,
-    });
-  }
-  if (previous.generation !== action.generation) return previous;
-  const evidence = newestXstockEvidence(previous.evidence, action.evidence);
+type EvidenceAcceptance = { generation: number; evidence: XstockEvidence };
+
+/**
+ * Advances stored evidence without crossing a recovery generation or lowering a slot floor.
+ * Computes the transition only; the storage adapter must commit it atomically.
+ * @param previous Authoritative state supplied by the storage transaction.
+ * @param candidate Validated evidence and the generation captured before its lookup.
+ * @returns Next immutable state; stale-generation candidates leave state unchanged.
+ * @throws XstockReadError when evidence conflicts or revision would exceed Number.MAX_SAFE_INTEGER.
+ * @example
+ * const next = acceptXstockEvidence(previous, { generation: previous.generation, evidence: candidate })
+ */
+export function acceptXstockEvidence(previous: XstockEvidenceState, candidate: EvidenceAcceptance): XstockEvidenceState {
+  if (previous.generation !== candidate.generation) return previous;
+  const evidence = newestXstockEvidence(previous.evidence, candidate.evidence);
   if (equalXstockEvidence(evidence, previous.evidence)) return previous;
-  return Object.freeze({ ...previous, revision: increment(previous.revision), evidence });
+  const revision = previous.revision + 1;
+  if (!Number.isSafeInteger(revision)) throw new XstockReadError('invalid');
+  return Object.freeze({ ...previous, revision, evidence });
 }
 /**
  * Orders storage generations first and revisions second.

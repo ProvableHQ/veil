@@ -1533,3 +1533,9 @@ raw token-unit price by `factor1 / factor0`; fiat valuation must use a price per
 The package re-exports `XstockClient` and exact conversion helpers from
 [`@provablehq/veil-xstock`](../xstock/README.md). The metadata authority and shared
 durable evidence store are explicit configuration, independent of the signing account.
+
+DEX token identity and decimal checks are shared by `quoteShares`,
+`prepareXstockTokenAmount`, and `getXstockTokenContext`. CLI conversions and balance
+display use these helpers, and CLI share swaps consume `quoteShares` without requesting
+a second route. `quoteShares` rejects a changed client network or API origin during
+preparation so an intent and its quote cannot belong to different networks.

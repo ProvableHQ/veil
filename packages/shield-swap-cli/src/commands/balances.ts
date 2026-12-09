@@ -15,7 +15,7 @@
  *   shield-swap balances --all               # include zero balances
  *   shield-swap balances --json
  */
-import { formatXstockShares } from '@provablehq/shield-swap-sdk'
+import { formatXstockShares, getXstockTokenContext } from '@provablehq/shield-swap-sdk'
 import { loadXstocks } from '../xstocks.js'
 import { loadSession, formatAmount } from '../session.js'
 import { flags, step, done, output, run, table, fail } from '../shared.js'
@@ -26,7 +26,7 @@ const USAGE = `shield-swap balances — private and public holdings per token
   --network <testnet|mainnet>   default testnet
   --token <symbol|id>           only this token
   --all                         include tokens with a zero balance
-  --shares                      show xStock shares for --token using a configured authority
+  --shares                      show xStock shares for --token; requires authority config and Node 22.13+
   --json                        machine-readable output`
 
 /**
@@ -64,9 +64,7 @@ export async function main(argv: string[]): Promise<void> {
       .sort((a, b) => a.symbol.localeCompare(b.symbol))
 
     const xstocks = args.shares ? loadXstocks() : undefined
-    if (xstocks && !only?.underlyingProgram) throw new Error('Share display requires a canonical underlying token program')
-    const context = xstocks && only ? await xstocks.display(`${only.underlyingProgram}/0`, network) : undefined
-    if (context && context.binding.decimals !== only!.decimals) throw new Error('Token decimals conflict with the xStock binding')
+    const context = xstocks && only ? await getXstockTokenContext({ token: only, network, xstocks }) : undefined
     const tokens = rows.map((row) => ({ ...row, ...(context ? { shares: {
       private: formatXstockShares(row.private, context), public: formatXstockShares(row.public, context), total: formatXstockShares(row.total, context),
     } } : {}) }))

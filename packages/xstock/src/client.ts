@@ -195,7 +195,7 @@ export class XstockClient {
     // Commit blocks and slot floors before checking whether conversion is permitted.
     await this.evidence.accept(binding, { status: outcome.status, observation: outcome.observation }, before.generation)
     const current = await this.evidence.read(binding)
-    const observation = checkSigningObservation(outcome.observation, current, { generation: before.generation, floor, wallStart: this.now(), monoStart: 0 }, this.now(), 0)
+    const observation = checkSigningObservation(outcome.observation, current, { generation: before.generation, floor }, this.now())
     const context = Object.freeze({ binding, observation })
     // Derive the debit from the original shares, then retain both for review.
     const atomicAmount = parseXstockShares(params.shares, context, this.now())

@@ -49,3 +49,8 @@ a new quote and review. Missing or expired metadata MUST NOT default to factor
 one. The loyalty program's existing credits and points retain their current units.
 See [xStock amounts](../../packages/xstock/README.md) for source identity, storage,
 and revalidation requirements.
+
+`quoteShares` also rejects network or API-origin changes during preparation. A dApp
+MUST discard that preparation and start again after switching networks. Use
+`getXstockTokenContext` and `prepareXstockTokenAmount` when adapting DEX token metadata
+so the same underlying-program and decimal checks apply to display and input.

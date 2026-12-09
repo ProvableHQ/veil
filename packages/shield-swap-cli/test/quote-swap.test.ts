@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@provablehq/shield-swap-sdk', async original => ({
+  ...await original<typeof import('@provablehq/shield-swap-sdk')>(), quoteShares: vi.fn(),
+}))
+import { quoteShares } from '@provablehq/shield-swap-sdk'
+
 vi.mock('../src/session.js', () => ({ loadSession: vi.fn(), formatAmount: (n: bigint) => String(n) }))
 vi.mock('../src/shared.js', async (original) => ({
   ...await original<typeof import('../src/shared.js')>(),
@@ -17,6 +22,7 @@ const token = { id: '1field', symbol: 'A', decimals: 6, ammTokenProgram: 'a.aleo
 const offer = { version: 1, network: 'testnet', program: 'shield_swap.aleo', from: token, to: { ...token, id: '2field', symbol: 'B' }, amountIn: 1000000n, expectedOut: 2000000n, minOut: 1990000n, slippageBps: 50, hops: [{ poolKey: '3field', tokenInId: '1field', tokenOutId: '2field' }], quotedAt: 1, expiresAt: 60001, protocolRevision: 1 }
 function session() {
   const client = {
+    transport: { config: { network: 'testnet' } },
     tokenData: vi.fn(async (name: string) => name === 'B' ? offer.to : token),
     resolveDexImports: vi.fn(async () => ({ 'a.aleo': 'program a.aleo;' })),
     getBalances: vi.fn(async () => ({ '1field': { private: 2000000n }, '2field': { private: 2000000n } })),
@@ -51,6 +57,8 @@ describe('CLI quote handoff', () => {
 describe('CLI explicit share input', () => {
   function shareSession(status: 'ready' | 'reconfirmation-required' = 'ready') {
     const client = session()
+    client.transport.config.network = 'mainnet'
+    vi.mocked(loadSession).mockResolvedValue({ client, network: 'mainnet' } as any)
     const sharesToken = { ...token, decimals: 8, underlyingProgram: 'shield_arc22_nvdax.aleo' }
     client.tokenData.mockImplementation(async (name: string) => name === 'B' ? offer.to : sharesToken)
     client.getBalances.mockResolvedValue({ '1field': { private: 200000000n } } as any)
@@ -62,14 +70,16 @@ describe('CLI explicit share input', () => {
     } }
     const xstocks = { prepare: vi.fn(async () => intent), revalidate: vi.fn(async () => ({ status, prepared: intent })) }
     vi.mocked(loadXstocks).mockReturnValue(xstocks as any)
+    vi.mocked(quoteShares).mockResolvedValue({ quote: { ...shareOffer, network: 'mainnet' }, intent } as any)
     return { client, xstocks, intent }
   }
   it('dry-runs shares as an exact raw debit without submitting', async () => {
     const { client, xstocks } = shareSession()
     await swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--json'])
-    expect(client.quote).toHaveBeenCalledWith(expect.objectContaining({ amountIn: 80000000n }))
+    expect(quoteShares).toHaveBeenCalledWith(client, expect.objectContaining({ shares: '1', spendableAtomic: 200000000n }))
+    expect(client.quote).not.toHaveBeenCalled()
     expect(client.swap).not.toHaveBeenCalled()
-    expect(xstocks.prepare).toHaveBeenCalledWith(expect.objectContaining({ shares: '1', spendableAtomic: 200000000n }))
+    expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ quote: { amountIn: 80000000n }, shareIntent: { shares: '1' } })
   })
   it('refuses submission when revalidation requires another review', async () => {
     const { client, xstocks } = shareSession('reconfirmation-required')

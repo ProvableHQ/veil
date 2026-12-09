@@ -378,3 +378,6 @@ export type { XstockClientConfig, PreparedXstockAmount, UiMultiplier, XstockAmou
 export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError } from '@provablehq/veil-xstock'
 export { quoteShares } from './actions/swap/quoteShares.js'
 export type { QuoteSharesParameters } from './actions/swap/quoteShares.js'
+
+export { getXstockTokenKey, getXstockTokenContext, prepareXstockTokenAmount } from './utils/xstock.js'
+export type { XstockTokenParameters, PrepareXstockTokenAmountParameters } from './utils/xstock.js'

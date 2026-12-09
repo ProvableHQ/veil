@@ -2,6 +2,7 @@ import type { Client } from '@provablehq/veil-core'
 import type { XstockClient, PreparedXstockAmount } from '@provablehq/veil-xstock'
 import { quote, type QuoteParameters, type SwapQuote } from './quote.js'
 import { tokenData } from '../../utils/tokens.js'
+import { getXstockTokenKey, prepareXstockTokenAmount } from '../../utils/xstock.js'
 
 /**
  * Describes an explicit xStock share quote without changing the raw quote API.
@@ -32,7 +33,7 @@ export type QuoteSharesParameters = Omit<QuoteParameters, 'amountIn'> & {
  * @param client Aleo client with an explicit transport network and optional DEX API.
  * @param params Share input, source spendability, and ordinary quote configuration.
  * @returns Raw swap quote and the separate share review intent.
- * @throws When identity, decimals, spendability, fresh evidence, or the quote is invalid.
+ * @throws When identity, decimals, spendability, evidence, or the quote is invalid, or the network/API origin changes during preparation.
  * @example
  * const { quote: offer, intent } = await quoteShares(client, { api, xstocks, tokenKey: 'shield_arc22_nvdax.aleo/0', from: 'NVDAx', to: 'USDCx', shares: '1', spendableAtomic })
  */
@@ -42,10 +43,23 @@ export async function quoteShares(client: Client, params: QuoteSharesParameters)
   if (network !== 'mainnet' && network !== 'testnet') throw new Error('xStock shares require an explicit Aleo network')
   const api = params.api ?? (client as Client & { api?: QuoteParameters['api'] }).api
   if (!api) throw new Error('quoteShares requires a DEX API client')
+  const origin = api.baseUrl
+  const assertContext = () => {
+    if (client.transport.config.network !== network || api.baseUrl !== origin) {
+      throw new Error('xStock quote network or API origin changed during preparation')
+    }
+  }
   const from = await tokenData(api, params.from)
-  if (params.tokenKey !== `${from.underlyingProgram}/0`) throw new Error('Input token does not match the canonical xStock token key')
-  const intent = await params.xstocks.prepare({ tokenKey: params.tokenKey, network: network === 'mainnet' ? 'mainnet' : 'testnet', shares: params.shares, spendableAtomic: params.spendableAtomic })
-  if (from.decimals !== intent.context.binding.decimals) throw new Error('Input token decimals do not match the xStock binding')
+  assertContext()
+  if (params.tokenKey !== getXstockTokenKey(from)) throw new Error('Input token does not match the canonical xStock token key')
+  const intent = await prepareXstockTokenAmount({
+    xstocks: params.xstocks, token: from, network: network === 'mainnet' ? 'mainnet' : 'testnet',
+    shares: params.shares, spendableAtomic: params.spendableAtomic,
+  })
+  // Refuse to hand raw amounts to a quote on a different network after metadata waits.
+  assertContext()
   const offer = await quote(client, { ...params, from: from.id, api, amountIn: intent.atomicAmount })
+  assertContext()
+  if (offer.network !== intent.context.binding.network) throw new Error('xStock intent and quote networks do not match')
   return { quote: offer, intent }
 }
