@@ -49,6 +49,8 @@ export type PreparedXstockAmount = Readonly<{
  * @property network Explicit Aleo deployment network; protocol v1 bindings support mainnet.
  * @property shares Positive decimal input of at most 1024 characters, rounded down to atomic units.
  * @property spendableAtomic Nonnegative bigint atomic balance available to the source account.
+ * @example
+ * const params: PrepareAmountParameters = { tokenKey, network: 'mainnet', shares: '1', spendableAtomic: 100000000n }
  */
 type PrepareAmountParameters = {
   tokenKey: string
@@ -61,6 +63,8 @@ type PrepareAmountParameters = {
  * Reports whether refreshed evidence preserves the reviewed factor and atomic debit.
  * @property status Requires a new quote and review when the factor or debit changed.
  * @property prepared Refreshed intent to retain for the next authorization check.
+ * @example
+ * const result: AmountRevalidation = await xstocks.revalidate(intent, spendableAtomic)
  */
 type AmountRevalidation = {
   status: 'ready' | 'reconfirmation-required'
@@ -97,6 +101,7 @@ export class XstockClient {
 
   /**
    * Resolves a canonical token key from the validated registry.
+   * Loads metadata from the configured authority on first use and caches the accepted registry.
    * @param tokenKey Canonical Aleo program/token index, never a display symbol.
    * @param network Aleo deployment network.
    * @returns The binding, or undefined for an unregistered token; absence does not assert ordinary identity.
@@ -110,6 +115,7 @@ export class XstockClient {
 
   /**
    * Reads display evidence and applies durable ordering before exposing a multiplier.
+   * Contacts the configured authority and may commit evidence to the shared store.
    * @param tokenKey Canonical Aleo token key from the authority registry.
    * @param network Aleo deployment network.
    * @returns Valid display context; never promotes a pending update locally.
@@ -153,6 +159,7 @@ export class XstockClient {
 
   /**
    * Revalidates the original share intent after quote or review waits.
+   * Contacts the configured authority and commits refreshed source evidence without signing.
    * Call immediately before authorization, and again after any further wait. A changed factor
    * requires another review even when both factors round to the same atomic debit.
    * @param prepared Previously reviewed intent returned by this same client instance; copied or

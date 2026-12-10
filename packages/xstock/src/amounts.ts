@@ -47,6 +47,7 @@ function render(value: bigint, scale: number): string {
 
 /**
  * Validates multiplier identity and usability at the point of conversion.
+ * Computes a detached result without contacting a network or reading storage.
  * @param context Registry binding and source observation to validate.
  * @param nowMs Finite Unix milliseconds supplied as a number. Defaults to Date.now(); pass a clock
  *   value for deterministic conversion.

@@ -375,6 +375,8 @@ export type BridgePlan = {
  * @property recipient Destination-chain recipient.
  * @property sender Source-chain sender when the plan or executing wallet resolved one.
  * @property mintMode Aleo destination transition selected by the caller.
+ * @example
+ * const intent: BridgeIntent = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, bridgeProtocol: 'hyperlane', amount: '0.8', recipient }
  */
 export type BridgeIntent = {
   cctp?: CctpOptions | undefined

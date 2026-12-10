@@ -56,8 +56,8 @@ export interface XstockEvidenceStore {
    */
   read(source: XstockSource): XstockEvidenceState | Promise<XstockEvidenceState>;
   /**
-   * Atomically reads the latest state, invokes the synchronous reducer, and persists
-   * its return value. Resolve only after commit; rejection must leave it unchanged.
+   * Reads the latest state, invokes the synchronous reducer, and persists its result atomically.
+   * Resolve only after commit; rejection must leave it unchanged.
    * A missing source is emptyXstockEvidenceState(). Do not await inside the reducer.
    * If a transaction retries, only the final reducer invocation may be committed.
    * @param source Source network and mint whose state is updated.
@@ -72,7 +72,9 @@ export interface XstockEvidenceStore {
     reducer: (current: XstockEvidenceState) => XstockEvidenceState
   ): void | Promise<void>;
 }
-/** Identifies metadata failures that prevent displaying or preparing share amounts. * @example
+/**
+ * Identifies metadata failures that prevent displaying or preparing share amounts.
+ * @example
  * const reason: XstockReadFailure = 'expired'
  */
 export type XstockReadFailure =
