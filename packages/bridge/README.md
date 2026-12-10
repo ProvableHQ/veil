@@ -116,8 +116,8 @@ mint extensions, gas configuration, and runnable quote commands.
 HYPE, PAXG, TSLAx, SPYx, and QQQx have complete SDK metadata for both directions.
 HYPE connects HyperEVM to Aleo; PAXG connects Ethereum/Solana to Aleo; the
 three xStocks connect Solana to Aleo. PAXG uses 18 decimals on Aleo/Ethereum
-and 6 on Solana. This preparatory integration uses the supplied Aleo admin
-owners and is intended to merge after owner rotation and mint/burn activation.
+and 6 on Solana. The registry uses published Aleo owners for testing before
+the admin-owner migration; a separate follow-up branch carries that migration.
 See the [deployment and activation notes](./docs/set-b.md).
 
 `SolanaHyperlaneRouteMetadata` retains its native SOL fields, including the

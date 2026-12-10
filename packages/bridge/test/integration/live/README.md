@@ -176,8 +176,9 @@ BRIDGE_ARC22_READ_ONLY=1 pnpm vitest run \
 ```
 
 The remaining set B routes add HyperEVM HYPE, Ethereum/Solana PAXG, and Solana
-TSLAx, SPYx, and QQQx. Their supplied Aleo admin owners and mint/burn permissions
-must be activated before fund-moving tests. Public read-only quote and collateral
+TSLAx, SPYx, and QQQx. The testing branch uses published Aleo owners; the
+admin-owner migration is kept on a separate follow-up branch. Mint/burn
+permissions and on-chain pauses still apply to fund-moving tests. Public read-only quote and collateral
 checks can be selected with `-t 'hype|paxg|tslax|spyx|qqqx'`. HyperEVM uses
 `BRIDGE_LIVE_HYPEREVM_RPC_URL`; it defaults to `https://rpc.hyperliquid.xyz/evm`.
 See the [deployment prerequisites](../../../docs/set-b.md).

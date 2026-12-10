@@ -13,18 +13,19 @@ import paxg from '../fixtures/paxg-mainnet.json'
 import tslax from '../fixtures/tslax-mainnet.json'
 import spyx from '../fixtures/spyx-mainnet.json'
 import qqqx from '../fixtures/qqqx-mainnet.json'
+import ownerMetadata from '../fixtures/set-b-owner-metadata-2026-12-10.json'
 
 const recipient = 'aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqgspyjm6n'
 const sender = 'D4jZ2sNktKgTrhWVMnjZb5BXP7MMh9N3y5ZLwkyKfozb'
 const compact = (value: string) => value.replace(/\s/g, '')
 const pubkey = (data: Uint8Array, offset: number) => getBase58Decoder().decode(data.subarray(offset, offset + 32))
 
-for (const [key, snapshot, chains, owner] of [
-  ['hype', hype, ['hyperevm'], 'aleo190emgajhtarhsmxxcez57s4xcgx54qf60szxqfp7vqdwe6ajhvpqchd4r4'],
-  ['paxg', paxg, ['ethereum', 'solana'], 'aleo17p3w3u7pt3pakw73a7h4lwdajetr5tqcrfkjm439dt4w84s83qxq69623m'],
-  ['tslax', tslax, ['solana'], 'aleo1k9ap653zv7kw5twcehck78ndx5chwpwej7ta4zfgv8e2af037grsg8wnct'],
-  ['spyx', spyx, ['solana'], 'aleo1cpw282wrdkssavsaznjumwmfkzjcz9rc495arxtmr6f3e09p8cxq69804g'],
-  ['qqqx', qqqx, ['solana'], 'aleo1ek2qvcd293fq2qfqpy6qk4z75v3d5ams5xl22j0qc46h5cehxq8svqtacx'],
+for (const [key, snapshot, chains] of [
+  ['hype', hype, ['hyperevm']],
+  ['paxg', paxg, ['ethereum', 'solana']],
+  ['tslax', tslax, ['solana']],
+  ['spyx', spyx, ['solana']],
+  ['qqqx', qqqx, ['solana']],
 ] as const) describe(`${key} deployment`, () => {
   it('discovers the enrolled directions with ARC-22 privacy and snapshot provenance', () => {
     expect(registry.getRoutes({ symbol: key.toUpperCase() }).map(route => route.id)).toEqual(
@@ -45,7 +46,7 @@ for (const [key, snapshot, chains, owner] of [
     }
   })
 
-  it.each(chains)('uses the supplied owner and exact remote-router ABI for %s withdrawals', chain => {
+  it.each(chains)('uses the pinned owner metadata and exact remote-router ABI for %s withdrawals', chain => {
     const plan = prepare(registry, { source: { chain: 'aleo', asset: key }, destination: { chain, asset: key },
       amount: '0.000001', recipient: chain === 'solana' ? sender : '0x0000000000000000000000000000000000000001' })
     const call = buildAleoHyperlaneTransferRemoteCall(registry, { plan, mode: 'signer', gasPaymentMicrocredits: 1n })
@@ -54,10 +55,15 @@ for (const [key, snapshot, chains, owner] of [
     expect(call.function).toBe('transfer_remote_as_signer')
     expect(call.usesPlaceholderConfiguration).toBe(false)
     expect(call.placeholderFields).toEqual([])
-    expect(compact(String(call.inputs[0]))).toBe(compact(snapshot.aleo.configuredAppMetadata))
-    expect(call.inputs[0]).toContain(owner)
-    expect(snapshot.aleo.adminProgramAddress).toBe(owner)
-    expect(snapshot.aleo.appMetadata).not.toContain(owner) // Owner rotation is a deployment prerequisite.
+    const expected = ownerMetadata[key]
+    expect(compact(String(call.inputs[0]))).toBe(compact(expected.configuredAppMetadata))
+    expect(route.metadata!.aleoTokenOwnerSource).toBe(expected.ownerSource)
+    expect(route.metadata!.aleoTokenOwnerOverride).toBe(expected.ownerOverride)
+    expect(route.metadata!.aleoAppMetadataReviewedAt).toBe(ownerMetadata.reviewedAt)
+    const ownerSnapshot = readFileSync(new URL('../fixtures/set-b-owner-metadata-2026-12-10.json', import.meta.url))
+    expect(route.metadata!.aleoOwnerMetadataSnapshotSha256).toBe(createHash('sha256').update(ownerSnapshot).digest('hex'))
+    if (expected.ownerOverride) expect(compact(String(call.inputs[0]))).toBe(compact(snapshot.aleo.configuredAppMetadata))
+    else expect(compact(String(call.inputs[0]))).toBe(compact(expected.appMetadata))
     const domain = `${route.metadata!.aleoDestinationDomain}u32`
     expect(compact(String(call.inputs[2]))).toBe(compact(snapshot.aleo.remoteRouters[domain as keyof typeof snapshot.aleo.remoteRouters]))
     expect(call.inputs[5]).toBe(`${10n ** BigInt(plan.sourceAsset.decimals - 6)}u128`)

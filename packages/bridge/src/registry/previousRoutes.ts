@@ -85,3 +85,24 @@ export const OWNER_METADATA_ROUTE_HASHES: Readonly<Record<string, string>> = {
   'hyperlane:aleo/jitosol->solana/jitosol': '0x03d83930cae08b00f8c3e9609de50436788fde84e3ee2b8d8e89b33e509b5fdd',
   'hyperlane:aleo/nvdax->solana/nvdax': '0xfc760540e965270674963b19bfc0f98268776bfaefc834d71d433bdc4a657325',
 }
+
+/**
+ * Preserves the initial set B route fingerprints from Veil 136413c27.
+ * Rejects plans with pending admin owners when the published owner differs.
+ * @example const fingerprint = SET_B_INITIAL_ROUTE_HASHES['hyperlane:aleo/hype->hyperevm/hype']
+ */
+export const SET_B_INITIAL_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...OWNER_METADATA_ROUTE_HASHES,
+  'hyperlane:hyperevm/hype->aleo/hype': '0x3dbdf54f1eae703cb5f0a3d85f742ed802c3b4cc8bde1bd00e7a2cb12d6daa3d',
+  'hyperlane:aleo/hype->hyperevm/hype': '0x5a24313385db55c418c7f63511a1c62b799207c0aca0e4e8d1b75c41af9519b5',
+  'hyperlane:ethereum/paxg->aleo/paxg': '0x86384199726ec71617242cf7cd0083c5b2b2fd081480fb7610795ef2f1d410e7',
+  'hyperlane:aleo/paxg->ethereum/paxg': '0x8d223a5f3ce50f12a0920a1afd7bf5f628487ec028e774f73d79868fde70a05e',
+  'hyperlane:solana/paxg->aleo/paxg': '0xac36a414f1d03a6db9a9a65ce7ee46fcb3217830cc1f1fe3e414b9742dd109f0',
+  'hyperlane:aleo/paxg->solana/paxg': '0x1170754c33c62b19ad420dc3574efc3e0fca3249864935fddd2d6b01ba4887ff',
+  'hyperlane:solana/tslax->aleo/tslax': '0xdc3f778df9a911f3a79c61a0d70a8d27c9925204424b827141b360f20f8f093e',
+  'hyperlane:aleo/tslax->solana/tslax': '0x184c41eb1620d10501ff50ef2bfcdb3db32bf54a65cf9c5ae0f4123c03b8caf3',
+  'hyperlane:solana/spyx->aleo/spyx': '0x94bfb1454b3740e84553c83ec98876b40fc343e34db63d48d326a5220ceffefa',
+  'hyperlane:aleo/spyx->solana/spyx': '0x8646124674335d177667490e1d904ac8bc5be9d96e6da9783a0003fec93177b2',
+  'hyperlane:solana/qqqx->aleo/qqqx': '0xafac8c84dac229649aac5cf9f77a4d42bd7199a52aaa0a3c9cbf7199619153bb',
+  'hyperlane:aleo/qqqx->solana/qqqx': '0x7df1a13e95ae002191365891c2b1ee66c4b4c9eaefcb7ae5ffcd6a3995cfe3f1',
+}

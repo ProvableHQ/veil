@@ -28,6 +28,28 @@ const oldPlan = () => prepare(legacy, {
   amount: '2.5', recipient,
 })
 
+describe('set B published owner metadata', () => {
+  const previousVersion = '2026-12-09.hyperlane-set-b.1'
+  const changed = DEFAULT_BRIDGE_REGISTRY.routes.filter(route => /^hyperlane:aleo\/(hype|paxg|tslax|spyx|qqqx)->/.test(route.id))
+  const changedIds = new Set(changed.map(route => route.id))
+
+  it.each(DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id))('checks prior owner compatibility for %s', routeId => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, previousVersion, routeId)).toBe(!changedIds.has(routeId))
+  })
+
+  it.each(changed.map(route => route.id))('rejects an old owner plan before building %s', routeId => {
+    const route = DEFAULT_BRIDGE_REGISTRY.routes.find(route => route.id === routeId)!
+    const source = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.sourceAssetId)!
+    const destination = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.destinationAssetId)!
+    const plan = prepare(DEFAULT_BRIDGE_REGISTRY, { source: { chain: source.chainId, asset: source.key },
+      destination: { chain: destination.chainId, asset: destination.key }, amount: '0.000001',
+      recipient: destination.chainId === 'solana' ? '11111111111111111111111111111111' : recipient })
+    expect(() => buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, {
+      plan: { ...plan, registryVersion: previousVersion }, mode: 'signer', gasPaymentMicrocredits: 1n,
+    })).toThrow(/registry/i)
+  })
+})
+
 describe('remaining set B registry upgrade', () => {
   it.each(Object.keys(OWNER_METADATA_ROUTE_HASHES))('preserves December 7 checkpoints for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-07.hyperlane-owner-metadata.1', routeId)).toBe(true)

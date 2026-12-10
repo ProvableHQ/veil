@@ -21,8 +21,8 @@ HYPE, PAXG, TSLAx, SPYx, and QQQx add twelve directed Hyperlane routes. HYPE
 connects HyperEVM ↔ Aleo; PAXG connects Ethereum/Solana ↔ Aleo; TSLAx, SPYx,
 and QQQx connect Solana ↔ Aleo. PAXG has 18 decimals on Ethereum/Aleo and 6 on
 Solana; the xStocks use 8 raw mint decimals. This preparatory integration uses
-supplied Aleo admin owners and is intended for merging after owner rotation
-and mint/burn activation. All five use ARC-22 privacy programs and the shared
+published on-chain owners for testing before the admin-owner migration.
+Mint/burn permissions and on-chain pauses still apply. All five use ARC-22 privacy programs and the shared
 `shield_arc22_freezelist.aleo`.
 
 The current API provides a versioned route registry, discovery, and transfer

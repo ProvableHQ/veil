@@ -40,8 +40,8 @@ Copy the whole examples directory: route entrypoints import sibling helpers.
 - HYPE, PAXG, TSLAx, SPYx, and QQQx through `arc22-hyperlane.ts`.
   HYPE uses HyperEVM; PAXG uses Ethereum or Solana; the xStocks use Solana.
   PAXG amounts involving Solana must fit 6 decimals. This preparatory integration
-  uses supplied admin owners; complete owner rotation and mint/burn activation
-  before execution. See the [deployment notes](../docs/set-b.md).
+  uses published on-chain owners for testing before the admin-owner migration.
+  Mint/burn permissions and on-chain pauses still apply. See the [deployment notes](../docs/set-b.md).
 - USDG through Hyperlane in both directions: `usdg-ethereum.ts` for
   Ethereum ↔ Aleo and `usdg-solana.ts` for Solana ↔ Aleo. Pass `to-aleo` or
   `from-aleo`; the tutorial documents quote-only runs and checkpoint recovery.
