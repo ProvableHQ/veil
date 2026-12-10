@@ -5,7 +5,7 @@ import { BridgeError } from '../../src/errors/bridgeErrors.js'
 
 describe('DEFAULT_BRIDGE_REGISTRY', () => {
   it('uses a distinct version for the remaining set B routes', () => {
-    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-10.hyperlane-set-b-onchain-owners.1')
+    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-10.hyperlane-set-b-admin-owners.1')
   })
 
   it.each([

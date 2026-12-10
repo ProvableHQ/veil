@@ -25,8 +25,9 @@ type WarpDeployment = {
 /**
  * Pins the HYPE, PAXG, TSLAx, SPYx, and QQQx deployments reviewed on December 9.
  * Captured chain accounts are retained in test/fixtures/*-mainnet.json. Owner
- * metadata uses the published app_metadata entries captured separately in
- * test/fixtures/set-b-owner-metadata-2026-12-10.json.
+ * metadata separates published observations from the pending admin-owner
+ * migration in test/fixtures/set-b-owner-metadata-2026-12-10.json. Merge this
+ * configuration only after the on-chain ownership migration completes.
  * Reading this data never contacts a network.
  * @example const hype = SET_B_WARP_DEPLOYMENTS.find(deployment => deployment.key === 'hype')
  */
@@ -47,10 +48,10 @@ export const SET_B_WARP_DEPLOYMENTS: readonly WarpDeployment[] = [
       aleoTokenProgramEdition: 0,
       aleoTokenProgramSha256: 'fc50e3e0d9d3e566738a412cae47cdfc549d4de6a1c7afd80dc84689cb5431c9',
       aleoTokenType: '1',
-      aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
-      aleoTokenOwnerSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_hype_v2.aleo/mapping/app_metadata/true',
-      aleoTokenOwnerOverride: false,
-      aleoOwnerMetadataSnapshotSha256: 'a68eb931e633b2bab01506fadeaff15a6257e461f779ca5864693ce22258df99',
+      aleoTokenOwner: 'aleo190emgajhtarhsmxxcez57s4xcgx54qf60szxqfp7vqdwe6ajhvpqchd4r4',
+      aleoTokenOwnerSource: 'https://explorer.provable.com/program/hyp_admin_warp_hype_v2.aleo',
+      aleoTokenOwnerOverride: true,
+      aleoOwnerMetadataSnapshotSha256: 'b0b150df7e8a506c439d27a7eddc8f9eabefcbc4a3b2eeaffd27a2ca5a20ce62',
       aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoTokenId: '3058571542211473018945430287862104422934716152613751204313420781315995418662field',
@@ -104,10 +105,10 @@ export const SET_B_WARP_DEPLOYMENTS: readonly WarpDeployment[] = [
       aleoTokenProgramEdition: 0,
       aleoTokenProgramSha256: 'a954e875895d93ac512304f1116f45bfc0b6c5bf67708f4198d51488687747b8',
       aleoTokenType: '1',
-      aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
-      aleoTokenOwnerSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_paxg_v2.aleo/mapping/app_metadata/true',
-      aleoTokenOwnerOverride: false,
-      aleoOwnerMetadataSnapshotSha256: 'a68eb931e633b2bab01506fadeaff15a6257e461f779ca5864693ce22258df99',
+      aleoTokenOwner: 'aleo17p3w3u7pt3pakw73a7h4lwdajetr5tqcrfkjm439dt4w84s83qxq69623m',
+      aleoTokenOwnerSource: 'https://explorer.provable.com/program/hyp_admin_warp_paxg_v2.aleo',
+      aleoTokenOwnerOverride: true,
+      aleoOwnerMetadataSnapshotSha256: 'b0b150df7e8a506c439d27a7eddc8f9eabefcbc4a3b2eeaffd27a2ca5a20ce62',
       aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoTokenId: '8078359108040500674921087941219361581283463727305469834250810425593023304197field',
@@ -203,10 +204,10 @@ export const SET_B_WARP_DEPLOYMENTS: readonly WarpDeployment[] = [
       aleoTokenProgramEdition: 2,
       aleoTokenProgramSha256: '9c7fd0e409b5d7d74fb505e88919499e1e4c8829f91cab9cf8c47fc10647b30e',
       aleoTokenType: '1',
-      aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
-      aleoTokenOwnerSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_tslax_v2.aleo/mapping/app_metadata/true',
-      aleoTokenOwnerOverride: false,
-      aleoOwnerMetadataSnapshotSha256: 'a68eb931e633b2bab01506fadeaff15a6257e461f779ca5864693ce22258df99',
+      aleoTokenOwner: 'aleo1k9ap653zv7kw5twcehck78ndx5chwpwej7ta4zfgv8e2af037grsg8wnct',
+      aleoTokenOwnerSource: 'https://explorer.provable.com/program/hyp_admin_warp_tslax_v2.aleo',
+      aleoTokenOwnerOverride: true,
+      aleoOwnerMetadataSnapshotSha256: 'b0b150df7e8a506c439d27a7eddc8f9eabefcbc4a3b2eeaffd27a2ca5a20ce62',
       aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoTokenId: '3017462911351661784145213891584722137504204865711508999860883661940791486861field',
@@ -274,10 +275,10 @@ export const SET_B_WARP_DEPLOYMENTS: readonly WarpDeployment[] = [
       aleoTokenProgramEdition: 2,
       aleoTokenProgramSha256: 'd7f7c383c5dc6630c568044a009ef2756a3e53e7990c0c57436873149635eeb5',
       aleoTokenType: '1',
-      aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
-      aleoTokenOwnerSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_spyx_v2.aleo/mapping/app_metadata/true',
-      aleoTokenOwnerOverride: false,
-      aleoOwnerMetadataSnapshotSha256: 'a68eb931e633b2bab01506fadeaff15a6257e461f779ca5864693ce22258df99',
+      aleoTokenOwner: 'aleo1cpw282wrdkssavsaznjumwmfkzjcz9rc495arxtmr6f3e09p8cxq69804g',
+      aleoTokenOwnerSource: 'https://explorer.provable.com/program/hyp_admin_warp_spyx_v2.aleo',
+      aleoTokenOwnerOverride: true,
+      aleoOwnerMetadataSnapshotSha256: 'b0b150df7e8a506c439d27a7eddc8f9eabefcbc4a3b2eeaffd27a2ca5a20ce62',
       aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoTokenId: '521305371115454630777313078196278615005808681476768470476773770972674002849field',
@@ -345,10 +346,10 @@ export const SET_B_WARP_DEPLOYMENTS: readonly WarpDeployment[] = [
       aleoTokenProgramEdition: 2,
       aleoTokenProgramSha256: '1478043219876f047ac0a874fb5eb6a28ada4bb38ca5e46eb80474147d244c9f',
       aleoTokenType: '1',
-      aleoTokenOwner: 'aleo1mx0tldt5qsqymn5a3whnmf9rx2whp837jjn0tvqgxqf86zg6dvyqnc8spm',
-      aleoTokenOwnerSource: 'https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_qqqx_v2.aleo/mapping/app_metadata/true',
-      aleoTokenOwnerOverride: false,
-      aleoOwnerMetadataSnapshotSha256: 'a68eb931e633b2bab01506fadeaff15a6257e461f779ca5864693ce22258df99',
+      aleoTokenOwner: 'aleo1ek2qvcd293fq2qfqpy6qk4z75v3d5ams5xl22j0qc46h5cehxq8svqtacx',
+      aleoTokenOwnerSource: 'https://explorer.provable.com/program/hyp_admin_warp_qqqx_v2.aleo',
+      aleoTokenOwnerOverride: true,
+      aleoOwnerMetadataSnapshotSha256: 'b0b150df7e8a506c439d27a7eddc8f9eabefcbc4a3b2eeaffd27a2ca5a20ce62',
       aleoIsm: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoHook: 'aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc',
       aleoTokenId: '1510173827688109289033306209153935231550564743615513615862666687181167853171field',

@@ -106,3 +106,18 @@ export const SET_B_INITIAL_ROUTE_HASHES: Readonly<Record<string, string>> = {
   'hyperlane:solana/qqqx->aleo/qqqx': '0xafac8c84dac229649aac5cf9f77a4d42bd7199a52aaa0a3c9cbf7199619153bb',
   'hyperlane:aleo/qqqx->solana/qqqx': '0x7df1a13e95ae002191365891c2b1ee66c4b4c9eaefcb7ae5ffcd6a3995cfe3f1',
 }
+
+/**
+ * Preserves published-owner route fingerprints from Veil bc305e771.
+ * Keeps unchanged checkpoints compatible across the admin-owner migration.
+ * @example const fingerprint = SET_B_ONCHAIN_ROUTE_HASHES['hyperlane:aleo/hype->hyperevm/hype']
+ */
+export const SET_B_ONCHAIN_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...SET_B_INITIAL_ROUTE_HASHES,
+  'hyperlane:aleo/hype->hyperevm/hype': '0xff9b960180ca028dadb924c74c0956edb3bd1a17b4612d11f9c27db6a8eecc37',
+  'hyperlane:aleo/paxg->ethereum/paxg': '0xe41ae7b9d28942755db22def0c5e94371dc4d0ceda3541d4cf1c603f7ffb77f8',
+  'hyperlane:aleo/paxg->solana/paxg': '0xd944618d82c04aa01f39eb96c4471e78b4c49e36072ec9f8607607aabea9a4a3',
+  'hyperlane:aleo/tslax->solana/tslax': '0x469ab1bcab6a2093fecb0813036664364cba4fdad346708ba75a512e8a26ca3b',
+  'hyperlane:aleo/spyx->solana/spyx': '0xea3aa0964a940aa84d87a4c316dd8098eee02f4583f869c4411c7ac2826b503e',
+  'hyperlane:aleo/qqqx->solana/qqqx': '0x2397e6c7dcf2633a3c8939e297123f802f872fd33fc0de64751b3a7407825c08',
+}
