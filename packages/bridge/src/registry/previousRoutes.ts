@@ -74,3 +74,14 @@ export const NVDAX_ROUTE_HASHES: Readonly<Record<string, string>> = {
   'hyperlane:solana/nvdax->aleo/nvdax': '0xa4ad5f4c4c09fa253fde3de616475119b5e9fa50508e73345445aa202d07181d',
   'hyperlane:aleo/nvdax->solana/nvdax': '0x4b92176112eadfafa43bc9519e055c4372f7ac3c2bbd0b306dc36fa8cc17c833',
 }
+
+/**
+ * Preserves December 7 owner-corrected route fingerprints from Veil fc529a5b.
+ * Keeps saved plans and checkpoints valid only while their deployments match.
+ * @example const fingerprint = OWNER_METADATA_ROUTE_HASHES['hyperlane:aleo/nvdax->solana/nvdax']
+ */
+export const OWNER_METADATA_ROUTE_HASHES: Readonly<Record<string, string>> = {
+  ...NVDAX_ROUTE_HASHES,
+  'hyperlane:aleo/jitosol->solana/jitosol': '0x03d83930cae08b00f8c3e9609de50436788fde84e3ee2b8d8e89b33e509b5fdd',
+  'hyperlane:aleo/nvdax->solana/nvdax': '0xfc760540e965270674963b19bfc0f98268776bfaefc834d71d433bdc4a657325',
+}

@@ -11,7 +11,7 @@ import { createBridgeClient } from '../../src/clients/createBridgeClient.js'
 import { buildXReserveBurnCall } from '../../src/builders/buildXReserveBurnCall.js'
 import type { BridgeCheckpoint, BridgeRegistry } from '../../src/types/protocol.js'
 import { isRegistryVersionCompatible } from '../../src/registry/compatibility.js'
-import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, OWNER_METADATA_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
 
 // Captured from main at 044fdcdede0adc53ef4d49836707bbbf9f12cd82,
 // before Arc/CCTP were added. Do not regenerate from the current registry.
@@ -26,6 +26,25 @@ const ALEO_RECIPIENT = 'aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqg
 const oldPlan = () => prepare(legacy, {
   source: { chain: 'aleo', asset: 'usdcx' }, destination: { chain: 'ethereum', asset: 'usdc' },
   amount: '2.5', recipient,
+})
+
+describe('remaining set B registry upgrade', () => {
+  it.each(Object.keys(OWNER_METADATA_ROUTE_HASHES))('preserves December 7 checkpoints for %s', routeId => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-07.hyperlane-owner-metadata.1', routeId)).toBe(true)
+  })
+
+  it.each(DEFAULT_BRIDGE_REGISTRY.routes.filter(route => /\/(hype|paxg|tslax|spyx|qqqx)->/.test(route.id)).map(route => route.id))(
+    'rejects a new route under a prior registry version: %s', routeId => {
+      expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-07.hyperlane-owner-metadata.1', routeId)).toBe(false)
+    },
+  )
+
+  it('rejects changed execution metadata even when a prior registry label is reused', () => {
+    const routeId = 'hyperlane:aleo/nvdax->solana/nvdax'
+    const registry = { ...DEFAULT_BRIDGE_REGISTRY, routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === routeId
+      ? { ...route, metadata: { ...route.metadata, aleoTokenOwner: ALEO_RECIPIENT } } : route) }
+    expect(isRegistryVersionCompatible(registry, '2026-12-07.hyperlane-owner-metadata.1', routeId)).toBe(false)
+  })
 })
 
 describe('warp owner metadata update', () => {

@@ -18,6 +18,12 @@ describe('Aleo asset privacy actions', () => {
   it.each([
     { key: 'jitosol', symbol: 'jitoSOL', amount: '0.000000001' },
     { key: 'nvdax', symbol: 'NVDAx', amount: '0.00000001' },
+    { key: 'hype', symbol: 'HYPE', amount: '0.000000000000000001' },
+    { key: 'paxg', symbol: 'PAXG', amount: '0.000000000000000001' },
+    { key: 'tslax', symbol: 'TSLAx', amount: '0.00000001' },
+    { key: 'spyx', symbol: 'SPYx', amount: '0.00000001' },
+    { key: 'qqqx', symbol: 'QQQx', amount: '0.00000001' },
+
   ])('uses the $symbol ARC-22 token and shared freezelist for privacy conversions', async ({ key, symbol, amount }) => {
     const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>().mockResolvedValue('at1jitosol')
     const connected = clients(executeTransaction)

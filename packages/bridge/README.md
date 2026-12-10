@@ -20,7 +20,8 @@ Existing method signatures remain supported. Plans and checkpoints saved with
 registries `2026-08-31.solana-deposits.1`, `2026-09-30.hyperlane-bat-usdg-zec.1`, and
 `2026-11-04.verulink-bsc.1` work with this release when the route,
 assets, and protocol-specific chain details match the reviewed previous
-snapshot. Recovery validates that match before reading a network or signing.
+snapshot. The `2026-12-07.hyperlane-owner-metadata.1` snapshot is also supported
+for unchanged routes. Recovery validates that match before reading a network or signing.
 It does not repeat a submitted source transaction. Unknown versions or changed
 deployments still require an explicit migration; do not rewrite a checkpoint's
 registry version to bypass validation.
@@ -77,6 +78,12 @@ runtime discovery but does not narrow the exported TypeScript unions.
 | Aleo jitoSOL | Solana | jitoSOL | Hyperlane |
 | Solana NVDAx | Aleo | NVDAx | Hyperlane |
 | Aleo NVDAx | Solana | NVDAx | Hyperlane |
+| HyperEVM HYPE | Aleo | HYPE | Hyperlane |
+| Aleo HYPE | HyperEVM | HYPE | Hyperlane |
+| Ethereum or Solana PAXG | Aleo | PAXG | Hyperlane |
+| Aleo PAXG | Ethereum or Solana | PAXG | Hyperlane |
+| Solana TSLAx, SPYx, or QQQx | Aleo | TSLAx, SPYx, or QQQx | Hyperlane |
+| Aleo TSLAx, SPYx, or QQQx | Solana | TSLAx, SPYx, or QQQx | Hyperlane |
 | Ethereum USDC | Aleo | USDCx | Circle xReserve |
 | Arc USDC | Aleo | USDCx | Circle xReserve |
 | Ethereum, Base, or Arbitrum USDC | Arc | USDC | Circle CCTP V2 |
@@ -105,6 +112,13 @@ Aleo balances; shield/unshield uses the shared `shield_arc22_freezelist.aleo`.
 Amounts use raw mint units and do not apply Solana's scaled UI amount multiplier.
 See the [NVDAx deployment snapshot](./docs/nvdax.md) for reviewed accounts,
 mint extensions, gas configuration, and runnable quote commands.
+
+HYPE, PAXG, TSLAx, SPYx, and QQQx have complete SDK metadata for both directions.
+HYPE connects HyperEVM to Aleo; PAXG connects Ethereum/Solana to Aleo; the
+three xStocks connect Solana to Aleo. PAXG uses 18 decimals on Aleo/Ethereum
+and 6 on Solana. This preparatory integration uses the supplied Aleo admin
+owners and is intended to merge after owner rotation and mint/burn activation.
+See the [deployment and activation notes](./docs/set-b.md).
 
 `SolanaHyperlaneRouteMetadata` retains its native SOL fields, including the
 required `nativeCollateralPda`. SPL integrations use `SolanaHyperlaneSplRouteMetadata`;

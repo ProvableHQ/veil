@@ -17,6 +17,14 @@ The bridge client assigns each asset family to its canonical protocol:
 - jitoSOL uses Hyperlane between Solana and Aleo with 9 decimals on both chains. Both directions are registered as active; on-chain pause flags control whether mints and burns proceed.
 - NVDAx uses Hyperlane between Solana and Aleo with 8 decimals on both chains, Token-2022 collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Both directions are active. Amounts use raw mint units without the Solana scaled UI multiplier.
 
+HYPE, PAXG, TSLAx, SPYx, and QQQx add twelve directed Hyperlane routes. HYPE
+connects HyperEVM ↔ Aleo; PAXG connects Ethereum/Solana ↔ Aleo; TSLAx, SPYx,
+and QQQx connect Solana ↔ Aleo. PAXG has 18 decimals on Ethereum/Aleo and 6 on
+Solana; the xStocks use 8 raw mint decimals. This preparatory integration uses
+supplied Aleo admin owners and is intended for merging after owner rotation
+and mint/burn activation. All five use ARC-22 privacy programs and the shared
+`shield_arc22_freezelist.aleo`.
+
 The current API provides a versioned route registry, discovery, and transfer
 quotes that return the validated execution plan:
 

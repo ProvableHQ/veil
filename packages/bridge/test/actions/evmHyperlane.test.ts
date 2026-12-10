@@ -130,6 +130,33 @@ function executor(options: {
 }
 
 describe('Ethereum Hyperlane actions', () => {
+  it.each([
+    ['hype', 'hyperevm', 999, undefined],
+    ['paxg', 'ethereum', 1, '0x45804880De22913dAFE09f4980848ECE6EcbAf78'],
+  ] as const)('quotes and dispatches %s through its configured EVM chain', async (asset, chain, chainId, token) => {
+    const transferPlan = plan(`hyperlane:${chain}/${asset}->aleo/${asset}`, '0.0000000000000001')
+    const { bridgeExecutor, sent } = executor({ amount: 100n, nativeValue: token ? 50_000n : 50_100n, chainId, token })
+    const result = await quote(DEFAULT_BRIDGE_REGISTRY, { [chain]: bridgeExecutor }, {
+      source: { chain, asset }, destination: { chain: 'aleo', asset }, amount: transferPlan.amountIn,
+      sender: ACCOUNT, recipient: ALEO_RECIPIENT,
+    })
+    if (result.kind !== 'evm-hyperlane') throw new Error('Expected EVM quote')
+    expect(result.sourceChainId).toBe(chainId)
+    expect(result.amountAtomic).toBe(100n)
+    expect(result.nativeFeeAtomic).toBe(50_000n)
+    expect(result.tokenAddress).toBe(token)
+    const execution = await executeEvmHyperlaneTransfer(DEFAULT_BRIDGE_REGISTRY, bridgeExecutor, {
+      plan: transferPlan, recipientBytes32: RECIPIENT,
+    })
+    expect(sent).toHaveLength(token ? 2 : 1)
+    const dispatch = sent.at(-1)!
+    expect(dispatch.to.toLowerCase()).toBe(String(DEFAULT_BRIDGE_REGISTRY.routes.find(route => route.id === transferPlan.route.id)!.metadata!.routerAddress).toLowerCase())
+    expect(decodeFunctionData({ abi: ABI, data: dispatch.data })).toMatchObject({
+      functionName: 'transferRemote', args: [1634493807, RECIPIENT, 100n],
+    })
+    expect(execution.receipt.status).toBe('DELIVERY_PENDING')
+  })
+
   it('derives the Hyperlane recipient bytes from the prepared Aleo address', async () => {
     const params = {
       source: { chain: 'ethereum', asset: 'eth' },
