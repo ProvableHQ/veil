@@ -24,6 +24,10 @@ export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore 
       db.exec('CREATE TABLE IF NOT EXISTS xstock_evidence (source TEXT PRIMARY KEY, data TEXT NOT NULL)')
       return db
     } catch (error) { db.close(); throw error }
+  }).catch((error: unknown) => {
+    // Forget a failed open, such as a transient SQLITE_BUSY, so the next call retries.
+    opening = undefined
+    throw error
   })
   const legacy = async (source: XstockSource): Promise<XstockEvidenceState> => {
     const name = createHash('sha256').update(xstockSourceKey(source)).digest('hex')
@@ -67,20 +71,29 @@ export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore 
         throw error
       }
     },
-    async close() { if (opening) { const db = await opening; db.close(); opening = undefined } },
+    async close() {
+      // A failed open holds no connection, so there is nothing to release.
+      const pending = opening
+      opening = undefined
+      const db = await pending?.catch(() => undefined)
+      db?.close()
+    },
   }
 }
 
 /**
  * Opens the CLI's explicitly configured multiplier authority and durable evidence store.
  * Database access is deferred until a source is read or updated; requires Node 22.13+ then.
- * @returns Reader shared across accounts by source identity; performs no network requests at construction.
+ * @returns Reader shared across accounts by source identity, with close() to release the evidence
+ *   database; performs no network requests at construction.
  * @throws When SHIELD_SWAP_XSTOCK_API_URL has not been configured.
  * @example
  * const xstocks = loadXstocks()
+ * try { await xstocks.prepare(params) } finally { await xstocks.close() }
  */
-export function loadXstocks(): XstockClient {
+export function loadXstocks(): XstockClient & { close(): Promise<void> } {
   const baseUrl = process.env.SHIELD_SWAP_XSTOCK_API_URL
   if (!baseUrl) throw new Error('Share support requires SHIELD_SWAP_XSTOCK_API_URL pointing to the trusted Wallet Services protocol v1 authority')
-  return new XstockClient({ baseUrl, store: fileXstockEvidenceStore(join(STATE_ROOT, 'xstocks')) })
+  const store = fileXstockEvidenceStore(join(STATE_ROOT, 'xstocks'))
+  return Object.assign(new XstockClient({ baseUrl, store }), { close: () => store.close() })
 }

@@ -43,58 +43,67 @@ export async function main(argv: string[]): Promise<void> {
 
   if (args.shares && !args.token) fail('--shares requires --token to select an authoritative xStock identity')
   await run(async () => {
-    const { client, account, network } = await loadSession({ network: args.network as string | undefined })
-    done(`session on ${network} for ${account.address}`)
-
-    const only = args.token ? await client.tokenData(args.token as string) : undefined
-    step('scanning records and reading public balances')
-    // getBalances returns only what the account holds unless asked for specific
-    // tokens, so `--all` has to name the whole registry — filtering a map that
-    // never contained the zero rows would drop them silently.
-    const scope = only
-      ? [only.id]
-      : args.all
-        ? (await client.listTokens()).map((token) => token.id)
-        : undefined
-    const balances = await client.getBalances(scope ? { tokens: scope } : {})
-
-    const rows = Object.entries(balances)
-      .map(([id, entry]) => ({ id, ...entry }))
-      .filter((row) => args.all || row.total > 0n)
-      .sort((a, b) => a.symbol.localeCompare(b.symbol))
-
+    // Fail on missing share configuration before loading the session or scanning records.
     const xstocks = args.shares ? loadXstocks() : undefined
-    const context = xstocks && only ? await getXstockTokenContext({ token: only, network, xstocks }) : undefined
-    const tokens = rows.map((row) => ({ ...row, ...(context ? { shares: {
-      private: formatXstockShares(row.private, context), public: formatXstockShares(row.public, context), total: formatXstockShares(row.total, context),
-    } } : {}) }))
-    output({ network, address: account.address, tokens, shareContext: context }, (data) => {
-      if (!data.tokens.length) {
-        console.log('\nNo balances. Fund the account (testnet: `shield-swap setup`) and try again.')
-        return
-      }
-      // Printed as formatted, with no padding of their own. Aligning on the decimal
-      // point instead would pad each integer part out to the widest one, and in a
-      // left-aligned column that pad becomes a visible indent — the points would
-      // line up while the numbers started at three different places.
-      table(
-        ['TOKEN', args.shares ? 'PRIVATE SHARES' : 'PRIVATE (RAW)', args.shares ? 'PUBLIC SHARES' : 'PUBLIC (RAW)', args.shares ? 'TOTAL SHARES' : 'TOTAL (RAW)', 'TOKEN ID'],
-        // Green throughout, because every figure here is money the account holds.
-        // The private side is brightest: it is the only one a swap can spend, so a
-        // reader deciding whether a trade is possible wants it to stand out from a
-        // public balance that has to be wrapped or transferred first.
-        data.tokens.map((row) => [
-          row.symbol,
-          greenBright(row.shares?.private ?? formatAmount(row.private, row.decimals)),
-          greenDim(row.shares?.public ?? formatAmount(row.public, row.decimals)),
-          green(row.shares?.total ?? formatAmount(row.total, row.decimals)),
-          dim(row.id),
-        ]),
-        // Left throughout: the amounts already line up on their decimal points, and
-        // ragging them against the right edge of a wide header only pushed them away
-        // from the token they belong to.
-        ['left', 'left', 'left', 'left', 'left'],
-      )
-    })
+    try { await printBalances(args, xstocks) } finally { await xstocks?.close() }
+  })
+}
+
+/** Reads balances and prints them, in shares when an xStock reader is supplied. */
+async function printBalances(args: Record<string, unknown>, xstocks: ReturnType<typeof loadXstocks> | undefined): Promise<void> {
+  const { client, account, network } = await loadSession({ network: args.network as string | undefined })
+  done(`session on ${network} for ${account.address}`)
+
+  const only = args.token ? await client.tokenData(args.token as string) : undefined
+  // Check the xStock binding before the slow record scan, so an unsupported token fails fast.
+  // The context is read again after the scan, because its observation can expire meanwhile.
+  if (xstocks && only) await getXstockTokenContext({ token: only, network, xstocks })
+  step('scanning records and reading public balances')
+  // getBalances returns only what the account holds unless asked for specific
+  // tokens, so `--all` has to name the whole registry — filtering a map that
+  // never contained the zero rows would drop them silently.
+  const scope = only
+    ? [only.id]
+    : args.all
+      ? (await client.listTokens()).map((token) => token.id)
+      : undefined
+  const balances = await client.getBalances(scope ? { tokens: scope } : {})
+
+  const rows = Object.entries(balances)
+    .map(([id, entry]) => ({ id, ...entry }))
+    .filter((row) => args.all || row.total > 0n)
+    .sort((a, b) => a.symbol.localeCompare(b.symbol))
+
+  const context = xstocks && only ? await getXstockTokenContext({ token: only, network, xstocks }) : undefined
+  const tokens = rows.map((row) => ({ ...row, ...(context ? { shares: {
+    private: formatXstockShares(row.private, context), public: formatXstockShares(row.public, context), total: formatXstockShares(row.total, context),
+  } } : {}) }))
+  output({ network, address: account.address, tokens, shareContext: context }, (data) => {
+    if (!data.tokens.length) {
+      console.log('\nNo balances. Fund the account (testnet: `shield-swap setup`) and try again.')
+      return
+    }
+    // Printed as formatted, with no padding of their own. Aligning on the decimal
+    // point instead would pad each integer part out to the widest one, and in a
+    // left-aligned column that pad becomes a visible indent — the points would
+    // line up while the numbers started at three different places.
+    table(
+      ['TOKEN', args.shares ? 'PRIVATE SHARES' : 'PRIVATE (RAW)', args.shares ? 'PUBLIC SHARES' : 'PUBLIC (RAW)', args.shares ? 'TOTAL SHARES' : 'TOTAL (RAW)', 'TOKEN ID'],
+      // Green throughout, because every figure here is money the account holds.
+      // The private side is brightest: it is the only one a swap can spend, so a
+      // reader deciding whether a trade is possible wants it to stand out from a
+      // public balance that has to be wrapped or transferred first.
+      data.tokens.map((row) => [
+        row.symbol,
+        greenBright(row.shares?.private ?? formatAmount(row.private, row.decimals)),
+        greenDim(row.shares?.public ?? formatAmount(row.public, row.decimals)),
+        green(row.shares?.total ?? formatAmount(row.total, row.decimals)),
+        dim(row.id),
+      ]),
+      // Left throughout: the amounts already line up on their decimal points, and
+      // ragging them against the right edge of a wide header only pushed them away
+      // from the token they belong to.
+      ['left', 'left', 'left', 'left', 'left'],
+    )
   })
 }
