@@ -1,3 +1,4 @@
+import { assertBridgeRecipient } from '../../utils/paymentRecipient.js'
 import { isRegistryVersionCompatible } from '../../registry/compatibility.js'
 import { BridgeError } from '../../errors/bridgeErrors.js'
 import type {
@@ -35,13 +36,14 @@ export type ResolvedTransferRoute = {
  * @param registry Supported chains, assets, routes, and reviewed deployments expected by the action.
  * @param plan Route, assets, amount, and recipient whose registry references are validated.
  * @returns Canonical route, asset, and chain entries from the registry.
- * @throws BridgeError When the plan is stale or its route topology was altered.
+ * @throws BridgeError When the recipient carries an unsupported ARC-0031 exchange instruction, or when the plan is stale or its route topology was altered.
  * @example const route = resolveTransferRoute(registry, plan)
  */
 export function resolveTransferRoute(
   registry: BridgeRegistry,
   plan: BridgePlan,
 ): ResolvedTransferRoute {
+  assertBridgeRecipient(plan.recipient)
   if (!isRegistryVersionCompatible(registry, plan.registryVersion, plan.route.id)) {
     throw new BridgeError(`Transfer plan uses registry ${plan.registryVersion}; expected ${registry.version}`)
   }

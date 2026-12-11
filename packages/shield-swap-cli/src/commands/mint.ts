@@ -54,7 +54,10 @@ which is never more than that.
 --amount0/--amount1 follow the POOL's token order, which is fixed on chain and
 need NOT match the order in --pair: naming --pair USDCx:ETH does not make USDCx
 side 0. --amount names the token instead and cannot be transposed. The plan names
-both symbols either way.`
+both symbols either way.
+
+Positions and withdrawals use the signing account and deliver private records.
+ARC-0031 exchange recipients require a separate public payment.`
 
 /**
  * Runs the `mint` subcommand.
@@ -96,6 +99,7 @@ export async function main(argv: string[]): Promise<void> {
 
   await run(async () => {
     const { client, account, network } = await loadSession({ network: args.network as string | undefined })
+    if (/^aleox/i.test(account.address.trim())) throw new Error('ARC-0031 exchange recipients require public delivery; mint creates private records')
     done(`session on ${network}`)
 
     // Resolve the pool first: every amount below is denominated in the pool's own

@@ -1,3 +1,4 @@
+import { assertNoExchangeInputs } from '../../utils/assertNoExchangeInputs.js'
 import { management } from '../../inventory/internal.js'
 import { manageRecordSpend, withoutManagement } from '../../inventory/spending.js'
 import type { ProvingProgressHandler } from '../../types/proving.js'
@@ -73,6 +74,7 @@ export type ExecuteContractReturnType = RawExecuteResult
  * @param params Program, function, inputs, and fee/source/import options.
  * @returns The transaction id with the outputs of every transition, once the transaction is accepted.
  * @throws RecordReservationConflictError if enabled management cannot acquire an execution input before proving.
+ * @throws ConfigurationError When raw inputs contain an unresolved exchange address. Use transfer with paymentRecipients configured.
  * @throws AccountNotFoundError if the client has no signing account.
  * @throws ProvingNotConfiguredError if the account is local and the proving config lacks `execute`.
  * @throws If confirmation polling times out or the transaction is rejected.
@@ -88,6 +90,7 @@ export async function executeContract(
   client: Client,
   params: ExecuteContractParameters,
 ): Promise<ExecuteContractReturnType> {
+  assertNoExchangeInputs(params.inputs)
   if (management(client)) {
     // Copy the input list and its request objects before awaiting reservations.
     // The inner call journals progress without reserving the inputs again.

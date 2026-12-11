@@ -320,3 +320,28 @@ See the [record management guide](../../site/docs/guides/record-inventory.md)
 for all defaults, durable storage, fee limits, helper selection, wallet grants,
 and recovery examples. For concurrent trades, see
 [Shield Swap setup](../shield-swap/README.md#concurrent-swaps).
+
+
+## ARC-0031 payment recipients
+
+`transfer.to` accepts an original address string or a preserved payment recipient
+(`canonicalAddress`, `suppliedAddress`, `recipientRequirement`). A marked
+`aleox1…` address requires public delivery. `public` funding and `unshield`
+funding can satisfy that requirement; `private` and `shield` delivery cannot.
+Native credits unshield transfers to these recipients MUST include a private
+credits `record`, which precedes the recipient in chain inputs.
+
+Configure `paymentRecipients` on `createWalletClient` for marked or structured
+recipients. The SDK binding supplies `createPaymentRecipientResolver()`; another
+integration can implement the same interface. Core does not load WASM or depend
+on a particular wallet. Existing unmarked string calls keep their previous behavior.
+
+Resolvers MUST revalidate stored objects and establish delivery from the actual
+network, program, and function. Function names, funding source, and fee privacy
+alone do not establish delivery. Checks run before preparation and again before
+broadcast. Generic `writeContract`, `executeContract`, and `simulateContract`
+calls reject unresolved exchange addresses because they cannot infer recipient
+semantics. Agent and MCP transfers follow the same client configuration.
+
+See [the SDK payment example](../provable-sdk/README.md#arc-0031-payments) and
+[development dependencies](../../docs/arc0031-development.md).

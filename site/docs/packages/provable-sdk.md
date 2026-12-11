@@ -85,3 +85,14 @@ durable storage when operations must survive a restart. Local and delegated
 proving both persist prepared transactions before managed submission. See
 [record management](/guides/record-inventory) for a complete setup and
 [concurrent swaps](/guides/shield-swap#concurrent-swaps) for the trading flow.
+
+
+## ARC-0031 recipients
+
+The binding exports SDK `parsePaymentRecipient`, `encodeExchangeAddress`,
+`resolvePaymentRecipient`, and `PaymentRecipientError`, plus
+`createPaymentRecipientResolver`. SDK-created wallet clients configure the
+resolver automatically. Keep a parsed recipient through review and retries, then
+pass it to `transfer.to`; native credits public and private-to-public transfers
+are supported, while private output and unknown delivery fail before proving.
+Other deployments require an explicit reviewed classifier.

@@ -1,3 +1,4 @@
+import { createPaymentRecipientResolver } from '../../provable-sdk/src/paymentRecipientResolver.js'
 import { describe, it, expect, vi } from 'vitest'
 import { createWalletClient, freezelistProofRequest, FREEZELIST_PROOF_ALGORITHM } from '@provablehq/veil-core'
 import {
@@ -295,5 +296,27 @@ describe('fromWalletAdapter', () => {
 
     expect(result).toBe('at1txid123')
     expect(account.address).toBe('aleo1mockaddress123456789012345678901234567890123456789012345678')
+  })
+})
+
+
+describe('ARC-0031 adapter transfers', () => {
+  const marked = 'aleox1ml2xr6fawppd6uaf8gn95uy2fpqqg8gk74k0lu8na7uvayk64v8qu8hw5u'
+  const canonical = marked.replace('aleox', 'aleo')
+  it('validates before prompting and uses the connected wallet network', async () => {
+    const adapter = createMockAdapter()
+    const paymentRecipients = createPaymentRecipientResolver({ getDelivery: context => context.network === 'mainnet' && context.program === 'reviewed.aleo' ? 'public' : 'unknown' })
+    const client = createWalletClient(fromWalletAdapter(adapter, { paymentRecipients }))
+    await client.transfer({ to: marked, amount: 1n, asset: 'reviewed.aleo' })
+    expect(adapter.executeTransaction).toHaveBeenCalledWith(expect.objectContaining({ inputs: [canonical, '1u64'] }))
+    adapter.network = 'testnet'
+    await expect(client.transfer({ to: marked, amount: 1n, asset: 'reviewed.aleo' })).rejects.toMatchObject({ code: 'unknown_delivery' })
+    await expect(client.transfer({ to: marked, amount: 1n, visibility: 'private' })).rejects.toMatchObject({ code: 'public_delivery_required' })
+    expect(adapter.executeTransaction).toHaveBeenCalledTimes(1)
+  })
+  it('refuses unresolved raw instructions before calling any wallet', async () => {
+    const adapter = createMockAdapter()
+    await expect(transportFromAdapter(adapter).request({ method: 'executeTransaction', params: { programName: 'credits.aleo', functionName: 'transfer_public', inputs: [marked, '1u64'] } })).rejects.toThrow('raw wallet calls')
+    expect(adapter.executeTransaction).not.toHaveBeenCalled()
   })
 })

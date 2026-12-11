@@ -91,3 +91,30 @@ Most React apps use `@provablehq/veil-aleo-react-hooks` and its `VeilProvider`, 
 package and manages connection state for the caller. `@provablehq/veil-aleo-wallet-adapter` is
 the framework-agnostic layer underneath — reach for it directly in scripts,
 non-React apps, or when building a custom provider.
+
+
+## ARC-0031 transfers
+
+Pass an optional `paymentRecipients` resolver when creating the adapter binding,
+then carry it into the wallet client:
+
+```ts
+import { createWalletClient } from '@provablehq/veil-core'
+import { fromWalletAdapter } from '@provablehq/veil-aleo-wallet-adapter'
+import { createPaymentRecipientResolver } from '@provablehq/veil-aleo-sdk'
+
+const client = createWalletClient(fromWalletAdapter(adapter, {
+  paymentRecipients: createPaymentRecipientResolver(),
+}))
+```
+
+When adding an HTTP fallback, also preserve the returned `paymentRecipients`
+configuration. Resolution uses the connected wallet's current network. The client
+validates marked or restored recipients before prompting and passes canonical
+inputs only after establishing public delivery. Raw transport calls containing
+exchange addresses are refused. No new wallet protocol method is required, and
+this adapter package itself does not import the SDK or WASM.
+
+Without a configured resolver, marked and structured transfers fail before a
+wallet request; ordinary `aleo1…` string transfers retain their existing behavior.
+See [the development branch prerequisites](../../docs/arc0031-development.md).

@@ -22,7 +22,7 @@ import {
   freezelistProofGrant,
 } from '../packages/core/src/index.js'
 import { aleoAgentTools } from '../packages/core/src/agent/index.js'
-import { loadNetwork, type AleoSdk } from '../packages/provable-sdk/src/index.js'
+import { createPaymentRecipientResolver, parsePaymentRecipient, type AleoSdk, loadNetwork } from '../packages/provable-sdk/src/index.js'
 import { ApiClient, shieldSwapAlgorithmGrants } from '../packages/shield-swap/src/index.js'
 import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshieldFreezelistProofGrant, DEFAULT_BRIDGE_REGISTRY } from '../packages/bridge/src/index.js'
 
@@ -299,5 +299,19 @@ describe('Record inventory consumer example', () => {
     expect(plan.steps).toHaveLength(3)
     expect(plan.deduction).toBe(30_000n)
     expect(plan.inputs).toEqual([{ id: '1group', amount: 4_030_000n }])
+  })
+})
+
+
+describe('ARC-0031 recipient review example', () => {
+  it('preserves a stored instruction and refuses private delivery before proving', async () => {
+    const aleo = await loadNetwork('testnet')
+    const recipient = parsePaymentRecipient('aleox1ml2xr6fawppd6uaf8gn95uy2fpqqg8gk74k0lu8na7uvayk64v8qu8hw5u')
+    const client = createWalletClient({ account: aleo.generateAccount(),
+      transport: http(API_URL, { network: 'testnet' }),
+      proving: { mode: 'local' }, paymentRecipients: createPaymentRecipientResolver(),
+    })
+    const restored = JSON.parse(JSON.stringify(recipient))
+    await expect(client.transfer({ to: restored, amount: 1_000_000n, visibility: 'private' })).rejects.toMatchObject({ code: 'public_delivery_required' })
   })
 })

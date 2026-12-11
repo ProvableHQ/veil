@@ -275,12 +275,15 @@ export const transferSchema: AgentToolSchema = {
   inputSchema: {
     type: 'object',
     properties: {
-      to: { type: 'string', description: 'Recipient Aleo address' },
+      to: { anyOf: [
+        { type: 'string' },
+        { type: 'object', properties: { canonicalAddress: { type: 'string' }, suppliedAddress: { type: 'string' }, recipientRequirement: { type: 'string', enum: ['unspecified', 'public'] } }, required: ['canonicalAddress', 'suppliedAddress', 'recipientRequirement'], additionalProperties: false },
+      ], description: 'Original Aleo payment address or stored recipient; marked and structured recipients require paymentRecipients configuration and verified delivery' },
       amount: { anyOf: [{ type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER }, { type: 'string', pattern: '^[0-9]+$' }], description: 'Amount in asset base units (microcredits for credits.aleo). Use a decimal string above the safe-integer limit.' },
       asset: { type: 'string', description: 'Token program; defaults to credits.aleo.' },
       visibility: { type: 'string', enum: ['public', 'private', 'shield', 'unshield'], description: 'Defaults to public.' },
       amountWidth: { type: 'string', enum: ['u64', 'u128'], description: 'Defaults to u64; ARC-22 tokens use u128.' },
-      record: { anyOf: [{ type: 'string' }, recordRequestSchema], description: 'ARC-22 private record inserted after recipient and amount; omitted by default.' },
+      record: { anyOf: [{ type: 'string' }, recordRequestSchema], description: 'Private credits record required before the recipient for ARC-0031 native unshield; otherwise optional ARC-22 record after recipient and amount.' },
       merkleProof: { anyOf: [{ type: 'string' }, freezelistProofRequestSchema], description: 'Proof for private/unshield transfers; omitted by default. Wallet requests require an existing grant for the proof slot.' },
     },
     required: ['to', 'amount'],
