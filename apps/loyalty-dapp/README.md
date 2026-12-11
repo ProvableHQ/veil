@@ -38,7 +38,7 @@ For an xStock payment or DEX flow added to this app, keep record, fee, and
 transaction amounts in raw units. Configure `shieldSwapActions({ xstock: { baseUrl, store } })`
 with the trusted Wallet Services protocol v1 authority and a shared durable
 evidence store. A source multiplier belongs to the mint, independently of the
-connected wallet account. `client.getTokenXstockMultiplier({ token })` with
+connected wallet account. `client.getXstockShareMultiplier({ token })` with
 `formatXstockShares` displays raw holdings as shares; `client.quote({ amountIn: { shares } })`
 prepares an explicit share swap while leaving the resulting quote in raw units.
 The [canonical demo](../../examples/e2e-demo.ts) shows the conversion boundary.
