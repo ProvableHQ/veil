@@ -1,0 +1,39 @@
+{
+  "name": "@provablehq/veil-xstock",
+  "version": "0.17.2",
+  "description": "Exact xStock share conversions and identity-bound multiplier observations.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ProvableHQ/veil.git",
+    "directory": "packages/xstock"
+  },
+  "homepage": "https://github.com/ProvableHQ/veil/tree/main/packages/xstock#readme",
+  "engines": {
+    "node": ">=18"
+  }
+}

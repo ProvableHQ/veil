@@ -58,3 +58,16 @@ Store private keys and private-mint secret nonces separately from checkpoints.
 The package README documents the public SDK API. The `/agent` and `/mcp`
 entrypoints expose structured tooling; these Markdown and TypeScript resources
 provide the integration walkthrough.
+
+
+### xStock share amounts
+
+Existing amount inputs remain raw token units, before the xStock UI multiplier.
+For explicit shares, use `prepareShareTransfer(registry, { xstocks, tokenKey,
+shares, spendableAtomic, transfer })`. It verifies both bridge representations
+against the authoritative binding and returns a raw plan plus a share intent.
+Retain the original shares and revalidate the intent before authorization and
+after waits. A factor or debit change requires rebuilding the plan and quote and
+obtaining review again. Missing, expired, pending-update, or regressed evidence
+MUST stop share conversion; never assume factor one. See
+[`@provablehq/veil-xstock`](../../xstock/README.md) for authority and storage rules.

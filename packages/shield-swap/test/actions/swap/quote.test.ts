@@ -70,6 +70,14 @@ beforeEach(() => {
 })
 
 describe('quote → swap', () => {
+  it.each([1, 2])('forwards awaited proving checkpoints for %i-hop local quote execution', async (hops) => {
+    const { client, params } = setup(hops)
+    const quote = await client.quote(params)
+    const onProgress = vi.fn()
+    await client.swap({ quote, ...execution, onProgress })
+    expect(vi.mocked(executeContract).mock.calls[0]![1].onProgress).toBe(onProgress)
+  })
+
   it.each([1, 2, 3])('quotes and executes %i hops with the exact final minimum', async (count) => {
     const { client, params, routeCall, request } = setup(count)
     const quote = await client.quote(params)
