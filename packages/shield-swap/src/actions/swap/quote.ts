@@ -3,6 +3,8 @@ import type { ApiClient } from '../../api/client.js'
 import { SHIELD_SWAP } from '../../constants.js'
 import { tokenData, type TokenInfo } from '../../utils/tokens.js'
 import { formatUnits, parseUnits } from '../../utils/units.js'
+import { xstockSharesToToken, type XstockContext, type XstockShareAmount, type XstockShares } from '@provablehq/dex-utils/xstock'
+import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
 import { assertQuote, assertQuoteAmount, assertQuoteSlippage, quoteNetwork } from './internal.js'
 
 /**
@@ -35,6 +37,9 @@ export type SwapQuoteHop = {
  * @property expiresAt Local preparation expiry in Unix milliseconds, 60 seconds after quotedAt.
  * @property protocolRevision Protocol configuration revision reported by the API, informational.
  * @property protocolConfigObservedBlock Configuration observation height, when reported; not a pool-state snapshot height.
+ * @property xstockShares Present only when the input was given in xStock shares: the original share
+ *   input and the multiplier that sized `amountIn`. `swap` re-checks that multiplier against the
+ *   authority before proving and before broadcast. Absent for raw and decimal inputs.
  */
 export type SwapQuote = {
   readonly version: 1
@@ -51,26 +56,33 @@ export type SwapQuote = {
   readonly expiresAt: number
   readonly protocolRevision: number
   readonly protocolConfigObservedBlock?: number
+  readonly xstockShares?: XstockShares
 }
 
 /**
  * Describes an exact-input quote request using indexed DEX state.
  * @property from Input token symbol or id.
  * @property to Output token symbol or id.
- * @property amountIn Positive decimal string in input-token units (e.g. `'1.5'`),
- * or bigint in raw base units (u128). Strings must fit the token's decimals;
- * numbers and excess precision are rejected rather than rounded.
+ * @property amountIn Positive decimal string in raw input-token units (e.g. `'1.5'`), before any xStock UI multiplier;
+ * bigint in raw base units (u128); or `{ shares }` in displayed xStock shares, converted once with
+ * the authoritative multiplier. Strings must fit the token's decimals; numbers and excess
+ * precision are rejected rather than rounded.
  * @property slippageBps Whole basis points below expected output; defaults to 50 (0.5%). A zero floor is rejected.
  * @property program Core AMM deployment; defaults to the decorator's program or shield_swap.aleo.
  * @property api DEX API client; defaults to the decorated client's API. Required on a bare client.
+ * @property xstock Authority wiring for share input. Defaults to the decorated client's `xstock`
+ *   configuration; only consulted when `amountIn` is `{ shares }` without a supplied multiplier.
+ * @example
+ * const params: QuoteParameters = { from: 'NVDAx', to: 'USDCx', amountIn: { shares: '1' } }
  */
 export type QuoteParameters = {
   from: string
   to: string
-  amountIn: bigint | string
+  amountIn: bigint | string | XstockShareAmount
   slippageBps?: number
   program?: string
   api?: ApiClient
+  xstock?: XstockContext
 }
 
 /**
@@ -80,16 +92,24 @@ export type QuoteParameters = {
  * no pool scans, tick reads, chain reads, signing or proving occur here.
  * The estimate is advisory; execution preserves the quoted minimum output.
  * @param client Client whose transport identifies the execution network.
- * @param params Tokens, decimal-string or raw-bigint input, slippage and optional API/deployment configuration.
+ * Share input additionally reads a signing-grade xStock multiplier, which contacts the
+ * configured authority and commits evidence to its store.
+ * @param params Tokens, decimal-string, raw-bigint or share input, slippage and optional API/deployment configuration.
  * @returns A quote that can be passed directly to swap.
  * @throws When amounts, routing or network are invalid, the API estimate is
- * missing or unusable, the minimum is zero, or the quote expires while loading.
+ * missing or unusable, the minimum is zero, or the quote expires while loading. Share input also
+ * throws when the token has no xStock binding or its multiplier is unavailable, expired, pending
+ * an issuer update, or bound to another token; a missing multiplier is never factor one.
  * @example
  * const offer = await quote(client, { api, from: 'USDCx', to: 'ETH', amountIn: '1.5' })
  * const handle = await swap(client, { quote: offer })
  */
 export async function quote(client: Client, params: QuoteParameters): Promise<SwapQuote> {
-  if (typeof params.amountIn !== 'string') assertQuoteAmount(params.amountIn, 'amountIn')
+  if (typeof params.amountIn === 'bigint') assertQuoteAmount(params.amountIn, 'amountIn')
+  // Reject an untyped amount before any lookup; the share branch would otherwise read the authority first.
+  else if (typeof params.amountIn !== 'string' && (!params.amountIn || typeof params.amountIn.shares !== 'string')) {
+    throw new Error('amountIn must be a bigint of raw units, a decimal string, or { shares }')
+  }
   const slippageBps = params.slippageBps ?? 50
   assertQuoteSlippage(slippageBps)
   const network = quoteNetwork(client)
@@ -98,7 +118,26 @@ export async function quote(client: Client, params: QuoteParameters): Promise<Sw
   if (!api) throw new Error('quote requires a DEX API client; configure shieldSwapActions({ api: {} }) or pass api')
   const [from, to] = await Promise.all([tokenData(api, params.from), tokenData(api, params.to)])
   if (from.id === to.id) throw new Error('Cannot quote a token for itself')
-  const amountIn = typeof params.amountIn === 'string' ? parseUnits(params.amountIn, from.decimals) : params.amountIn
+  let amountIn: bigint
+  let xstockShares: XstockShares | undefined
+  if (typeof params.amountIn === 'string') {
+    amountIn = parseUnits(params.amountIn, from.decimals)
+  } else if (typeof params.amountIn === 'bigint') {
+    amountIn = params.amountIn
+  } else {
+    // Snapshot the caller's share input before awaiting so later mutation cannot alter the trade.
+    const { shares, multiplier: supplied } = { ...params.amountIn }
+    // The DEX API host follows the client's network; refuse a quote that changes it mid-flight.
+    const origin = api.baseUrl
+    // Reject a supplied multiplier for another token before any conversion.
+    if (supplied) assertTokenMultiplier(from, network, supplied)
+    // Apply the multiplier exactly once; every amount after this line is raw.
+    const sized = await xstockSharesToToken(client, { token: getXstockTokenKey(from), shares, multiplier: supplied, xstock: params.xstock })
+    if (quoteNetwork(client) !== network || api.baseUrl !== origin) throw new Error('Quote network or API origin changed during share preparation')
+    assertTokenMultiplier(from, network, sized.multiplier)
+    amountIn = sized.amount
+    xstockShares = { shares: sized.shares, multiplier: sized.multiplier }
+  }
   assertQuoteAmount(amountIn, 'amountIn')
   const route = (await api.getRoute({ token_in: from.id, token_out: to.id, amount_in: formatUnits(amountIn, from.decimals) })).data
   if (route.token_in !== from.id || route.token_out !== to.id) throw new Error('API route endpoints do not match the quote request')
@@ -114,6 +153,7 @@ export async function quote(client: Client, params: QuoteParameters): Promise<Sw
     quotedAt, expiresAt: quotedAt + 60_000,
     protocolRevision: route.protocol_revision,
     ...(route.protocol_config_observed_block != null ? { protocolConfigObservedBlock: route.protocol_config_observed_block } : {}),
+    ...(xstockShares ? { xstockShares } : {}),
   }
   assertQuote(client, result)
   return result

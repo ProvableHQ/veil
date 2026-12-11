@@ -1,3 +1,4 @@
+import { recheckXstockSharesOnBroadcast, type XstockContext } from '@provablehq/dex-utils/xstock'
 import type { SwapQuote } from './quote.js'
 import { assertQuote, prepareQuote, executionQuote, assertExecutionQuote, swapContextGuard, executeWithTokenRecord } from './internal.js'
 import { swapMultiHop, type MultiHopSwapHandle } from './swapMultiHop.js'
@@ -5,6 +6,7 @@ import {
   executeContract,
   writeContract,
   type Client,
+  type ProvingProgressHandler,
   type InputRequest,
   type TransactionInput,
 } from '@provablehq/veil-core'
@@ -20,12 +22,13 @@ import type { SwapProofs, FreezelistConfig } from '../../utils/proofs.js'
 import { resolveComplianceProofs, wrapperProofContext } from '../../utils/resolveProofs.js'
 import { formatU256Literal } from '../../utils/q128.js'
 import { tryLoadSdk } from '../../utils/sdk.js'
+import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
 import { deriveSwapId } from '../../utils/keys.js'
 import { requireFieldOutput } from '../../utils/outputs.js'
 import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
 
 /**
- * Parameters for {@link swap}.
+ * Describes a raw atomic single-pool swap and its signing inputs.
  *
  * @property poolKey Pool key field literal to trade against.
  * @property tokenInId Token id (field literal) being sold. Must be one of
@@ -74,10 +77,15 @@ import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
  *   derive their own.
  * @property program Core AMM program override. Defaults to
  *   `shield_swap.aleo`.
+ * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none; local proving emits transaction-prepared before broadcast.
  * @property routerProgram Swap router override for wrapped-input dispatch.
  *   Defaults to `shield_swap_router.aleo`.
+ *
+ * @example
+ * const params: SwapParameters = { poolKey: '1field', tokenInId: '2field', amountIn: 80000000n, onProgress: event => console.log(event.type) }
  */
 export type SwapParameters = {
+  onProgress?: ProvingProgressHandler
   poolKey: string
   tokenInId: string
   amountIn: bigint
@@ -108,13 +116,19 @@ export type SwapParameters = {
  * @property blindedIdentities Optional tracking store; defaults to the decorator's store when configured.
  * @property deadlineOffsetBlocks Transaction lifetime from preparation height; defaults to 100 blocks, independent of quote expiry.
  * @property nonce Optional u64 nonce; defaults to a random value.
+ * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none.
  * @property routerProgram Wrapped-input router override; defaults to shield_swap_router.aleo.
+ * @property xstock Authority wiring used to re-check a share quote's multiplier. Defaults to the
+ *   decorated client's `xstock` configuration; only consulted when the quote carries `xstockShares`.
+ * @example
+ * const params: SwapFromQuoteParameters = { quote: offer, onProgress: event => console.log(event.type) }
  */
 export type SwapFromQuoteParameters = Pick<SwapParameters,
   'tokenRecord' | 'proofs' | 'freezelists' | 'imports' | 'blindedIdentity' | 'blindedIdentities' |
-  'deadlineOffsetBlocks' | 'nonce' | 'routerProgram'
+  'deadlineOffsetBlocks' | 'nonce' | 'routerProgram' | 'onProgress'
 > & {
   quote: SwapQuote
+  xstock?: XstockContext
   poolKey?: never
   poolKeys?: never
   tokenInId?: never
@@ -242,10 +256,17 @@ export function swap(client: Client, params: SwapParameters): Promise<SwapReturn
  * Submits a quoted single- or multi-hop swap without changing its minimum output.
  * Checks freshness before and after preparation; quote expiry does not cancel
  * proving already started. The contract separately enforces the block deadline.
+ *
+ * A quote built from xStock shares has its multiplier re-checked against the authority before
+ * proving and, for local accounts, again after proving and before broadcast. A wallet account
+ * proves and broadcasts in one step, so only the first check applies there.
  * @param client Signing client on the quote's network.
  * @param params Quote and optional execution inputs.
  * @returns The existing single- or multi-hop handle consumed by claimSwapOutput.
  * @throws When quote terms are invalid, expired or conflicting, or chain checks fail.
+ *   XstockMultiplierChangedError when a share quote's multiplier or debit changed; nothing was
+ *   broadcast, so request a new quote and review it. XstockReadError when the multiplier cannot
+ *   be confirmed.
  * @example
  * const handle = await swap(client, { quote: offer })
  */
@@ -257,8 +278,32 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
     }
     assertQuote(client, params.quote)
     // Copy accepted terms before awaiting so caller mutation cannot alter the trade.
-    const q: SwapQuote = { ...params.quote, from: { ...params.quote.from }, to: { ...params.quote.to }, hops: params.quote.hops.map((hop) => ({ ...hop })) }
-    const { quote: _quote, ...options } = params
+    const q: SwapQuote = { ...params.quote, from: { ...params.quote.from }, to: { ...params.quote.to }, hops: params.quote.hops.map((hop) => ({ ...hop })),
+      ...(params.quote.xstockShares ? { xstockShares: { shares: params.quote.xstockShares.shares, multiplier: { ...params.quote.xstockShares.multiplier } } } : {}) }
+    const { quote: _quote, xstock: authority, ...options } = params
+    if (q.xstockShares) {
+      // Validate the quote's own share data before spending an authority request on it.
+      assertQuote(client, q)
+      // The swap spends the token named by `q.from.id`, while the multiplier is looked up by the
+      // quote's `underlyingProgram` metadata. Require the on-chain route to agree, so a quote
+      // cannot confirm one xStock's factor and spend another.
+      const inputRoute = await resolveTokenRoute(client, { tokenId: q.from.id, program: q.program })
+      const spentProgram = inputRoute.wrapped ? inputRoute.underlyingProgram : tokenIdToProgram(inputRoute.tokenId)
+      if (spentProgram === undefined || spentProgram !== q.from.underlyingProgram) {
+        throw new Error('Quote input token does not match the program its xStock shares were sized for')
+      }
+      // The chain only sees raw units, so nothing on chain can catch a stale multiplier. Confirm
+      // the reviewed factor still yields the quoted debit before proving, then once more at the
+      // prepared checkpoint, which core awaits before saving or broadcasting the transaction.
+      options.onProgress = await recheckXstockSharesOnBroadcast(client, {
+        ...q.xstockShares,
+        amount: q.amountIn,
+        token: getXstockTokenKey(q.from),
+        xstock: authority,
+        onProgress: options.onProgress,
+        check: (latest) => assertTokenMultiplier(q.from, q.network, latest),
+      })
+    }
     const imports = await prepareQuote(client, q, options.imports)
     assertQuote(client, q)
     // The existing resolvers apply slippage. Supplying the accepted floor with
@@ -375,12 +420,14 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
             program: routerProgram,
             function: 'swap_from_wrapped',
             imports: params.imports,
+            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [recordInput, senderProof!, identity.blindingFactor, identity.blindedAddress, ...tail],
           })
         : executeContract(client, {
             program,
             function: 'swap',
             imports: params.imports,
+            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [recordInput, identity.blindingFactor, identity.blindedAddress, ...tail],
           })
     })
@@ -436,6 +483,7 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
     program: route.wrapped ? routerProgram : program,
     function: route.wrapped ? 'swap_from_wrapped' : 'swap',
     imports: params.imports ? Object.keys(params.imports) : undefined,
+    ...(params.onProgress ? { onProgress: params.onProgress } : {}),
     inputs: route.wrapped
       ? [params.tokenRecord, senderProof!, ...blindingInputs, ...tail]
       : [params.tokenRecord, ...blindingInputs, ...tail],

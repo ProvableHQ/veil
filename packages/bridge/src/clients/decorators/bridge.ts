@@ -1,3 +1,4 @@
+import { createXstockContext, type XstockActionsConfig } from '@provablehq/dex-utils/xstock'
 import { execute } from '../../actions/execute.js'
 import { getRouteStatus } from '../../actions/getRouteStatus.js'
 import { quote } from '../../actions/quote.js'
@@ -32,8 +33,10 @@ export type CircleBridgeConfig = {
  * @property clients Materialized chain capabilities keyed by registry chain id.
  * @property fetch Fetch implementation used for protocol HTTP requests.
  * @property circle Optional Circle-specific configuration. Defaults to a memory identity store.
+ * @property xstock Optional xStock multiplier authority: its origin and a durable evidence store. Omitted by default, in which case share amounts need an Aleo client extended with xstockActions or a per-call `xstock`. Raw-unit transfers never use it.
  */
 export type BridgeActionsConfig = {
+  xstock?: XstockActionsConfig | undefined
   registry: BridgeRegistry
   clients: BridgeChainClients
   fetch: typeof globalThis.fetch
@@ -77,16 +80,18 @@ export function bridgeActions(config: BridgeActionsConfig): BridgeActions {
       privateMintIdentities: params.circle?.privateMintIdentities ?? privateMintIdentities,
     },
   })
+  // Built once so every share quote and recheck shares one evidence store.
+  const xstock = config.xstock ? createXstockContext(config.xstock) : undefined
   return {
     // Every closure injects the same validated route catalog and
     // registry-keyed clients, preventing per-action configuration drift.
     getRouteStatus: async (params) => getRouteStatus(config.registry, config.clients, params),
-    quote: async (params) => quote(config.registry, config.clients, withStore(params), config.fetch),
-    execute: async (params) => execute(config.registry, config.clients, withStore(params), config.fetch),
+    quote: async (params) => quote(config.registry, config.clients, withStore({ ...params, xstock: params.xstock ?? xstock }), config.fetch),
+    execute: async (params) => execute(config.registry, config.clients, withStore({ ...params, xstock: params.xstock ?? xstock }), config.fetch),
     getStatus: async (params) => getStatus(config.registry, config.clients, config.fetch, params),
     complete: async (params) => complete(config.registry, config.clients, withStore(params), config.fetch),
     recover: async (params) => recover(config.registry, config.clients, config.fetch, params),
-    resume: async (params) => resume(config.registry, config.clients, params, config.fetch),
+    resume: async (params) => resume(config.registry, config.clients, { ...params, xstock: params.xstock ?? xstock }, config.fetch),
     wait: async (params) => wait(config.registry, config.clients, config.fetch, params),
     shield: async (params) => shield(config.registry, config.clients, params),
     unshield: async (params) => unshield(config.registry, config.clients, params),

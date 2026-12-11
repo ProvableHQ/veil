@@ -371,3 +371,19 @@ export { shieldSwapFreezelistGrants, type ShieldSwapFreezelistGrantsParameters }
 
 export { planInventory, type PlanInventoryParameters } from './actions/inventory/planInventory.js'
 export { rebalanceInventory, type RebalanceInventoryParameters } from './actions/inventory/rebalanceInventory.js'
+
+// xStock shares convert only at explicit boundaries; transaction amounts remain raw.
+export {
+  formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
+  checkXstockMultiplier, xstockSharesToToken, assertXstockMultiplierIsCurrent, recheckXstockSharesOnBroadcast, createXstockContext,
+} from '@provablehq/dex-utils/xstock'
+export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError } from '@provablehq/dex-utils/xstock'
+export type {
+  XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockShareAmount, XstockReadFailure,
+  XstockSharesToTokenParameters, XstockSharesToTokenReturnType, AssertXstockMultiplierIsCurrentParameters, RecheckXstockSharesOnBroadcastParameters,
+  XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource,
+  CheckXstockMultiplierParameters, CheckXstockMultiplierReturnType,
+} from '@provablehq/dex-utils/xstock'
+export { getTokenXstockMultiplier } from './actions/xstock/getTokenXstockMultiplier.js'
+export type { GetTokenXstockMultiplierParameters } from './actions/xstock/getTokenXstockMultiplier.js'
+export { getXstockTokenKey } from './utils/xstock.js'

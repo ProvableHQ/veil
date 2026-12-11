@@ -1,3 +1,4 @@
+import type { XstockContext, XstockShareAmount } from '@provablehq/dex-utils/xstock'
 import type { EvmCctpTransferQuote, EvmCctpTransferExecution } from './cctp.js'
 import type { ProvingProgressHandler, TransactionInput } from '@provablehq/veil-core'
 import type { ComplianceProofs } from './compliance.js'
@@ -72,10 +73,14 @@ export type CircleRecoveryOptions = Pick<CircleOptions, 'approvalReplacement'>
  * The same source, destination, amount, and recipient become the plan returned
  * with the quote, so the caller can execute exactly what was priced.
  *
+ * @property amount Decimal string in raw token units, before any xStock UI multiplier, or `{ shares }` in displayed xStock shares. Shares are converted once and recorded on the plan as `xstockShares`.
+ * @property xstock Multiplier authority wiring, consulted only for a share amount without a supplied multiplier. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  * @property circle Circle-specific options: the identity store, a reserved commitment, a wallet preparation, or the legacy secret nonce for a private xReserve mint.
  * @property privateMintSecretNonce Legacy secret Aleo scalar committed by a private xReserve deposit.
  */
-export type QuoteParameters = PrepareParameters & {
+export type QuoteParameters = Omit<PrepareParameters, 'amount'> & {
+  amount: string | XstockShareAmount
+  xstock?: XstockContext | undefined
   circle?: QuoteCircleOptions | undefined
   /** @deprecated Use `circle.privateMintSecretNonce`. Removed in the next major release. */
   privateMintSecretNonce?: string | undefined
@@ -200,9 +205,11 @@ export type BridgeQuote = BridgeQuotePricing & { paused: boolean; routeStatus: B
  * @property privateMintSecretNonce Legacy secret Aleo scalar committed by a private xReserve deposit.
  * @property onProgress Optional awaited callback for Aleo proving and submission boundaries. Non-Aleo routes emit no events.
  * @property skipRouteStatus Skips the on-chain pause reads that otherwise run before any wallet interaction. Defaults to false. Set it when the caller already checked `getRouteStatus`; the chain still enforces the pause.
+ * @property xstock Multiplier authority wiring, consulted only when the plan carries `xstockShares`. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  */
 export type ExecuteParameters = {
   plan: BridgePlan
+  xstock?: XstockContext | undefined
   skipRouteStatus?: boolean | undefined
   circle?: ExecuteCircleOptions | undefined
   pollingIntervalMs?: number | undefined
@@ -327,8 +334,10 @@ export type RecoverParameters = {
  * @property confirmationTimeoutMs Maximum source confirmation wait. Defaults to 120,000 milliseconds.
  * @property onCheckpoint Optional durable hook called immediately after a new transaction is broadcast.
  * @property skipRouteStatus Skips the on-chain pause reads that otherwise run before rebroadcast. Defaults to false. The chain still enforces the pause.
+ * @property xstock Multiplier authority wiring, consulted only when the recovered plan carries `xstockShares`. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  */
 export type ResumeParameters = {
+  xstock?: XstockContext | undefined
   progress: Extract<BridgeProgress, { next: 'resume' }>
   skipRouteStatus?: boolean | undefined
   circle?: ResumeCircleOptions | undefined

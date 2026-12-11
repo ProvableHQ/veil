@@ -56,8 +56,8 @@ const txId = await wallet.writeContract({
 
 ## Packages
 
-`@provablehq/veil-core` is the base — every other package builds on its client, action,
-and transport interfaces.
+`@provablehq/veil-core` provides the client, action, and transport interfaces.
+`@provablehq/dex-utils` holds exchange- and issuer-specific actions shared by bridge and Shield Swap.
 
 | Package | What it's for | When to use it |
 |---------|---------------|----------------------|
@@ -65,6 +65,7 @@ and transport interfaces.
 | 🔑 [`@provablehq/veil-aleo-sdk`](./packages/provable-sdk/README.md) | Local accounts, signing, and proving via `@provablehq/sdk`. Build a client from a private key. | Developing scripts, clis, server-side apps, or AI Agents using a locally custodied keys or server wallets |
 | 🌐 [`@provablehq/veil-aleo-wallet-adapter`](./packages/wallet-adapter/README.md) | Bridge any Provable-standard wallet (Shield, Leo, Puzzle, Fox) into a Veil client. | Building Aleo browser or mobile dapps and integrations |
 | ⚛️ [`@provablehq/veil-aleo-react-hooks`](./packages/react/README.md) | `VeilProvider` + `useVeilWallet()` — wallet connection and clients for React apps. | Building Aleo dapps with React |
+| 📊 [`@provablehq/dex-utils`](./packages/dex-utils/README.md) | Actions and exact math for exchange-specific instruments, one subpath per domain. Today: xStock multipliers and share conversion (`/xstock`). | Explicit xStock share input or display in bridge and DEX integrations; existing amount APIs remain raw. Shield Swap and bridge already include it. |
 | 📈 [`@provablehq/shield-swap-sdk`](./packages/shield-swap/README.md) | Client for the `shield_swap` AMM/DEX — private swaps, liquidity, and the DEX API. | Integrating with Shield Swap for private token swaps |
 | 🖥️ [`@provablehq/shield-swap-cli`](./packages/shield-swap-cli/README.md) | The `shield-swap` command — setup, pools, balances, swaps, and liquidity from a terminal. | CLI for for private swaps on Shield Swap for humans or Agents |
 | 📜 [`@provablehq/veil-codegen`](./packages/codegen/README.md) | Generate typed bindings from an Aleo program ABI (library + `veil-codegen` CLI). | Generating JS/TS contracts from Aleo smart contract ABIs |

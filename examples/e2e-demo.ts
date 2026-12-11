@@ -23,10 +23,32 @@ import {
 } from '../packages/core/src/index.js'
 import { aleoAgentTools } from '../packages/core/src/agent/index.js'
 import { loadNetwork, type AleoSdk } from '../packages/provable-sdk/src/index.js'
-import { ApiClient, shieldSwapAlgorithmGrants } from '../packages/shield-swap/src/index.js'
+import { ApiClient, shieldSwapAlgorithmGrants, getXstockTokenKey, parseXstockShares, formatXstockShares, type XstockMultiplier } from '../packages/shield-swap/src/index.js'
 import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshieldFreezelistProofGrant, DEFAULT_BRIDGE_REGISTRY } from '../packages/bridge/src/index.js'
 
 const API_URL = 'https://edge.provable.com/api/v2'
+
+// This fixed reading demonstrates conversion only. Production callers read one with
+// client.getTokenXstockMultiplier, or pass `amountIn: { shares }` to quote and let swap re-check it.
+describe('Explicit xStock display shares', () => {
+  it('keeps atomic amounts raw while converting explicit shares exactly once', () => {
+    const nowMs = 2000000000000
+    const multiplier: XstockMultiplier = {
+      network: 'mainnet', token: 'shield_arc22_nvdax.aleo/0', bindingId: 'a'.repeat(64), decimals: 8,
+      sourceMint: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', value: '1.25', pendingUpdate: null,
+      observedSlot: 100, observedAt: nowMs / 1000, evaluatedAt: nowMs / 1000, validUntil: nowMs / 1000 + 600,
+      generation: 0,
+    }
+    const tokenKey = getXstockTokenKey({ id: '1field', symbol: 'NVDAx', decimals: 8, underlyingProgram: 'shield_arc22_nvdax.aleo' })
+    expect(tokenKey).toBe(multiplier.token)
+    const atomicDebit = parseXstockShares('1', multiplier, nowMs)
+    expect(atomicDebit).toBe(80000000n)
+    expect(formatXstockShares(atomicDebit, multiplier, nowMs)).toBe('1')
+    // A caller with a factor from another source does the same math without a reading.
+    expect(parseXstockShares('1', { value: '1.25', decimals: 8 })).toBe(80000000n)
+    // Raw bridge and swap APIs consume atomicDebit without applying the factor again.
+  })
+})
 
 describe.runIf(process.env.VEIL_INTEGRATION === '1')('Public Shield Swap market data', () => {
   it('discovers fee tiers without an account or API token', async () => {

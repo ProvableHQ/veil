@@ -9,6 +9,7 @@ import type {
   ProtocolBridgeRoute,
 } from '../types/protocol.js'
 import { parseDecimalAmount } from '../utils/units.js'
+import { sharePlan } from './internal/xstockShares.js'
 
 function executor(chain: ProtocolBridgeChain): 'aleo-wallet' | 'evm-wallet' | 'solana-wallet' {
   if (chain.family === 'aleo') return 'aleo-wallet'
@@ -142,6 +143,8 @@ export function prepare(
   const atomic = parseDecimalAmount(params.amount, sourceAsset.decimals)
   if (atomic <= 0n) throw new BridgeError('Bridge transfer amount must be greater than zero')
   parseDecimalAmount(params.amount, destinationAsset.decimals)
+  // Share data rides along only when it reproduces the raw amount for these exact assets.
+  const xstockShares = params.xstockShares ? sharePlan(registry, sourceAsset, destinationAsset, params.amount, params.xstockShares) : undefined
 
   if (destinationAsset.addressValidationRegex) {
     const regex = new RegExp(destinationAsset.addressValidationRegex)
@@ -175,6 +178,7 @@ export function prepare(
   return {
     ...(route.protocol === 'cctp' ? { cctp: { speed: params.cctp?.speed ?? 'standard', forwarding: params.cctp?.forwarding ?? true,
       ...(params.cctp?.maxFee !== undefined ? { maxFee: params.cctp.maxFee } : {}) } } : {}),
+    ...(xstockShares ? { xstockShares } : {}),
     registryVersion: registry.version,
     protocol: route.protocol,
     route,

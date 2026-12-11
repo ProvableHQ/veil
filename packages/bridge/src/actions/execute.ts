@@ -27,6 +27,8 @@ import { parseDecimalAmount } from '../utils/units.js'
 import { resolvePrivateMintAddressCommitment } from './internal/privateMintIdentity.js'
 import { resolveCircleOptions } from './internal/circleOptions.js'
 import { findXReservePrivateMintIdentity } from '../utils/xreservePrivateMintStore.js'
+import { recheckXstockSharesOnBroadcast } from '@provablehq/dex-utils/xstock'
+import { aleoShareAsset, assertShareAssets, shareAuthority, sharePlan } from './internal/xstockShares.js'
 
 type DeliveryVerification = {
   destinationBalanceBeforeAtomic: string
@@ -104,6 +106,7 @@ function xReserveBurnMode(mode: ExecuteParameters['mode']): XReserveBurnMode | u
  * @param fetcher Optional provider HTTP implementation. Defaults to global fetch.
  * @returns The submitted transaction identifier and the initial state of the in-progress transfer.
  * @throws BridgeError When the transfer is unsupported, the connected wallet cannot authorize it, funds or fees are insufficient, a standalone local private mint omits its identity store, or submission fails.
+ * @throws XstockMultiplierChangedError When a share plan's multiplier or rounded debit no longer matches the authority; nothing is signed or broadcast. XstockReadError when the authority cannot confirm it.
  * @example const execution = await execute(registry, clients, { plan, onCheckpoint: saveCheckpoint })
  */
 export async function execute(
@@ -116,6 +119,30 @@ export async function execute(
   // Refuse a halted route before any wallet interaction so a pause costs the
   // caller no proving time or fees.
   if (!params.skipRouteStatus) await assertRouteNotPaused(registry, clients, params.plan.route.id)
+  // A share plan was sized by a multiplier the chain never sees. Confirm it before any wallet
+  // interaction, and again once an Aleo source finishes proving. Progress handlers run ahead of
+  // the prepared checkpoint, so a vetoed transaction is never saved for rebroadcast.
+  if (params.plan.xstockShares) {
+    // The protocol executors move the registry's deployed token, so validate the shares against
+    // the registry's assets rather than the descriptors the plan carries.
+    const { route, sourceAsset, destinationAsset } = resolveTransferRoute(registry, params.plan)
+    // Verify the plan still describes its own amount before trusting any of its share data.
+    const shares = sharePlan(registry, sourceAsset, destinationAsset, params.plan.amountIn, params.plan.xstockShares)
+    // Detach the plan before the authority request so the amount confirmed is the amount
+    // executed, whatever the caller does to its own object while that request is pending.
+    const plan = { ...params.plan, route, sourceAsset, destinationAsset, xstockShares: shares }
+    const { asset, token } = aleoShareAsset(registry, sourceAsset, destinationAsset)
+    const authority = shareAuthority(registry, clients, asset, route.environment, params.xstock)
+    const onProgress = await recheckXstockSharesOnBroadcast(authority.client, {
+      ...shares,
+      amount: parseDecimalAmount(plan.amountIn, sourceAsset.decimals),
+      token,
+      xstock: authority.xstock,
+      onProgress: params.onProgress,
+      check: (latest) => assertShareAssets(registry, sourceAsset, destinationAsset, latest),
+    })
+    params = { ...params, plan, onProgress }
+  }
   // The selected route, not caller-supplied chain branching, determines which
   // protocol implementation and wallet capability may commit the funds.
   if (params.plan.protocol === 'cctp') return cctp.execute(registry, clients, fetcher, params)

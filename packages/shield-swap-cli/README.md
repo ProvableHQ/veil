@@ -143,9 +143,9 @@ prover, the record scanner, the token registry, and the blinded identity store â
 and the mainnet ones move real value. When a plan is for mainnet, the banner above
 it says so.
 
-Amounts you type are human units (`--amount 1.5`), amounts you read are rendered
-with each token's decimals, and raw base units stay inside the SDK where they
-belong. `--json` prints one machine-readable object and silences everything else,
+Amounts typed through existing flags are raw token units (`--amount 1.5`), rendered
+with each token's decimals. For xStocks these exclude the UI multiplier. Atomic
+units stay inside the SDK where they belong. `--json` prints one machine-readable object and silences everything else,
 so an agent or a pipeline can drive the same command a person uses.
 
 ## What each command needs
@@ -164,6 +164,7 @@ FeeMaster account by default, so a faucet-funded account needs no public credits
 | `setup` | Sets up all credentials Shield Swap requires, idempotently: the account, DEX authentication, Provable API credentials, invite-code redemption, API token, testnet airdrop. | Nothing (an invite code when access is locked; a key file for a returning account) |
 | `redeem` | Redeems a referral code, or gets/creates the account's shareable code with `--generate`. | Session; referral code when redeeming |
 | `pools` | Lists pools from the API and joins each with chain state, so the tradeable flag and the depth come from the mappings rather than the index. | Session |
+| `shares` | Converts xStock shares to a raw debit, or raw atomic units to shares; submits nothing. | Session, `SHIELD_SWAP_XSTOCK_API_URL`, Node 22.13+ |
 | `balances` | Private and public holdings per token, reconciled against the registry. | Session, record access |
 | `inventory` | Inspect, plan, rebalance, or maintain spendable records; report pending operations. | Account, record access, Node 22.13+ |
 | `positions` | Every liquidity position the account holds, with its range, its backing amounts, and the fees earned that a collect would pay. | Session, record access |
@@ -540,3 +541,54 @@ transfers and default to zero. Unused tokens remain collectible on the successor
 Omitted token minimums default to zero; supply minimums to constrain consumption.
 The entire old position closes, its owner and withdrawal address carry over,
 and no token swap occurs. The from-amounts liquidity preview is an estimate.
+
+## xStock shares
+
+Existing amount flags and JSON balances keep their raw units, including liquidity,
+rebalance, collect, concurrent swaps, and inventory commands. A raw token unit is
+not necessarily a displayed share. The multiplier changes displayed shares without
+changing the atomic units held in a record, bridge message, or AMM position.
+
+Set `SHIELD_SWAP_XSTOCK_API_URL` to the trusted Wallet Services origin implementing
+`/common/xstocks/registry`, `/observations`, and `/observation` protocol v1. There is
+no inferred authority or fallback factor. Explicit CLI share commands require Node 22.13+
+for transactional evidence storage. Only registered identities support shares;
+the current authority registers mainnet xStocks.
+
+```sh
+shield-swap balances --network mainnet --token NVDAx --shares
+shield-swap shares --network mainnet --token NVDAx --shares 1 --json
+shield-swap shares --network mainnet --token NVDAx --raw 100000000 --json
+shield-swap swap --network mainnet --from NVDAx --to USDCx --amount-shares 1
+```
+
+`swap --amount-shares` is mutually exclusive with `--amount` and `--amount-raw`.
+It shows the requested shares, the shares represented by the rounded debit, and
+the raw debit. Without `--execute` it prepares a quote and submits nothing. With
+`--execute` the SDK re-checks fresh evidence before proving and again before local
+broadcast, and the CLI re-reads the private balance at both points. A changed factor
+or debit, or a balance that no longer covers the debit, stops the swap and requires
+another quote and review. Pending
+issuer updates, expired or unavailable evidence, insufficient funds, and regressed
+slots stop the operation. A quote expiry is not an execution-enforced issuer-update
+expiry.
+
+The `shares` command is a conversion and review tool for raw-unit workflows, including
+liquidity commands. Its output is not a signing authorization. Copying the raw amount
+into another command fixes that raw debit; it does not preserve an ongoing share intent.
+
+Evidence lives in `<SHIELD_SWAP_STATE_DIR>/xstocks/evidence.sqlite` (default
+`.shield-swap/xstocks/evidence.sqlite`), keyed by source network and mint across
+accounts. SQLite serializes read/reduce/write transactions across processes and
+commits with full synchronization. Do not clear or restore older evidence on
+logout or account changes.
+
+Existing per-source JSON evidence is imported on first access without changing
+its generation, revision, accepted slot, or blocked status. Stop older CLI processes
+before migrating. A legacy `.lock` file blocks import; confirm its writer is stopped
+before removing that stale lock. Keep the legacy files until migration is complete;
+new commands use the database once a source has been imported. SQLite itself handles
+writer locks and releases them when a process exits.
+
+Share metadata is trusted authority data, not a consensus-backed price or a guarantee
+of the factor at transaction execution.

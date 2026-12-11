@@ -1,3 +1,5 @@
+import type { XstockShares } from '@provablehq/dex-utils/xstock'
+
 /** Identifies the protocol that carries a bridge transfer. */
 export type BridgeProtocol = 'xreserve' | 'hyperlane' | 'cctp' | 'verulink'
 
@@ -66,11 +68,13 @@ export type AleoPrivacyCapability = {
  * @property chainId Chain carrying this representation.
  * @property symbol Display symbol.
  * @property name Human-readable asset name.
- * @property decimals Number of decimal places accepted in display amounts.
+ * @property decimals Number of decimal places accepted in raw token amounts; xStock shares require explicit multiplier conversion.
  * @property kind Whether the representation is native currency or a token.
  * @property locator Onchain identifier when the deployment is known.
  * @property addressValidationRegex Optional recipient validation expression.
  * @property privacy Optional Aleo public/private conversion capability.
+ * @example
+ * const asset: ProtocolBridgeAsset = registry.assets.find(asset => asset.id === 'aleo/nvdax')!
  */
 export type ProtocolBridgeAsset = {
   id: string
@@ -284,19 +288,26 @@ export type CctpOptions = {
 }
 
 /**
- * Parameters for preparing a protocol bridge transfer.
+ * Defines the endpoints, raw token amount, and recipient of a bridge transfer.
  *
  * @property cctp Optional CCTP finality, forwarding, and fee ceiling; only valid for CCTP routes.
  * @property source Chain and asset debited by the transfer.
  * @property destination Chain and asset delivered by the transfer.
  * @property bridgeProtocol Optional protocol constraint. Omit when exactly one route matches the endpoints.
- * @property amount Decimal source amount in display units.
+ * @property amount Decimal source amount in raw token units; excludes any xStock UI multiplier.
  * @property recipient Destination-chain recipient.
  * @property sender Optional source-chain sender used by future fee and approval planning.
  * @property mintMode Aleo mint transition selected for xReserve delivery. Defaults to `public`.
  * @property privateRecipient Deprecated alias for `mintMode: 'private'`. Defaults to false.
+ * @property xstockShares Share input that `amount` was derived from, as returned on a plan by
+ *   `quote` for a share amount. Omitted by default. When present it must reproduce `amount` exactly,
+ *   and `execute` re-checks its multiplier before signing.
+ *
+ * @example
+ * const params: PrepareParameters = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, amount: '0.8', recipient }
  */
 export type PrepareParameters = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   source: BridgeEndpoint
   destination: BridgeEndpoint
@@ -332,9 +343,13 @@ export type PrepareParameters = {
  * @property circle.privateMintIdentitySource Whether the quote reserved a store-managed identity or used an externally managed commitment. Store-managed identities must resolve in the store before execution; external ones need no store entry. Older plans without a source are treated as store-managed.
  * @property fees Known fee categories; amounts remain absent until protocol quoting is implemented.
  * @property steps Ordered operations required to complete the transfer.
+ * @property xstockShares Present only when the amount was given in xStock shares: the original
+ *   share input and the multiplier that sized `amountIn`. `execute` re-checks that multiplier
+ *   against the authority before signing.
  * @property transferId Optional random 16-hex-character identifier minted by `quote` and restored by `recover`. Sent in the `X-Aleo-Bridge` header of Aleo reads so a Provable gateway can group one transfer's requests. Derived from no key, address, or amount. Absent from plans built by `prepare` alone.
  */
 export type BridgePlan = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   circle?: {
     privateMintAddressCommitment?: string | undefined
@@ -366,12 +381,18 @@ export type BridgePlan = {
  * @property source Chain and asset debited by the transfer.
  * @property destination Chain and asset delivered by the transfer.
  * @property bridgeProtocol Resolved protocol selected during preparation.
- * @property amount Decimal source amount in display units.
+ * @property amount Decimal source amount in raw token units; excludes any xStock UI multiplier.
  * @property recipient Destination-chain recipient.
  * @property sender Source-chain sender when the plan or executing wallet resolved one.
  * @property mintMode Aleo destination transition selected by the caller.
+ * @property xstockShares Share input and multiplier that sized `amount`, present only for a
+ *   transfer given in xStock shares. Omitted by default. `recover` restores it onto the plan so
+ *   `resume` can confirm the multiplier before rebroadcasting a prepared transaction.
+ * @example
+ * const intent: BridgeIntent = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, bridgeProtocol: 'hyperlane', amount: '0.8', recipient }
  */
 export type BridgeIntent = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   source: BridgeEndpoint
   destination: BridgeEndpoint

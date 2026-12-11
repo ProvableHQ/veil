@@ -9,6 +9,12 @@ import { rebalanceInventory, type RebalanceInventoryParameters } from '../action
 import type { InventoryPlan, InventoryResult } from '@provablehq/veil-core'
 import { waitForSwapOutput, type WaitForSwapOutputParameters, type WaitForSwapOutputReturnType } from '../actions/reads/waitForSwapOutput.js'
 import type { Client } from '@provablehq/veil-core'
+import {
+  checkXstockMultiplier, createXstockContext,
+  type CheckXstockMultiplierParameters, type CheckXstockMultiplierReturnType,
+  type XstockActionsConfig, type XstockContext, type XstockMultiplier,
+} from '@provablehq/dex-utils/xstock'
+import { getTokenXstockMultiplier, type GetTokenXstockMultiplierParameters } from '../actions/xstock/getTokenXstockMultiplier.js'
 import type { ComplianceProofs, FreezelistConfig, ProofInputProvider } from '../utils/proofs.js'
 import { getPool, type GetPoolParameters, type GetPoolReturnType } from '../actions/reads/getPool.js'
 import { getSlot, type GetSlotParameters, type GetSlotReturnType } from '../actions/reads/getSlot.js'
@@ -153,6 +159,11 @@ import { ApiClient, authenticateWithAccount, defaultApiUrl, type ApiClientOption
  *   `@provablehq/shield-swap-sdk/node` for anything long-running. Ignored by
  *   wallet accounts, which derive identities the client never sees. A per-call
  *   `blindedIdentities: undefined` opts that call out of tracking entirely.
+ * @property xstock xStock multiplier authority: the trusted Wallet Services `baseUrl` and an
+ *   optional evidence `store`. Enables `getTokenXstockMultiplier`, `checkXstockMultiplier`, and share
+ *   input (`amountIn: { shares }`) on `quote`. Omitted by default, in which case those calls
+ *   throw; there is no implicit authority. Displaying shares works with the default in-memory
+ *   evidence; quoting and swapping shares require a durable `store`.
  */
 export type ShieldSwapActionsConfig = {
   api?: ApiClientOptions | ApiClient
@@ -160,6 +171,7 @@ export type ShieldSwapActionsConfig = {
   blindedIdentities?: BlindedIdentityStore
   proofs?: ProofInputProvider | null
   freezelists?: FreezelistConfig
+  xstock?: XstockActionsConfig
 }
 
 /**
@@ -253,6 +265,8 @@ export type ShieldSwapActions = {
   tokenData: (symbolOrId: string) => Promise<TokenInfo>
   listTokens: () => Promise<TokenInfo[]>
   quote: (params: QuoteParameters) => Promise<SwapQuote>
+  getTokenXstockMultiplier: (params: Omit<GetTokenXstockMultiplierParameters, 'xstock'>) => Promise<XstockMultiplier>
+  checkXstockMultiplier: (params: Omit<CheckXstockMultiplierParameters, 'xstock'>) => Promise<CheckXstockMultiplierReturnType>
   planSwap: (params: PlanSwapParameters) => Promise<SwapPlan>
   previewMint: (params: PreviewMintParameters) => Promise<PreviewMintReturnType>
   reserveBlindedIdentity: (params?: { program?: string; maxScan?: number }) => Promise<BlindedIdentityRecord>
@@ -293,6 +307,7 @@ export type ShieldSwapActions = {
    */
   authenticateApi: () => Promise<string>
   api: ApiClient
+  xstock?: XstockContext
 }
 
 /**
@@ -343,6 +358,10 @@ export function shieldSwapActions(config: ShieldSwapActionsConfig = {}) {
   // are per account, and a store built per client would let two clients on the
   // same key hand out the same counter.
   const blindedIdentities = config.blindedIdentities ?? memoryBlindedIdentityStore()
+
+  // One authority context per decorator, so every client it extends shares the registry load
+  // and the evidence ordering. Absent configuration leaves share actions to throw on use.
+  const xstock: XstockContext | undefined = config.xstock ? createXstockContext(config.xstock) : undefined
 
   // `extend()` copies properties with Object.assign, which evaluates getters
   // eagerly — so the "no api" case is a proxy that throws actionably on
@@ -428,7 +447,9 @@ export function shieldSwapActions(config: ShieldSwapActionsConfig = {}) {
       resolveDexImports: (p) => resolveDexImports(client, withProgram(p)),
       tokenData: (symbolOrId) => tokenData(api ?? missingApi, symbolOrId),
       listTokens: () => listTokens(api ?? missingApi),
-      quote: (p) => quote(client, { ...withProgram(p), api: p.api ?? api ?? missingApi }),
+      quote: (p) => quote(client, { ...withProgram(p), api: p.api ?? api ?? missingApi, xstock: p.xstock ?? xstock }),
+      getTokenXstockMultiplier: (p) => getTokenXstockMultiplier(client, { ...p, api: p.api ?? api, xstock }),
+      checkXstockMultiplier: (p) => checkXstockMultiplier(client, { ...p, xstock }),
       planSwap: (p) => planSwap(client, api ?? missingApi, withProgram(p)),
       previewMint: (p) => previewMint(client, withProgram(p)),
       reserveBlindedIdentity: (p) =>
@@ -445,7 +466,7 @@ export function shieldSwapActions(config: ShieldSwapActionsConfig = {}) {
           if (config.program && p.quote.program !== config.program) {
             return Promise.reject(new Error('Quote program does not match the configured client program'))
           }
-          return swap(client, withProofs(withStore(p)))
+          return swap(client, withProofs(withStore({ ...p, xstock: p.xstock ?? xstock })))
         }
         return swap(client, withProofs(withStore(withProgram(p))))
       }) as ShieldSwapActions['swap'],
@@ -470,6 +491,7 @@ export function shieldSwapActions(config: ShieldSwapActionsConfig = {}) {
       // deprecated one is still supported.
       authenticateApi: () => authenticateWithAccount(api ?? missingApi, client.account),
         api: api ?? missingApi,
+        ...(xstock ? { xstock } : {}),
     }
   }
 }

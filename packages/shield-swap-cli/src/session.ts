@@ -24,6 +24,7 @@ import { shieldSwapActions, getPrivateBalances, parseUnits, DEFAULT_PROGRAM } fr
 import { fileBlindedIdentityStore } from '@provablehq/shield-swap-sdk/node'
 import { accountName, accountOfKey, resolveAccount } from './account-lookup.js'
 import { STATE_ROOT, existingStatePath, statePath, writeStateFile } from './state-files.js'
+import { xstockConfig } from './xstocks.js'
 
 /** The networks these scripts run against. */
 export type Network = 'testnet' | 'mainnet'
@@ -287,8 +288,10 @@ export async function loadSession(options: { network?: string; name?: string } =
   const blindedIdentities = fileBlindedIdentityStore(blindedStorePath(network))
   // SDK proving supplies automatic freezelist witnesses for every write command;
   // shieldSwapActions checks current roots and caches witnesses for this session.
+  // The xStock authority is opt-in through the environment; without it share commands stop early
+  // and raw-unit commands are unaffected.
   const client = walletClient.extend(
-    shieldSwapActions({ api: { baseUrl: apiUrl }, blindedIdentities }),
+    shieldSwapActions({ api: { baseUrl: apiUrl }, blindedIdentities, xstock: xstockConfig() }),
   )
   try {
     await client.authenticateShieldSwap()

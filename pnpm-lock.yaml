@@ -94,6 +94,9 @@ importers:
 
   packages/bridge:
     dependencies:
+      '@provablehq/dex-utils':
+        specifier: workspace:*
+        version: link:../dex-utils
       '@provablehq/veil-core':
         specifier: workspace:*
         version: link:../core
@@ -159,6 +162,15 @@ importers:
       '@provablehq/veil-core':
         specifier: workspace:>=0.17.2 <1.0.0
         version: link:../core
+
+  packages/dex-utils:
+    dependencies:
+      '@provablehq/veil-core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
 
   packages/leo: {}
 
@@ -226,6 +238,9 @@ importers:
 
   packages/shield-swap:
     dependencies:
+      '@provablehq/dex-utils':
+        specifier: workspace:*
+        version: link:../dex-utils
       '@provablehq/veil-core':
         specifier: workspace:*
         version: link:../core

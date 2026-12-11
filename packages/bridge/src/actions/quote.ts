@@ -9,7 +9,7 @@ import {
   requireSolanaClient,
   type BridgeChainClients,
 } from '../connections/resolve.js'
-import type { BridgePlan, BridgeRegistry } from '../types/protocol.js'
+import type { BridgePlan, BridgeRegistry, PrepareParameters } from '../types/protocol.js'
 import type { QuoteParameters, BridgeQuote, BridgeQuotePricing } from '../types/actions.js'
 import { getRouteStatus } from './getRouteStatus.js'
 import { aleoAddressToBytes32 } from '../utils/xreserve.js'
@@ -22,6 +22,7 @@ import { formatDecimalAmount, parseDecimalAmount } from '../utils/units.js'
 import { prepare } from './prepare.js'
 import { resolvePrivateMintAddressCommitment } from './internal/privateMintIdentity.js'
 import { resolveCircleOptions } from './internal/circleOptions.js'
+import { sizeShareTransfer } from './internal/xstockShares.js'
 
 /**
  * Calculates the funds and fees required to begin a cross-chain transfer.
@@ -36,12 +37,18 @@ import { resolveCircleOptions } from './internal/circleOptions.js'
  * return their configured costs. The action does not request a wallet signature
  * or move funds.
  *
+ * An xStock amount may be given in displayed shares as `amount: { shares }`. The
+ * shares are converted once with a fresh multiplier from the configured authority,
+ * which commits its evidence, and the plan records them as `xstockShares`; every
+ * other amount stays in raw units. `execute` rechecks that multiplier before signing.
+ *
  * @param registry Supported chains, assets, and bridge provider deployments.
  * @param clients Network access for the chains involved in the transfer.
  * @param params Transfer details whose current cost and requirements are calculated.
  * @param fetcher Optional provider HTTP implementation. Defaults to global fetch.
  * @returns The amount expected at the destination and the known bridge, network, and approval costs.
- * @throws BridgeError When the selected provider cannot quote the transfer, required network access is unavailable, or a standalone local private mint omits `circle.privateMintIdentities`.
+ * @throws BridgeError When the selected provider cannot quote the transfer, required network access is unavailable, a standalone local private mint omits `circle.privateMintIdentities`, or a share amount has no authority configured or names assets outside the multiplier's binding.
+ * @throws XstockReadError When a share amount's multiplier is unavailable, expired, pending an issuer update, or lacks a durable store; it is never assumed to be one.
  * @example const result = await quote(registry, clients, { source, destination, amount: '1', recipient })
  */
 export async function quote(
@@ -52,8 +59,9 @@ export async function quote(
 ): Promise<BridgeQuote> {
   // Build the canonical plan before reading live prices. The returned plan is
   // the exact value the caller passes to execution and stores in progress.
+  const request = await resolveAmount(registry, clients, params)
   const transferId = createTransferId()
-  const prepared = { ...prepare(registry, params), ...(transferId ? { transferId } : {}) }
+  const prepared = { ...prepare(registry, request), ...(transferId ? { transferId } : {}) }
   clients = withBridgeContext(clients, 'quote', planSubject(prepared))
   // Pause flags are read alongside the price so a halted route is reported
   // with the quote rather than discovered at execution.
@@ -62,6 +70,16 @@ export async function quote(
     quoteRoute(registry, clients, params, fetcher, prepared),
   ])
   return { ...priced, paused: routeStatus.paused, routeStatus }
+}
+
+/** Reduces a quote request to the raw-unit request `prepare` takes, converting a share amount once. */
+async function resolveAmount(registry: BridgeRegistry, clients: BridgeChainClients, params: QuoteParameters): Promise<PrepareParameters> {
+  const { amount, xstock, circle: _circle, privateMintSecretNonce: _nonce, ...rest } = params
+  if (typeof amount === 'string') return { ...rest, amount }
+  if (rest.xstockShares !== undefined) throw new BridgeError('Pass either amount: { shares } or xstockShares, not both')
+  // Detach nested caller-owned objects before the authority read.
+  const transfer = { ...rest, source: { ...rest.source }, destination: { ...rest.destination }, cctp: rest.cctp && { ...rest.cctp } }
+  return { ...transfer, ...await sizeShareTransfer(registry, clients, transfer, amount, xstock) }
 }
 
 /** Prices a prepared plan through its protocol helper without reading pause flags. */

@@ -32,3 +32,25 @@ proofs automatically. Omit `merkleProof` and supply the matching
 `unshieldFreezelistProofGrant` or `xReserveBurnFreezelistProofGrant` when connecting
 the wallet. Local SDK clients generate and cache the witness instead. See
 [Bridge compliance proofs](../../packages/bridge/README.md#automatic-compliance-proofs).
+
+
+For an xStock payment or DEX flow added to this app, keep record, fee, and
+transaction amounts in raw units. Configure `shieldSwapActions({ xstock: { baseUrl, store } })`
+with the trusted Wallet Services protocol v1 authority and a shared durable
+evidence store. A source multiplier belongs to the mint, independently of the
+connected wallet account. `client.getTokenXstockMultiplier({ token })` with
+`formatXstockShares` displays raw holdings as shares; `client.quote({ amountIn: { shares } })`
+prepares an explicit share swap while leaving the resulting quote in raw units.
+The [canonical demo](../../examples/e2e-demo.ts) shows the conversion boundary.
+
+`client.swap({ quote })` re-checks a share quote's multiplier before the wallet
+is asked to prove and throws `XstockMultiplierChangedError` when the factor or
+debit changed; the dApp MUST then quote again and obtain a new review. A wallet
+proves and broadcasts in one step, so a wallet host MUST enforce its own check
+at its authorization boundary. Missing or expired metadata MUST NOT default to
+factor one. The loyalty program's existing credits and points retain their
+current units. See [xStock amounts](../../packages/dex-utils/README.md#xstock)
+for source identity, storage, and re-check rules.
+
+A share quote also rejects network or API-origin changes during preparation. A
+dApp MUST discard that quote and start again after switching networks.

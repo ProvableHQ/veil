@@ -61,3 +61,20 @@ Store private keys and private-mint secret nonces separately from checkpoints.
 The package README documents the public SDK API. The `/agent` and `/mcp`
 entrypoints expose structured tooling; these Markdown and TypeScript resources
 provide the integration walkthrough.
+
+
+### xStock share amounts
+
+Existing amount inputs remain raw token units, before the xStock UI multiplier.
+For explicit shares, configure `createBridgeClient({ xstock: { baseUrl, store } })`
+and pass shares as the quote amount:
+`bridge.quote({ source, destination, recipient, amount: { shares: '1' } })`.
+It verifies both bridge representations against the authoritative binding and
+returns the usual quote, whose raw plan keeps the original shares and multiplier
+as `xstockShares`.
+`bridge.execute({ plan })` re-checks that multiplier before any wallet interaction
+and, for Aleo sources, again after proving; a changed factor or debit throws
+`XstockMultiplierChangedError`, and the plan and quote MUST be rebuilt and
+reviewed again. Missing, expired, pending-update, or regressed evidence MUST stop
+share conversion; never assume factor one. See
+[`@provablehq/dex-utils`](../../dex-utils/README.md#xstock) for authority and storage rules.
