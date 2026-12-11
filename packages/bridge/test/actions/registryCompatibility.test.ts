@@ -28,15 +28,16 @@ const oldPlan = () => prepare(legacy, {
   amount: '2.5', recipient,
 })
 
+// Labels used only on the unreleased set B branch. No published SDK wrote
+// them, so no fingerprints are kept and every route rejects them.
 describe.each([
-  ['admin owner migration', '2026-12-10.hyperlane-set-b-onchain-owners.1'],
-  ['published owner metadata', '2026-12-09.hyperlane-set-b.1'],
-])('set B %s', (_label, previousVersion) => {
+  ['pre-migration owner', '2026-12-10.hyperlane-set-b-onchain-owners.1'],
+  ['initial', '2026-12-09.hyperlane-set-b.1'],
+])('unreleased set B %s registry label', (_label, previousVersion) => {
   const changed = DEFAULT_BRIDGE_REGISTRY.routes.filter(route => /^hyperlane:aleo\/(hype|paxg|tslax|spyx|qqqx)->/.test(route.id))
-  const changedIds = new Set(changed.map(route => route.id))
 
-  it.each(DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id))('checks prior owner compatibility for %s', routeId => {
-    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, previousVersion, routeId)).toBe(!changedIds.has(routeId))
+  it.each(DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id))('rejects the label for %s', routeId => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, previousVersion, routeId)).toBe(false)
   })
 
   it.each(changed.map(route => route.id))('rejects an old owner plan before building %s', routeId => {
