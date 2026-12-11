@@ -19,12 +19,20 @@ import { STATE_ROOT } from './state-files.js'
  */
 export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore & { close(): Promise<void> } {
   let opening: ReturnType<typeof openPrivateDatabase> | undefined
-  const database = () => opening ??= openPrivateDatabase(join(directory, 'evidence.sqlite')).then(db => {
-    try {
-      db.exec('CREATE TABLE IF NOT EXISTS xstock_evidence (source TEXT PRIMARY KEY, data TEXT NOT NULL)')
-      return db
-    } catch (error) { db.close(); throw error }
-  })
+  const database = () => {
+    if (opening) return opening
+    const attempt = openPrivateDatabase(join(directory, 'evidence.sqlite')).then(db => {
+      try {
+        db.exec('CREATE TABLE IF NOT EXISTS xstock_evidence (source TEXT PRIMARY KEY, data TEXT NOT NULL)')
+        return db
+      } catch (error) { db.close(); throw error }
+    })
+    opening = attempt
+    // Do not remember a failed open: a transient failure, such as lock contention past the
+    // deadline, must not fail every later call. The next call starts a fresh attempt.
+    attempt.catch(() => { if (opening === attempt) opening = undefined })
+    return attempt
+  }
   const legacy = async (source: XstockSource): Promise<XstockEvidenceState> => {
     const name = createHash('sha256').update(xstockSourceKey(source)).digest('hex')
     try {
@@ -67,7 +75,13 @@ export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore 
         throw error
       }
     },
-    async close() { if (opening) { const db = await opening; db.close(); opening = undefined } },
+    async close() {
+      const pending = opening
+      opening = undefined
+      // A failed open left no connection to release, and its error already reached the caller.
+      const db = await pending?.catch(() => undefined)
+      db?.close()
+    },
   }
 }
 

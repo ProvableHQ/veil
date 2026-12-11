@@ -95,6 +95,26 @@ describe('CLI transactional multiplier evidence', () => {
     await expect(client.getXstockMultiplier({ token, forSigning: true })).rejects.toThrow(/regressed/)
     expect((await reopened.read(source)).evidence?.observation.observedSlot).toBe(200)
   })
+  it('opens again after a transient failure and closes cleanly while an open is failing', async () => {
+    const path = await directory()
+    const store = openStore(path)
+    const execute = DatabaseSync.prototype.exec
+    let failures = 2
+    const fault = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (sql) {
+      if (failures > 0) { failures--; throw new Error('injected open failure') }
+      return execute.call(this, sql)
+    })
+    await expect(store.read(source)).rejects.toThrow('injected open failure')
+    // close() during a failing open must not rethrow the open error.
+    const failing = expect(store.read(source)).rejects.toThrow('injected open failure')
+    await expect(store.close()).resolves.toBeUndefined()
+    await failing
+    fault.mockRestore()
+    // The failures were not remembered: the same store opens and commits normally.
+    await store.update(source, state => ({ ...state, revision: 1 }))
+    expect((await store.read(source)).revision).toBe(1)
+    await expect(store.close()).resolves.toBeUndefined()
+  })
   it('refuses active legacy writers and corrupt stored JSON instead of returning empty evidence', async () => {
     const path = await directory()
     const stem = join(path, createHash('sha256').update(xstockSourceKey(source)).digest('hex'))
