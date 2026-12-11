@@ -119,8 +119,8 @@ Do not create a new package for one instrument, issuer, or venue feature.
   those two MUST NOT depend on each other.
 - A consuming SDK builds its own actions on the shared ones and adds only what
   is specific to it. Shield Swap's `quote` and `swap` and the bridge's
-  `prepareShareTransfer` and `execute` call `prepareXstockShares` and
-  `guardXstockShares`, then apply their own token or asset identity check. Do
+  `prepareShareTransfer` and `execute` call `xstockSharesToToken` and
+  `recheckXstockSharesOnBroadcast`, then apply their own token or asset identity check. Do
   not copy a shared lifecycle into a consumer.
 - Vendored protocol schemas and adapted third-party logic stay in the domain's
   `internal/` folder, with the source commit recorded in the domain's README.

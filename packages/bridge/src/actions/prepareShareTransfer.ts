@@ -1,4 +1,4 @@
-import { parseXstockShares, prepareXstockShares, type XstockContext, type XstockFactor, type XstockMultiplier } from '@provablehq/dex-utils/xstock'
+import { parseXstockShares, xstockSharesToToken, type XstockContext, type XstockFactor, type XstockMultiplier } from '@provablehq/dex-utils/xstock'
 import type { BridgeChainClients } from '../connections/resolve.js'
 import { prepare } from './prepare.js'
 import { aleoShareAsset, assertShareAssets, shareAuthority } from './internal/xstockShares.js'
@@ -58,7 +58,7 @@ export async function prepareShareTransfer(registry: BridgeRegistry, clients: Br
     sized = { amount: parseXstockShares(shares, supplied), multiplier: { ...supplied } }
   } else {
     const authority = shareAuthority(registry, clients, asset, probe.route.environment, xstock)
-    sized = await prepareXstockShares(authority.client, { token, shares, xstock: authority.xstock })
+    sized = await xstockSharesToToken(authority.client, { token, shares, xstock: authority.xstock })
     assertShareAssets(registry, probe.sourceAsset, probe.destinationAsset, sized.multiplier)
   }
   const amount = formatDecimalAmount(sized.amount, probe.sourceAsset.decimals)

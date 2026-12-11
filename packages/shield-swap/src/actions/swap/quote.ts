@@ -3,7 +3,7 @@ import type { ApiClient } from '../../api/client.js'
 import { SHIELD_SWAP } from '../../constants.js'
 import { tokenData, type TokenInfo } from '../../utils/tokens.js'
 import { formatUnits, parseUnits } from '../../utils/units.js'
-import { prepareXstockShares, type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShares } from '@provablehq/dex-utils/xstock'
+import { xstockSharesToToken, type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShares } from '@provablehq/dex-utils/xstock'
 import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
 import { assertQuote, assertQuoteAmount, assertQuoteSlippage, quoteNetwork } from './internal.js'
 
@@ -147,7 +147,7 @@ export async function quote(client: Client, params: QuoteParameters): Promise<Sw
     // Reject a supplied multiplier for another token before any conversion.
     if (supplied) assertTokenMultiplier(from, network, supplied)
     // Apply the multiplier exactly once; every amount after this line is raw.
-    const sized = await prepareXstockShares(client, { token: getXstockTokenKey(from), shares, multiplier: supplied, xstock: params.xstock })
+    const sized = await xstockSharesToToken(client, { token: getXstockTokenKey(from), shares, multiplier: supplied, xstock: params.xstock })
     if (quoteNetwork(client) !== network || api.baseUrl !== origin) throw new Error('Quote network or API origin changed during share preparation')
     assertTokenMultiplier(from, network, sized.multiplier)
     amountIn = sized.amount

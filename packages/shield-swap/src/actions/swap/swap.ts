@@ -1,4 +1,4 @@
-import { guardXstockShares, type XstockContext } from '@provablehq/dex-utils/xstock'
+import { recheckXstockSharesOnBroadcast, type XstockContext } from '@provablehq/dex-utils/xstock'
 import type { SwapQuote } from './quote.js'
 import { assertQuote, prepareQuote, executionQuote, assertExecutionQuote, swapContextGuard, executeWithTokenRecord } from './internal.js'
 import { swapMultiHop, type MultiHopSwapHandle } from './swapMultiHop.js'
@@ -287,7 +287,7 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
       // The chain only sees raw units, so nothing on chain can catch a stale multiplier. Confirm
       // the reviewed factor still yields the quoted debit before proving, then once more at the
       // prepared checkpoint, which core awaits before saving or broadcasting the transaction.
-      options.onProgress = await guardXstockShares(client, {
+      options.onProgress = await recheckXstockSharesOnBroadcast(client, {
         ...q.xstockShares,
         amount: q.amountIn,
         token: getXstockTokenKey(q.from),

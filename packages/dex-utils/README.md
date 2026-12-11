@@ -71,12 +71,12 @@ An SDK or application composing its own transaction uses them directly.
 
 ```ts
 // 1. Size the raw amount. Keep `shares` and `multiplier` with it as plain data.
-const { amount, shares, multiplier } = await client.prepareXstockShares({
+const { amount, shares, multiplier } = await client.xstockSharesToToken({
   token: 'shield_arc22_nvdax.aleo', shares: '1',
 })
 
 // 2. Confirm before signing, and again before broadcast.
-const onProgress = await client.guardXstockShares({ shares, multiplier, amount })
+const onProgress = await client.recheckXstockSharesOnBroadcast({ shares, multiplier, amount })
 
 // 3. Write with the raw amount and the guarded progress handler.
 await client.writeContract({ ...request, onProgress })
@@ -84,9 +84,9 @@ await client.writeContract({ ...request, onProgress })
 
 | Action | What it does |
 | --- | --- |
-| `prepareXstockShares` | Reads a signing-grade multiplier (or takes one) and returns `{ amount, shares, multiplier }`. |
-| `confirmXstockShares` | Re-reads the authority. Returns the latest reading, or throws `XstockMultiplierChangedError` when the factor or the rounded debit changed. |
-| `guardXstockShares` | Runs `confirmXstockShares` now and returns a progress handler that runs it again at `transaction-prepared`, before a local account broadcasts. |
+| `xstockSharesToToken` | Reads a signing-grade multiplier (or takes one) and returns `{ amount, shares, multiplier }`. |
+| `assertXstockMultiplierIsCurrent` | Re-reads the authority. Returns the latest reading, or throws `XstockMultiplierChangedError` when the factor or the rounded debit changed. |
+| `recheckXstockSharesOnBroadcast` | Runs `assertXstockMultiplierIsCurrent` now and returns a progress handler that runs it again at `transaction-prepared`, before a local account broadcasts. |
 | `checkXstockMultiplier` | The non-throwing form: reports `{ current, latest }` for a multiplier alone. |
 
 `{ shares, multiplier }` is the `XstockShares` type. Shield Swap attaches it to
@@ -99,7 +99,7 @@ and obtain a new review. A wallet account proves and broadcasts in one step, so
 it gets the first confirmation only; a wallet host enforces its own check at
 its authorization boundary.
 
-`guardXstockShares` takes an optional `check(latest)` for the host's own
+`recheckXstockSharesOnBroadcast` takes an optional `check(latest)` for the host's own
 identity rule, such as "this reading still names the token being swapped". It
 runs on every fresh reading and vetoes by throwing.
 

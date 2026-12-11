@@ -375,12 +375,12 @@ export { rebalanceInventory, type RebalanceInventoryParameters } from './actions
 // xStock shares convert only at explicit boundaries; transaction amounts remain raw.
 export {
   formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
-  checkXstockMultiplier, prepareXstockShares, confirmXstockShares, guardXstockShares, createXstockContext,
+  checkXstockMultiplier, xstockSharesToToken, assertXstockMultiplierIsCurrent, recheckXstockSharesOnBroadcast, createXstockContext,
 } from '@provablehq/dex-utils/xstock'
 export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError } from '@provablehq/dex-utils/xstock'
 export type {
   XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockReadFailure,
-  PrepareXstockSharesParameters, PrepareXstockSharesReturnType, ConfirmXstockSharesParameters, GuardXstockSharesParameters,
+  XstockSharesToTokenParameters, XstockSharesToTokenReturnType, AssertXstockMultiplierIsCurrentParameters, RecheckXstockSharesOnBroadcastParameters,
   XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource,
   CheckXstockMultiplierParameters, CheckXstockMultiplierReturnType,
 } from '@provablehq/dex-utils/xstock'

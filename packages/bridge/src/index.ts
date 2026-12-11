@@ -230,7 +230,7 @@ export type { VerulinkQuote, VerulinkExecution } from './types/verulink.js'
 // Shares convert only at explicit UI boundaries; transaction amounts remain raw.
 export {
   xstockActions, getXstockMultiplier, checkXstockMultiplier, createXstockContext,
-  prepareXstockShares, confirmXstockShares, guardXstockShares,
+  xstockSharesToToken, assertXstockMultiplierIsCurrent, recheckXstockSharesOnBroadcast,
   formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
   emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError,
 } from '@provablehq/dex-utils/xstock'

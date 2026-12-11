@@ -5,7 +5,7 @@ import { getXstockMultiplier } from './getXstockMultiplier.js'
 import type { XstockActionClient } from './internal.js'
 
 /**
- * Names the share quantity to size a raw amount from.
+ * Names the share quantity to convert to a raw token amount.
  * @property token Aleo token program, such as `shield_arc22_nvdax.aleo`, optionally with a
  *   `/index` suffix. Used to read the multiplier; ignored when one is supplied.
  * @property shares Positive decimal share quantity of at most 1024 characters.
@@ -14,9 +14,9 @@ import type { XstockActionClient } from './internal.js'
  *   already reviewed the factor; no authority request is made.
  * @property xstock Authority wiring. Defaults to the client's, attached by xstockActions.
  * @example
- * const params: PrepareXstockSharesParameters = { token: 'shield_arc22_nvdax.aleo', shares: '1' }
+ * const params: XstockSharesToTokenParameters = { token: 'shield_arc22_nvdax.aleo', shares: '1' }
  */
-export type PrepareXstockSharesParameters = {
+export type XstockSharesToTokenParameters = {
   token: string
   shares: string
   multiplier?: XstockMultiplier | XstockFactor | undefined
@@ -27,16 +27,17 @@ export type PrepareXstockSharesParameters = {
  * Carries a share-sized raw amount with the share input that produced it.
  * @property amount Positive u128 atomic debit as a bigint, rounded down.
  * @example
- * const { amount, shares, multiplier }: PrepareXstockSharesReturnType = await prepareXstockShares(client, { token, shares: '1' })
+ * const { amount, shares, multiplier }: XstockSharesToTokenReturnType = await xstockSharesToToken(client, { token, shares: '1' })
  */
-export type PrepareXstockSharesReturnType = XstockShares & { amount: bigint }
+export type XstockSharesToTokenReturnType = XstockShares & { amount: bigint }
 
 /**
- * Sizes a raw token amount from displayed xStock shares.
+ * Converts displayed xStock shares to the raw token amount to spend.
  * Applies the multiplier exactly once. Keep the returned `shares` and `multiplier` with the
- * amount as plain data and pass all three to confirmXstockShares or guardXstockShares before
- * signing. Reads the authority and commits evidence unless a multiplier is supplied; requires a
- * durable store for that read. Does not sign, prove, or submit.
+ * amount as plain data and pass all three to assertXstockMultiplierIsCurrent or
+ * recheckXstockSharesOnBroadcast before signing. Reads the authority and commits evidence
+ * unless a multiplier is supplied; requires a durable store for that read. Does not sign,
+ * prove, or submit.
  * @param client Client whose transport names the Aleo network; extended with xstockActions or
  *   paired with `params.xstock`. Unused when a multiplier is supplied.
  * @param params Token, share quantity, and optional multiplier.
@@ -45,9 +46,9 @@ export type PrepareXstockSharesReturnType = XstockShares & { amount: bigint }
  *   or lacks a durable store; a missing multiplier is never factor one. Throws when the shares
  *   are invalid, below one atomic unit, or exceed u128.
  * @example
- * const { amount, shares, multiplier } = await prepareXstockShares(client, { token: 'shield_arc22_nvdax.aleo', shares: '1' })
+ * const { amount, shares, multiplier } = await xstockSharesToToken(client, { token: 'shield_arc22_nvdax.aleo', shares: '1' })
  */
-export async function prepareXstockShares(client: XstockActionClient, params: PrepareXstockSharesParameters): Promise<PrepareXstockSharesReturnType> {
+export async function xstockSharesToToken(client: XstockActionClient, params: XstockSharesToTokenParameters): Promise<XstockSharesToTokenReturnType> {
   // Snapshot caller-owned input before awaiting so later mutation cannot alter the amount.
   const { token, shares, xstock } = params
   const multiplier = params.multiplier

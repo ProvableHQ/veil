@@ -104,7 +104,7 @@ export function parseXstockShares(shares: string, multiplier: XstockMultiplier |
 /**
  * Reports whether a raw amount is exactly what a share input rounds to under its multiplier.
  * Checks arithmetic only: a reading's validity window is ignored, because freshness is
- * confirmed against the authority by confirmXstockShares. Computes without contacting a network.
+ * confirmed against the authority by assertXstockMultiplierIsCurrent. Computes without contacting a network.
  * @param params The share input, its multiplier, and the atomic amount as a bigint (u128).
  * @returns True when the shares round down to exactly `amount`.
  * @throws When the shares or multiplier are malformed.

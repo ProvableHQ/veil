@@ -27,7 +27,7 @@ import { parseDecimalAmount } from '../utils/units.js'
 import { resolvePrivateMintAddressCommitment } from './internal/privateMintIdentity.js'
 import { resolveCircleOptions } from './internal/circleOptions.js'
 import { findXReservePrivateMintIdentity } from '../utils/xreservePrivateMintStore.js'
-import { guardXstockShares } from '@provablehq/dex-utils/xstock'
+import { recheckXstockSharesOnBroadcast } from '@provablehq/dex-utils/xstock'
 import { aleoShareAsset, assertShareAssets, shareAuthority, sharePlan } from './internal/xstockShares.js'
 
 type DeliveryVerification = {
@@ -128,7 +128,7 @@ export async function execute(
     const shares = sharePlan(registry, plan.sourceAsset, plan.destinationAsset, plan.amountIn, plan.xstockShares!)
     const { asset, token } = aleoShareAsset(registry, plan.sourceAsset, plan.destinationAsset)
     const authority = shareAuthority(registry, clients, asset, plan.route.environment, params.xstock)
-    const onProgress = await guardXstockShares(authority.client, {
+    const onProgress = await recheckXstockSharesOnBroadcast(authority.client, {
       ...shares,
       amount: parseDecimalAmount(plan.amountIn, plan.sourceAsset.decimals),
       token,
