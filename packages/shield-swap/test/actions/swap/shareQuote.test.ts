@@ -81,7 +81,7 @@ describe('quote with xStock shares', () => {
   })
   it('accepts a reading the caller fetched by symbol and rejects one for another token', async () => {
     const { client } = setup()
-    const multiplier = await client.getXstockMultiplier({ token: 'NVDAx' })
+    const multiplier = await client.getTokenXstockMultiplier({ token: 'NVDAx' })
     expect(multiplier.value).toBe('1.25')
     expect((await client.quote({ ...share, amountIn: { shares: '2', multiplier } })).amountIn).toBe(160000000n)
     await expect(client.quote({ ...share, amountIn: { shares: '2', multiplier: { ...multiplier, token: 'other.aleo/0' } } })).rejects.toThrow(/different token/)
@@ -89,7 +89,7 @@ describe('quote with xStock shares', () => {
   it('requires configured authority wiring and never assumes factor one', async () => {
     const { client, route } = setup({ configured: false })
     await expect(client.quote(share)).rejects.toThrow(/No xStock authority configured/)
-    await expect(client.getXstockMultiplier({ token: 'NVDAx' })).rejects.toThrow(/No xStock authority configured/)
+    await expect(client.getTokenXstockMultiplier({ token: 'NVDAx' })).rejects.toThrow(/No xStock authority configured/)
     expect(route).not.toHaveBeenCalled()
   })
   it('rejects a token without an underlying program, conflicting decimals, and dust before routing', async () => {

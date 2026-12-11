@@ -32,7 +32,7 @@ export async function main(argv: string[]): Promise<void> {
     const token = await client.tokenData(args.token as string)
     if (args.raw !== undefined && !/^\d+$/.test(args.raw as string)) throw new Error('--raw requires an unsigned integer')
     // A share debit sizes a transaction, so it needs a signing-grade reading; display does not.
-    const multiplier = await client.getXstockMultiplier({ token: token.id, forSigning: args.shares !== undefined })
+    const multiplier = await client.getTokenXstockMultiplier({ token: token.id, forSigning: args.shares !== undefined })
     const atomic = args.shares !== undefined ? parseXstockShares(args.shares as string, multiplier) : BigInt(args.raw as string)
     if (args.shares !== undefined) {
       const held = (await client.getBalances({ tokens: [token.id] }))[token.id]?.private ?? 0n

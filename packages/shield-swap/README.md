@@ -1546,7 +1546,7 @@ A caller that sourced the factor itself passes it in:
 `amountIn: { shares: '1', multiplier: { value: '1.25', decimals: 8 } }`. The
 swap still confirms it against the authority.
 
-`client.getXstockMultiplier({ token })` accepts a symbol, token id, or program
+`client.getTokenXstockMultiplier({ token })` accepts a symbol, token id, or program
 id and returns the reading for display. `formatXstockShares(raw, multiplier)`
 renders balances, position amounts, collectable fees, and claim outputs with the
 same factor, exactly once. This leaves raw balance fields and liquidity

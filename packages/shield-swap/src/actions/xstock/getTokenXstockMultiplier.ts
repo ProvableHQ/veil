@@ -15,9 +15,9 @@ import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
  *   client's API; not consulted for a program id.
  * @property xstock Authority wiring. Defaults to the decorated client's `xstock` configuration.
  * @example
- * const params: GetXstockMultiplierParameters = { token: 'NVDAx' }
+ * const params: GetTokenXstockMultiplierParameters = { token: 'NVDAx' }
  */
-export type GetXstockMultiplierParameters = {
+export type GetTokenXstockMultiplierParameters = {
   token: string
   forSigning?: boolean
   api?: ApiClient
@@ -35,10 +35,10 @@ export type GetXstockMultiplierParameters = {
  *   the authority binding, or XstockReadError reports unusable evidence. A missing multiplier
  *   is never reported as factor one.
  * @example
- * const multiplier = await getXstockMultiplier(client, { token: 'NVDAx', api, xstock })
+ * const multiplier = await getTokenXstockMultiplier(client, { token: 'NVDAx', api, xstock })
  * const shares = formatXstockShares(balance.private, multiplier)
  */
-export async function getXstockMultiplier(client: Client, params: GetXstockMultiplierParameters): Promise<XstockMultiplier> {
+export async function getTokenXstockMultiplier(client: Client, params: GetTokenXstockMultiplierParameters): Promise<XstockMultiplier> {
   // A program id already names the binding; symbols and ids need DEX metadata first.
   if (/\.aleo(?:\/\d+)?$/.test(params.token)) {
     return readXstockMultiplier(client, { token: params.token, forSigning: params.forSigning, xstock: params.xstock })
