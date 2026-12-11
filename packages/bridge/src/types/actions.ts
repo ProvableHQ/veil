@@ -1,4 +1,4 @@
-import type { XstockContext } from '@provablehq/dex-utils/xstock'
+import type { XstockContext, XstockShareAmount } from '@provablehq/dex-utils/xstock'
 import type { EvmCctpTransferQuote, EvmCctpTransferExecution } from './cctp.js'
 import type { ProvingProgressHandler, TransactionInput } from '@provablehq/veil-core'
 import type { ComplianceProofs } from './compliance.js'
@@ -73,10 +73,14 @@ export type CircleRecoveryOptions = Pick<CircleOptions, 'approvalReplacement'>
  * The same source, destination, amount, and recipient become the plan returned
  * with the quote, so the caller can execute exactly what was priced.
  *
+ * @property amount Decimal string in raw token units, before any xStock UI multiplier, or `{ shares }` in displayed xStock shares. Shares are converted once and recorded on the plan as `xstockShares`.
+ * @property xstock Multiplier authority wiring, consulted only for a share amount without a supplied multiplier. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  * @property circle Circle-specific options: the identity store, a reserved commitment, a wallet preparation, or the legacy secret nonce for a private xReserve mint.
  * @property privateMintSecretNonce Legacy secret Aleo scalar committed by a private xReserve deposit.
  */
-export type QuoteParameters = PrepareParameters & {
+export type QuoteParameters = Omit<PrepareParameters, 'amount'> & {
+  amount: string | XstockShareAmount
+  xstock?: XstockContext | undefined
   circle?: QuoteCircleOptions | undefined
   /** @deprecated Use `circle.privateMintSecretNonce`. Removed in the next major release. */
   privateMintSecretNonce?: string | undefined

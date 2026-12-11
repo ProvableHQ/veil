@@ -248,7 +248,7 @@ export { burn, type BurnParameters, type BurnReturnType } from './actions/liquid
 export { pickInsertHint, type PickInsertHintParameters } from './utils/tick-hints.js'
 export { resolveDexImports, type ResolveDexImportsParameters } from './utils/imports.js'
 export { tokenData, listTokens, type TokenInfo } from './utils/tokens.js'
-export { quote, type QuoteParameters, type SwapQuote, type SwapQuoteHop, type XstockShareAmount } from './actions/swap/quote.js'
+export { quote, type QuoteParameters, type SwapQuote, type SwapQuoteHop } from './actions/swap/quote.js'
 export { planSwap, type SwapPlan, type PlanSwapParameters } from './actions/swap/planSwap.js'
 export { parseUnits, formatUnits } from './utils/units.js'
 
@@ -379,7 +379,7 @@ export {
 } from '@provablehq/dex-utils/xstock'
 export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError } from '@provablehq/dex-utils/xstock'
 export type {
-  XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockReadFailure,
+  XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockShareAmount, XstockReadFailure,
   XstockSharesToTokenParameters, XstockSharesToTokenReturnType, AssertXstockMultiplierIsCurrentParameters, RecheckXstockSharesOnBroadcastParameters,
   XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource,
   CheckXstockMultiplierParameters, CheckXstockMultiplierReturnType,

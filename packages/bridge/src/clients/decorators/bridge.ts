@@ -1,6 +1,5 @@
 import { createXstockContext, type XstockActionsConfig } from '@provablehq/dex-utils/xstock'
 import { execute } from '../../actions/execute.js'
-import { prepareShareTransfer, type PrepareShareTransferParameters } from '../../actions/prepareShareTransfer.js'
 import { getRouteStatus } from '../../actions/getRouteStatus.js'
 import { quote } from '../../actions/quote.js'
 import { complete } from '../../actions/complete.js'
@@ -11,7 +10,7 @@ import { wait } from '../../actions/wait.js'
 import { shield } from '../../actions/shield.js'
 import { unshield } from '../../actions/unshield.js'
 import type { BridgeChainClients } from '../../connections/resolve.js'
-import type { BridgePlan, BridgeProgress, BridgeReceipt, BridgeRegistry } from '../../types/protocol.js'
+import type { BridgeProgress, BridgeReceipt, BridgeRegistry } from '../../types/protocol.js'
 import type { CompleteParameters, ExecuteParameters, GetRouteStatusParameters, GetStatusParameters, QuoteParameters, RecoverParameters, ResumeParameters, WaitParameters, BridgeExecution, BridgeQuote, BridgeRouteStatus } from '../../types/actions.js'
 import type { AleoPrivacyExecution, ShieldParameters, UnshieldParameters } from '../../types/aleo.js'
 import {
@@ -54,7 +53,6 @@ export type BridgeActionsConfig = {
 export type BridgeActions = {
   getRouteStatus: (params: GetRouteStatusParameters) => Promise<BridgeRouteStatus>
   quote: (params: QuoteParameters) => Promise<BridgeQuote>
-  prepareShareTransfer: (params: PrepareShareTransferParameters) => Promise<BridgePlan>
   execute: (params: ExecuteParameters) => Promise<BridgeExecution>
   getStatus: (params: GetStatusParameters) => Promise<BridgeReceipt>
   complete: (params: CompleteParameters) => Promise<BridgeExecution>
@@ -82,14 +80,13 @@ export function bridgeActions(config: BridgeActionsConfig): BridgeActions {
       privateMintIdentities: params.circle?.privateMintIdentities ?? privateMintIdentities,
     },
   })
-  // Built once so every share plan and re-check shares one evidence store.
+  // Built once so every share quote and recheck shares one evidence store.
   const xstock = config.xstock ? createXstockContext(config.xstock) : undefined
   return {
     // Every closure injects the same validated route catalog and
     // registry-keyed clients, preventing per-action configuration drift.
     getRouteStatus: async (params) => getRouteStatus(config.registry, config.clients, params),
-    quote: async (params) => quote(config.registry, config.clients, withStore(params), config.fetch),
-    prepareShareTransfer: async (params) => prepareShareTransfer(config.registry, config.clients, { ...params, xstock: params.xstock ?? xstock }),
+    quote: async (params) => quote(config.registry, config.clients, withStore({ ...params, xstock: params.xstock ?? xstock }), config.fetch),
     execute: async (params) => execute(config.registry, config.clients, withStore({ ...params, xstock: params.xstock ?? xstock }), config.fetch),
     getStatus: async (params) => getStatus(config.registry, config.clients, config.fetch, params),
     complete: async (params) => complete(config.registry, config.clients, withStore(params), config.fetch),

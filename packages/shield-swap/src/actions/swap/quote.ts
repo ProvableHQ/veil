@@ -3,7 +3,7 @@ import type { ApiClient } from '../../api/client.js'
 import { SHIELD_SWAP } from '../../constants.js'
 import { tokenData, type TokenInfo } from '../../utils/tokens.js'
 import { formatUnits, parseUnits } from '../../utils/units.js'
-import { xstockSharesToToken, type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShares } from '@provablehq/dex-utils/xstock'
+import { xstockSharesToToken, type XstockContext, type XstockShareAmount, type XstockShares } from '@provablehq/dex-utils/xstock'
 import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
 import { assertQuote, assertQuoteAmount, assertQuoteSlippage, quoteNetwork } from './internal.js'
 
@@ -57,21 +57,6 @@ export type SwapQuote = {
   readonly protocolRevision: number
   readonly protocolConfigObservedBlock?: number
   readonly xstockShares?: XstockShares
-}
-
-/**
- * Gives a quote's input amount in displayed xStock shares.
- * @property shares Positive decimal share quantity of at most 1024 characters; rounded down to
- *   atomic units exactly once.
- * @property multiplier Reading or `{ value, decimals }` factor to size the amount with. Defaults
- *   to a fresh signing-grade reading from the configured authority. Supply one when the caller
- *   sourced or already reviewed the factor; `swap` still re-checks it before signing.
- * @example
- * const amountIn: XstockShareAmount = { shares: '1.5' }
- */
-export type XstockShareAmount = {
-  shares: string
-  multiplier?: XstockMultiplier | XstockFactor
 }
 
 /**

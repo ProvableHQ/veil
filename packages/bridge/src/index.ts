@@ -235,8 +235,6 @@ export {
   emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError,
 } from '@provablehq/dex-utils/xstock'
 export type {
-  XstockActions, XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares,
+  XstockActions, XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockShareAmount,
   XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource, XstockReadFailure,
 } from '@provablehq/dex-utils/xstock'
-export { prepareShareTransfer } from './actions/prepareShareTransfer.js'
-export type { PrepareShareTransferParameters } from './actions/prepareShareTransfer.js'

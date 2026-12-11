@@ -66,7 +66,7 @@ store it fails with `persistence-required`.
 
 A transaction sized from shares goes through three steps. These are the
 building blocks under Shield Swap's `quote({ amountIn: { shares } })` and
-`swap({ quote })`, and under the bridge's `prepareShareTransfer` and `execute`.
+`swap({ quote })`, and under the bridge's `quote({ amount: { shares } })` and `execute`.
 An SDK or application composing its own transaction uses them directly.
 
 ```ts

@@ -64,9 +64,11 @@ provide the integration walkthrough.
 
 Existing amount inputs remain raw token units, before the xStock UI multiplier.
 For explicit shares, configure `createBridgeClient({ xstock: { baseUrl, store } })`
-and call `bridge.prepareShareTransfer({ source, destination, recipient, shares })`.
+and pass shares as the quote amount:
+`bridge.quote({ source, destination, recipient, amount: { shares: '1' } })`.
 It verifies both bridge representations against the authoritative binding and
-returns a raw plan whose `xstockShares` keeps the original shares and multiplier.
+returns the usual quote, whose raw plan keeps the original shares and multiplier
+as `xstockShares`.
 `bridge.execute({ plan })` re-checks that multiplier before any wallet interaction
 and, for Aleo sources, again after proving; a changed factor or debit throws
 `XstockMultiplierChangedError`, and the plan and quote MUST be rebuilt and

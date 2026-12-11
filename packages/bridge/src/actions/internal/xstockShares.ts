@@ -1,9 +1,13 @@
 import type { Client } from '@provablehq/veil-core'
-import { verifyXstockShares, type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShares } from '@provablehq/dex-utils/xstock'
+import {
+  parseXstockShares, verifyXstockShares, xstockSharesToToken,
+  type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShareAmount, type XstockShares,
+} from '@provablehq/dex-utils/xstock'
 import { requireAleoClient, type BridgeChainClients } from '../../connections/resolve.js'
 import { BridgeError } from '../../errors/bridgeErrors.js'
-import type { BridgeRegistry, ProtocolBridgeAsset } from '../../types/protocol.js'
-import { parseDecimalAmount } from '../../utils/units.js'
+import type { BridgeRegistry, PrepareParameters, ProtocolBridgeAsset } from '../../types/protocol.js'
+import { formatDecimalAmount, parseDecimalAmount } from '../../utils/units.js'
+import { prepare } from '../prepare.js'
 
 /**
  * Finds the Aleo representation of an xStock transfer and its canonical token program.
@@ -61,4 +65,36 @@ export function shareAuthority(
   }
   if (client.transport?.config.network !== environment) throw new BridgeError('The Aleo client network does not match the transfer route')
   return { client, xstock }
+}
+
+/**
+ * Converts a share amount on a transfer request into the raw amount and share data `prepare` takes.
+ * Both bridge representations are matched against the multiplier's binding, never a symbol.
+ * Reads the authority and commits evidence unless a multiplier is supplied.
+ */
+export async function sizeShareTransfer(
+  registry: BridgeRegistry, clients: BridgeChainClients, transfer: Omit<PrepareParameters, 'amount' | 'xstockShares'>,
+  input: XstockShareAmount, override: XstockContext | undefined,
+): Promise<{ amount: string; xstockShares: XstockShares }> {
+  if (!input || typeof input.shares !== 'string') throw new BridgeError('amount must be a decimal string of raw token units or { shares }')
+  // Snapshot caller-owned input before awaiting so later mutation cannot alter the transfer.
+  const { shares, multiplier: supplied } = { ...input }
+  // Resolve and validate the ordinary route before requesting multiplier evidence.
+  const probe = prepare(registry, { ...transfer, amount: '1' })
+  const { asset, token } = aleoShareAsset(registry, probe.sourceAsset, probe.destinationAsset)
+  // Apply the multiplier exactly once; the plan and every later stage use raw units.
+  let sized: { amount: bigint; multiplier: XstockMultiplier | XstockFactor }
+  if (supplied) {
+    // A supplied multiplier needs no authority read.
+    assertShareAssets(registry, probe.sourceAsset, probe.destinationAsset, supplied)
+    sized = { amount: parseXstockShares(shares, supplied), multiplier: { ...supplied } }
+  } else {
+    const authority = shareAuthority(registry, clients, asset, probe.route.environment, override)
+    sized = await xstockSharesToToken(authority.client, { token, shares, xstock: authority.xstock })
+    assertShareAssets(registry, probe.sourceAsset, probe.destinationAsset, sized.multiplier)
+  }
+  return {
+    amount: formatDecimalAmount(sized.amount, probe.sourceAsset.decimals),
+    xstockShares: { shares, multiplier: sized.multiplier },
+  }
 }

@@ -300,7 +300,7 @@ export type CctpOptions = {
  * @property mintMode Aleo mint transition selected for xReserve delivery. Defaults to `public`.
  * @property privateRecipient Deprecated alias for `mintMode: 'private'`. Defaults to false.
  * @property xstockShares Share input that `amount` was derived from, as returned on a plan by
- *   `prepareShareTransfer`. Omitted by default. When present it must reproduce `amount` exactly,
+ *   `quote` for a share amount. Omitted by default. When present it must reproduce `amount` exactly,
  *   and `execute` re-checks its multiplier before signing.
  *
  * @example

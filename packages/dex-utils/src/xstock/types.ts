@@ -25,6 +25,18 @@ export type XstockFactor = Readonly<{ value: string; decimals: number }>;
 export type XstockShares = Readonly<{ shares: string; multiplier: XstockMultiplier | XstockFactor }>;
 
 /**
+ * States an amount in displayed xStock shares, for an action that also accepts raw units.
+ * @property shares Positive decimal share quantity of at most 1024 characters; rounded down to
+ *   atomic units exactly once.
+ * @property multiplier Reading or `{ value, decimals }` factor to size the amount with. Defaults
+ *   to a fresh signing-grade reading from the configured authority. Supply one when the caller
+ *   sourced or already reviewed the factor; the action that signs still rechecks it.
+ * @example
+ * const amount: XstockShareAmount = { shares: '1.5' }
+ */
+export type XstockShareAmount = { shares: string; multiplier?: XstockMultiplier | XstockFactor | undefined };
+
+/**
  * Carries one authoritative multiplier reading as plain, JSON-serializable data.
  * Returned by getXstockMultiplier; safe to store, send to another process, and pass back
  * to checkXstockMultiplier or the share helpers. Times use Unix seconds.
