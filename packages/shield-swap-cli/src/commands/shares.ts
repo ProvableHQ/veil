@@ -1,4 +1,4 @@
-import { formatXstockShares, formatUnits, getXstockTokenContext, parseXstockShares } from '@provablehq/shield-swap-sdk'
+import { formatXstockShares, formatUnits, getXstockTokenContext, prepareXstockTokenAmount } from '@provablehq/shield-swap-sdk'
 import { loadSession } from '../session.js'
 import { loadXstocks } from '../xstocks.js'
 import { flags, output, run, fail } from '../shared.js'
@@ -6,21 +6,20 @@ import { flags, output, run, fail } from '../shared.js'
 const USAGE = `shield-swap shares — explicitly convert between xStock shares and raw units
 
   --token <symbol|id>          required xStock token
-  --shares <decimal>           convert shares to atomic units at the current multiplier
+  --shares <decimal>           prepare a share debit against the account's private balance
   --raw <integer>              display this atomic quantity as shares (instead of --shares)
   --network <testnet|mainnet>   default testnet
-  --json                      include the exact observation and atomic amount
+  --json                      include the exact observation and raw debit
 
-Requires SHIELD_SWAP_XSTOCK_API_URL and Node 22.13+. Reads metadata only; checks no balance and submits nothing.
+Requires SHIELD_SWAP_XSTOCK_API_URL and Node 22.13+. Reads metadata and balances; submits nothing.
 Existing amount flags in trading and liquidity commands remain raw token units.`
 
 /**
  * Runs explicit share conversion for swap, liquidity, and inventory inputs.
- * Converts at the current multiplier without checking any balance; this conversion is not a
- * signing authorization, and swaps re-derive their own debit from the share input.
+ * Retains original share input for review; this conversion is not a signing authorization.
  * @param argv Arguments following the shares subcommand.
  * @returns Resolves after printing shares, atomic units, and raw token units.
- * @throws When flags, authoritative metadata, or source storage are invalid.
+ * @throws When flags, authoritative metadata, source storage, or spendability are invalid.
  * @example
  * await main(['--token', 'NVDAx', '--shares', '1', '--network', 'mainnet', '--json'])
  */
@@ -34,11 +33,12 @@ export async function main(argv: string[]): Promise<void> {
     try {
       const { client, network } = await loadSession({ network: args.network as string | undefined })
       const token = await client.tokenData(args.token as string)
-      const context = await getXstockTokenContext({ token, xstocks, network })
-      // Conversion only: no balance check, since the result may size a public or liquidity amount.
-      const atomic = args.shares !== undefined ? parseXstockShares(args.shares as string, context) : BigInt(args.raw as string)
+      const intent = args.shares !== undefined ? await prepareXstockTokenAmount({ token, xstocks, network, shares: args.shares as string,
+        spendableAtomic: (await client.getBalances({ tokens: [token.id] }))[token.id]?.private ?? 0n }) : undefined
+      const context = intent?.context ?? await getXstockTokenContext({ token, xstocks, network })
+      const atomic = intent?.atomicAmount ?? BigInt(args.raw as string)
       output({ network, token: token.id, shares: formatXstockShares(atomic, context), atomic,
-        rawTokenUnits: formatUnits(atomic, token.decimals), context }, (data) => {
+        rawTokenUnits: formatUnits(atomic, token.decimals), intent, context }, (data) => {
         console.log(`${data.shares} ${token.symbol} shares`)
         console.log(`${data.rawTokenUnits} raw token units (${data.atomic} atomic units)`)
       })

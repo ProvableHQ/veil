@@ -46,13 +46,6 @@ describe('CLI share conversion and balances', () => {
     expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ shares: '1', atomic: 80000000n, rawTokenUnits: '0.8' })
     expect(xstocks.close).toHaveBeenCalledOnce()
   })
-  it('converts shares without requiring a covering private balance', async () => {
-    const session = await loadSession()
-    vi.spyOn(session.client, 'getBalances').mockResolvedValue({})
-    vi.mocked(loadXstocks).mockReturnValue(closable(setup().client))
-    await shares(['--token', 'NVDAx', '--shares', '1', '--network', 'mainnet', '--json'])
-    expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ atomic: 80000000n })
-  })
   it('rejects a malformed --raw amount before loading the session', async () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => { throw new Error(`exit ${code}`) }) as any)
     vi.spyOn(console, 'error').mockImplementation(() => {})
