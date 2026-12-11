@@ -132,7 +132,12 @@ export async function manageRecordSpend<T>(client: Client, params: {
         }
         await config.store.update(scope, entry.id, { status: 'prepared', transactionId: event.transactionId,
           transaction: event.transaction, feeMicrocredits: fee.toString() })
+        // Await the caller's checkpoint before counting the spend as prepared. A local
+        // build broadcasts only after this handler returns, so a caller veto here must
+        // cancel the saved transaction; otherwise recovery could rebroadcast it later.
+        await params.onProgress?.(event)
         prepared = true
+        return
       } else if (event.type === 'transaction-submitted') {
         // Mark submission before awaiting storage; a storage failure must not
         // release inputs that may already have been accepted by the network.
@@ -148,7 +153,7 @@ export async function manageRecordSpend<T>(client: Client, params: {
     // Local build paths never broadcast before transaction-prepared. Wallets may
     // have submitted even if their response was lost, so their reservations remain.
     if (!prepared && !submitted && client.account?.type === 'local') {
-      await config.store.update(scope, entry.id, { status: 'cancelled' })
+      await config.store.update(scope, entry.id, { status: 'cancelled', transaction: undefined })
     }
     // A nested action or caller checkpoint may throw its own conflict after
     // this execution acquired inputs. It must not authorize retrying this spend.
