@@ -371,13 +371,3 @@ export { shieldSwapFreezelistGrants, type ShieldSwapFreezelistGrantsParameters }
 
 export { planInventory, type PlanInventoryParameters } from './actions/inventory/planInventory.js'
 export { rebalanceInventory, type RebalanceInventoryParameters } from './actions/inventory/rebalanceInventory.js'
-
-// Shares convert only at explicit UI boundaries; transaction amounts remain raw.
-export { XstockClient, formatXstockShares, parseXstockShares, validateXstockContext } from '@provablehq/veil-xstock'
-export type { XstockClientConfig, PreparedXstockAmount, UiMultiplier, XstockAmountContext, XstockBinding, XstockEvidenceStore, XstockEvidenceState, XstockSource } from '@provablehq/veil-xstock'
-export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError } from '@provablehq/veil-xstock'
-export { quoteShares } from './actions/swap/quoteShares.js'
-export type { QuoteSharesParameters } from './actions/swap/quoteShares.js'
-
-export { getXstockTokenKey, getXstockTokenContext, prepareXstockTokenAmount } from './utils/xstock.js'
-export type { XstockTokenParameters, PrepareXstockTokenAmountParameters } from './utils/xstock.js'

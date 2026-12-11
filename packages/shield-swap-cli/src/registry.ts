@@ -21,13 +21,10 @@ export type Command = {
 }
 
 /**
- * Lists every subcommand in the order the README recommends running them.
+ * Every subcommand, in the order the README recommends running them.
  *
  * The single place a subcommand is declared: adding a key here is what makes it
  * reachable, listed in `--help`, and covered by the registry test.
- * Reading the registry does not load a command or contact a network; load() imports the selected module.
- * @example
- * const commandNames = Object.keys(COMMANDS)
  */
 export const COMMANDS: Record<string, Command> = {
   account: {
@@ -45,10 +42,6 @@ export const COMMANDS: Record<string, Command> = {
   pools: {
     summary: 'List pools with their on-chain depth and whether they are tradeable.',
     load: () => import('./commands/pools.js'),
-  },
-  shares: {
-    summary: 'Convert xStock shares and raw amounts using authoritative multiplier evidence.',
-    load: () => import('./commands/shares.js'),
   },
   balances: {
     summary: 'Private and public holdings per token.',
@@ -106,11 +99,8 @@ export const COMMANDS: Record<string, Command> = {
 
 /**
  * Builds the top-level usage block, with the summaries aligned in a column.
- * Computes the text without loading commands or contacting a network.
  *
  * @returns The block printed for `shield-swap`, `--help`, and an unknown command.
- * @example
- * const help = usage()
  */
 export function usage(): string {
   const width = Math.max(...Object.keys(COMMANDS).map((name) => name.length))
@@ -122,8 +112,6 @@ Usage: shield-swap <command> [options]
 ${lines.join('\n')}
 
 Run \`shield-swap <command> --help\` for a command's own flags.
-
-Amounts use raw token units unless a flag explicitly names shares.
 
 Trading command options:
   --network <testnet|mainnet>   default testnet; mainnet is never implicit

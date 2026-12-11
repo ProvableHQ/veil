@@ -14,7 +14,6 @@
     "isolatedModules": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "@provablehq/veil-xstock": ["./packages/xstock/src/index.ts"],
       "@provablehq/shield-swap-cli/storage": ["./packages/shield-swap-cli/src/storage.ts"],
       "@provablehq/veil-core": ["./packages/core/src/index.ts"],
       "@provablehq/veil-core/agent": ["./packages/core/src/agent/index.ts"],

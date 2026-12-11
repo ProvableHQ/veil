@@ -26,7 +26,6 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@provablehq/veil-xstock': path.resolve(__dirname, 'packages/xstock/src/index.ts'),
       '@provablehq/shield-swap-cli/storage': path.resolve(__dirname, 'packages/shield-swap-cli/src/storage.ts'),
       '@provablehq/veil-core/agent': path.resolve(__dirname, 'packages/core/src/agent/index.ts'),
       '@provablehq/veil-core/mcp': path.resolve(__dirname, 'packages/core/src/mcp/index.ts'),

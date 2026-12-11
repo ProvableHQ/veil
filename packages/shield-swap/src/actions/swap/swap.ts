@@ -5,7 +5,6 @@ import {
   executeContract,
   writeContract,
   type Client,
-  type ProvingProgressHandler,
   type InputRequest,
   type TransactionInput,
 } from '@provablehq/veil-core'
@@ -26,7 +25,7 @@ import { requireFieldOutput } from '../../utils/outputs.js'
 import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
 
 /**
- * Describes a raw atomic single-pool swap and its signing inputs.
+ * Parameters for {@link swap}.
  *
  * @property poolKey Pool key field literal to trade against.
  * @property tokenInId Token id (field literal) being sold. Must be one of
@@ -75,15 +74,10 @@ import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
  *   derive their own.
  * @property program Core AMM program override. Defaults to
  *   `shield_swap.aleo`.
- * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none; local proving emits transaction-prepared before broadcast.
  * @property routerProgram Swap router override for wrapped-input dispatch.
  *   Defaults to `shield_swap_router.aleo`.
- *
- * @example
- * const params: SwapParameters = { poolKey: '1field', tokenInId: '2field', amountIn: 80000000n, onProgress: event => console.log(event.type) }
  */
 export type SwapParameters = {
-  onProgress?: ProvingProgressHandler
   poolKey: string
   tokenInId: string
   amountIn: bigint
@@ -114,14 +108,11 @@ export type SwapParameters = {
  * @property blindedIdentities Optional tracking store; defaults to the decorator's store when configured.
  * @property deadlineOffsetBlocks Transaction lifetime from preparation height; defaults to 100 blocks, independent of quote expiry.
  * @property nonce Optional u64 nonce; defaults to a random value.
- * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none.
  * @property routerProgram Wrapped-input router override; defaults to shield_swap_router.aleo.
- * @example
- * const params: SwapFromQuoteParameters = { quote: offer, onProgress: event => console.log(event.type) }
  */
 export type SwapFromQuoteParameters = Pick<SwapParameters,
   'tokenRecord' | 'proofs' | 'freezelists' | 'imports' | 'blindedIdentity' | 'blindedIdentities' |
-  'deadlineOffsetBlocks' | 'nonce' | 'routerProgram' | 'onProgress'
+  'deadlineOffsetBlocks' | 'nonce' | 'routerProgram'
 > & {
   quote: SwapQuote
   poolKey?: never
@@ -384,14 +375,12 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
             program: routerProgram,
             function: 'swap_from_wrapped',
             imports: params.imports,
-            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [recordInput, senderProof!, identity.blindingFactor, identity.blindedAddress, ...tail],
           })
         : executeContract(client, {
             program,
             function: 'swap',
             imports: params.imports,
-            ...(params.onProgress ? { onProgress: params.onProgress } : {}),
             inputs: [recordInput, identity.blindingFactor, identity.blindedAddress, ...tail],
           })
     })
@@ -447,7 +436,6 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
     program: route.wrapped ? routerProgram : program,
     function: route.wrapped ? 'swap_from_wrapped' : 'swap',
     imports: params.imports ? Object.keys(params.imports) : undefined,
-    ...(params.onProgress ? { onProgress: params.onProgress } : {}),
     inputs: route.wrapped
       ? [params.tokenRecord, senderProof!, ...blindingInputs, ...tail]
       : [params.tokenRecord, ...blindingInputs, ...tail],

@@ -19,8 +19,8 @@
  *   shield-swap swap --from USDCx --to ETH --amount-raw 1500000 --execute
  *   shield-swap swap --from USDCx --to ETH --amount 1.5 --no-claim --execute
  */
-import { SwapOutputNotFinalizedError, formatXstockShares } from '@provablehq/shield-swap-sdk'
-import { prepareCliSwap } from '../prepare-swap.js'
+import { SwapOutputNotFinalizedError, parseUnits } from '@provablehq/shield-swap-sdk'
+import { planQuotedSwap } from '../quoted-swap.js'
 import { loadSession, formatAmount } from '../session.js'
 import { flags, step, done, warn, output, confirmed, run, fail, basisPoints } from '../shared.js'
 
@@ -28,8 +28,7 @@ const USAGE = `shield-swap swap — sell one token for another and claim the out
 
   --from <symbol|id>            token to sell            (required)
   --to <symbol|id>              token to buy             (required)
-  --amount <decimal>            raw token units, e.g. 1.5 (or --amount-raw)
-  --amount-shares <decimal>     displayed xStock shares; requires authority config and Node 22.13+
+  --amount <decimal>            human amount, e.g. 1.5   (or --amount-raw)
   --amount-raw <integer>        raw base units
   --slippage <bps>              default 50 (0.5%)
   --no-claim                    submit the swap, leave the output for shield-swap history
@@ -40,11 +39,7 @@ const USAGE = `shield-swap swap — sell one token for another and claim the out
 /**
  * Runs the `swap` subcommand.
  *
- * Missing or incompatible flags exit with a nonzero status before command execution.
  * @param argv Arguments after the subcommand name, as the dispatcher supplies them.
- * @returns Resolves after printing the result or reporting a command failure.
- * @example
- * await main(['--from', 'NVDAx', '--to', 'USDCx', '--amount-shares', '1', '--network', 'mainnet', '--json'])
  */
 export async function main(argv: string[]): Promise<void> {
   const args = flags(
@@ -53,7 +48,6 @@ export async function main(argv: string[]): Promise<void> {
       to: { type: 'string' },
       amount: { type: 'string' },
       'amount-raw': { type: 'string' },
-      'amount-shares': { type: 'string' },
       slippage: { type: 'string' },
       'no-claim': { type: 'boolean' },
     },
@@ -62,8 +56,7 @@ export async function main(argv: string[]): Promise<void> {
   )
 
   if (!args.from || !args.to) fail(`--from and --to are required.\n\n${USAGE}`)
-  if (args['amount-shares'] !== undefined && (args.amount !== undefined || args['amount-raw'] !== undefined)) fail('--amount-shares cannot be combined with --amount or --amount-raw')
-  if (!args.amount && !args['amount-raw'] && !args['amount-shares']) fail(`--amount, --amount-raw, or --amount-shares is required.\n\n${USAGE}`)
+  if (!args.amount && !args['amount-raw']) fail(`--amount or --amount-raw is required.\n\n${USAGE}`)
 
   // Validated before the session is built, so a bad flag costs no network calls.
   const slippageBps = basisPoints(args.slippage as string | undefined, '--slippage')
@@ -72,20 +65,34 @@ export async function main(argv: string[]): Promise<void> {
     const { client, network } = await loadSession({ network: args.network as string | undefined })
     done(`session on ${network}`)
 
-    const amount = args['amount-shares'] !== undefined
-      ? { kind: 'shares' as const, value: args['amount-shares'] as string }
-      : args['amount-raw']
-        ? { kind: 'atomic' as const, value: args['amount-raw'] as string }
-        : { kind: 'token' as const, value: args.amount as string }
-    step(`planning ${args.from as string} → ${args.to as string}`)
-    const { plan, share } = await prepareCliSwap(client, {
-      from: args.from as string, to: args.to as string, network, amount,
-      slippageBps,
+    const from = await client.tokenData(args.from as string)
+    const amountIn = args['amount-raw']
+      ? BigInt(args['amount-raw'] as string)
+      : parseUnits(args.amount as string, from.decimals)
+
+    // Fail before planning if the account cannot cover it: the private side is
+    // what funds a swap, and record selection needs ONE record big enough.
+    const balances = await client.getBalances({ tokens: [from.id] })
+    const held = balances[from.id]?.private ?? 0n
+    if (held < amountIn) {
+      throw new Error(
+        `holding ${formatAmount(held, from.decimals, from.symbol)} privately, ` +
+          `which is less than the ${formatAmount(amountIn, from.decimals, from.symbol)} this swap sells. ` +
+          'Note a swap spends one record, not the sum of several.',
+      )
+    }
+
+    step(`planning ${from.symbol} → ${args.to as string}`)
+    const plan = await planQuotedSwap(client, {
+      from: from.id,
+      to: args.to as string,
+      amountIn,
+      ...(slippageBps === undefined ? {} : { slippageBps }),
     })
     done(`${plan.multiHop ? `${plan.poolKeys.length}-hop route` : 'direct pool'} found`)
 
     const planLines: Array<readonly [string, string]> = [
-      ['sell (raw token units)', formatAmount(plan.amountIn, plan.from.decimals, plan.from.symbol)],
+      ['sell', formatAmount(plan.amountIn, plan.from.decimals, plan.from.symbol)],
       [
         'buy',
         plan.expectedOut > 0n
@@ -101,18 +108,13 @@ export async function main(argv: string[]): Promise<void> {
       ['route', plan.poolKeys.join(' → ')],
       ['claim', args['no-claim'] ? 'no, left for `shield-swap history`' : 'yes, in this run'],
     ]
-    if (share) planLines.unshift(['requested shares', `${share.intent.shares} ${plan.from.symbol}`],
-      ['sell (shares)', `${formatXstockShares(share.intent.atomicAmount, share.intent.context)} ${plan.from.symbol}`])
     if (!confirmed({ execute: args.execute as boolean | undefined, network, plan: planLines })) {
-      output({ network, submitted: false, shareIntent: share?.intent, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
+      output({ network, submitted: false, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
       return
     }
 
     step('proving and submitting the swap — this takes a minute or two')
-    await share?.revalidate()
-    const handle = await client.swap({ quote: plan.quote, imports: plan.imports,
-      ...(share ? { onProgress: share.onProgress } : {}),
-    })
+    const handle = await client.swap({ quote: plan.quote, imports: plan.imports })
     done(`swap landed: tx ${handle.transactionId}, swapId ${handle.swapId}`)
 
     let claim: { transactionId: string; amountOut: bigint } | undefined

@@ -130,15 +130,9 @@ export async function manageRecordSpend<T>(client: Client, params: {
         if (config.maxFeeMicrocredits !== undefined && fee > config.maxFeeMicrocredits) {
           throw new Error('Proved transaction exceeds maxFeeMicrocredits')
         }
-        // Run the caller's checkpoint before saving the transaction. A local build
-        // broadcasts only after this handler returns, so saving afterwards still
-        // precedes broadcast. An interruption during the checkpoint leaves the entry
-        // reserved with no transaction, which recovery can never rebroadcast.
-        await params.onProgress?.(event)
         await config.store.update(scope, entry.id, { status: 'prepared', transactionId: event.transactionId,
           transaction: event.transaction, feeMicrocredits: fee.toString() })
         prepared = true
-        return
       } else if (event.type === 'transaction-submitted') {
         // Mark submission before awaiting storage; a storage failure must not
         // release inputs that may already have been accepted by the network.
@@ -154,7 +148,7 @@ export async function manageRecordSpend<T>(client: Client, params: {
     // Local build paths never broadcast before transaction-prepared. Wallets may
     // have submitted even if their response was lost, so their reservations remain.
     if (!prepared && !submitted && client.account?.type === 'local') {
-      await config.store.update(scope, entry.id, { status: 'cancelled', transaction: undefined })
+      await config.store.update(scope, entry.id, { status: 'cancelled' })
     }
     // A nested action or caller checkpoint may throw its own conflict after
     // this execution acquired inputs. It must not authorize retrying this spend.

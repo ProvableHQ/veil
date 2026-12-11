@@ -7,30 +7,12 @@ import type { QuoteParameters, ShieldSwapActions, SwapPlan, SwapQuote } from '@p
  * @param params Tokens, raw input amount and optional slippage/deployment overrides.
  * @returns The legacy display plan plus the exact quote used for submission.
  * @throws When quoting, token resolution or program retrieval fails.
- * @example
- * const plan = await planQuotedSwap(client, { from: 'USDCx', to: 'ETH', amountIn: 1000000n })
  */
 export async function planQuotedSwap(
   client: Pick<ShieldSwapActions, 'quote' | 'tokenData' | 'resolveDexImports'>,
   params: QuoteParameters,
 ): Promise<SwapPlan & { quote: SwapQuote }> {
-  return planSwapQuote(client, await client.quote(params))
-}
-
-/**
- * Resolves execution imports for an already prepared raw or share-based quote.
- * Reads token metadata and program sources without fetching a second route or submitting a transaction.
- * @param client DEX token metadata and program-source actions for the quote's network.
- * @param quote Accepted quote whose route and raw amounts remain unchanged.
- * @returns Display plan and imports carrying the exact supplied quote.
- * @throws When token metadata or program imports cannot be retrieved.
- * @example
- * const plan = await planSwapQuote(client, offer)
- */
-export async function planSwapQuote(
-  client: Pick<ShieldSwapActions, 'tokenData' | 'resolveDexImports'>,
-  quote: SwapQuote,
-): Promise<SwapPlan & { quote: SwapQuote }> {
+  const quote = await client.quote(params)
   const ids = new Set(quote.hops.flatMap((hop) => [hop.tokenInId, hop.tokenOutId]))
   const tokens = await Promise.all([...ids].map((id) => client.tokenData(id)))
   const imports = await client.resolveDexImports({
