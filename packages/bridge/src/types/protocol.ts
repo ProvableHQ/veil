@@ -1,3 +1,5 @@
+import type { XstockShares } from '@provablehq/dex-utils/xstock'
+
 /** Identifies the protocol that carries a bridge transfer. */
 export type BridgeProtocol = 'xreserve' | 'hyperlane' | 'cctp' | 'verulink'
 
@@ -297,11 +299,15 @@ export type CctpOptions = {
  * @property sender Optional source-chain sender used by future fee and approval planning.
  * @property mintMode Aleo mint transition selected for xReserve delivery. Defaults to `public`.
  * @property privateRecipient Deprecated alias for `mintMode: 'private'`. Defaults to false.
+ * @property xstockShares Share input that `amount` was derived from, as returned on a plan by
+ *   `prepareShareTransfer`. Omitted by default. When present it must reproduce `amount` exactly,
+ *   and `execute` re-checks its multiplier before signing.
  *
  * @example
  * const params: PrepareParameters = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, amount: '0.8', recipient }
  */
 export type PrepareParameters = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   source: BridgeEndpoint
   destination: BridgeEndpoint
@@ -337,9 +343,13 @@ export type PrepareParameters = {
  * @property circle.privateMintIdentitySource Whether the quote reserved a store-managed identity or used an externally managed commitment. Store-managed identities must resolve in the store before execution; external ones need no store entry. Older plans without a source are treated as store-managed.
  * @property fees Known fee categories; amounts remain absent until protocol quoting is implemented.
  * @property steps Ordered operations required to complete the transfer.
+ * @property xstockShares Present only when the amount was given in xStock shares: the original
+ *   share input and the multiplier that sized `amountIn`. `execute` re-checks that multiplier
+ *   against the authority before signing.
  * @property transferId Optional random 16-hex-character identifier minted by `quote` and restored by `recover`. Sent in the `X-Aleo-Bridge` header of Aleo reads so a Provable gateway can group one transfer's requests. Derived from no key, address, or amount. Absent from plans built by `prepare` alone.
  */
 export type BridgePlan = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   circle?: {
     privateMintAddressCommitment?: string | undefined

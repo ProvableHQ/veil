@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile, lstat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { XstockClient, emptyXstockEvidenceState, xstockSourceKey, type XstockEvidenceStore, type XstockSource, type XstockEvidenceState } from '@provablehq/shield-swap-sdk'
+import { emptyXstockEvidenceState, xstockSourceKey, type XstockActionsConfig, type XstockEvidenceStore, type XstockSource, type XstockEvidenceState } from '@provablehq/shield-swap-sdk'
 import { openPrivateDatabase } from './sqlite.js'
 import { STATE_ROOT } from './state-files.js'
 
@@ -71,16 +71,30 @@ export function fileXstockEvidenceStore(directory: string): XstockEvidenceStore 
   }
 }
 
+const MISSING_AUTHORITY = 'Share support requires SHIELD_SWAP_XSTOCK_API_URL pointing to the trusted Wallet Services protocol v1 authority'
+
 /**
- * Opens the CLI's explicitly configured multiplier authority and durable evidence store.
- * Database access is deferred until a source is read or updated; requires Node 22.13+ then.
- * @returns Reader shared across accounts by source identity; performs no network requests at construction.
+ * Reads the CLI's xStock authority configuration from the environment.
+ * Passed to shieldSwapActions as `xstock` when the session is built. Database access is deferred
+ * until a source is first read or updated, so configuring it costs nothing for raw-unit commands
+ * and requires Node 22.13+ only once a share command runs.
+ * @returns The authority origin with the durable evidence store shared across accounts, or
+ *   undefined when SHIELD_SWAP_XSTOCK_API_URL is unset. Performs no network requests.
+ * @example
+ * const client = walletClient.extend(shieldSwapActions({ api: {}, xstock: xstockConfig() }))
+ */
+export function xstockConfig(): XstockActionsConfig | undefined {
+  const baseUrl = process.env.SHIELD_SWAP_XSTOCK_API_URL
+  return baseUrl ? { baseUrl, store: fileXstockEvidenceStore(join(STATE_ROOT, 'xstocks')) } : undefined
+}
+
+/**
+ * Stops a share command early when no multiplier authority is configured.
+ * Checks the environment only; contacts nothing.
  * @throws When SHIELD_SWAP_XSTOCK_API_URL has not been configured.
  * @example
- * const xstocks = loadXstocks()
+ * requireXstockAuthority()
  */
-export function loadXstocks(): XstockClient {
-  const baseUrl = process.env.SHIELD_SWAP_XSTOCK_API_URL
-  if (!baseUrl) throw new Error('Share support requires SHIELD_SWAP_XSTOCK_API_URL pointing to the trusted Wallet Services protocol v1 authority')
-  return new XstockClient({ baseUrl, store: fileXstockEvidenceStore(join(STATE_ROOT, 'xstocks')) })
+export function requireXstockAuthority(): void {
+  if (!process.env.SHIELD_SWAP_XSTOCK_API_URL) throw new Error(MISSING_AUTHORITY)
 }

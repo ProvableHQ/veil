@@ -7,8 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { xstockSourceKey } from '@provablehq/shield-swap-sdk'
-import { binding, observation, setup, params } from '../../xstock/test/fixtures.js'
-import { XstockClient } from '../../xstock/src/client.js'
+import { binding, observation, setup, extend, token } from '../../dex-utils/test/xstock/fixtures.js'
 import { fileXstockEvidenceStore } from '../src/xstocks.js'
 
 const exec = promisify(execFile)
@@ -92,8 +91,8 @@ describe('CLI transactional multiplier evidence', () => {
     const reopened = openStore(path)
     expect(await reopened.read(source)).toEqual(state)
     const fixture = setup()
-    const client = new XstockClient({ ...fixture.config, store: reopened })
-    await expect(client.prepare(params)).rejects.toThrow(/regressed/)
+    const client = extend({ ...fixture.config, store: reopened })
+    await expect(client.getXstockMultiplier({ token, forSigning: true })).rejects.toThrow(/regressed/)
     expect((await reopened.read(source)).evidence?.observation.observedSlot).toBe(200)
   })
   it('refuses active legacy writers and corrupt stored JSON instead of returning empty evidence', async () => {

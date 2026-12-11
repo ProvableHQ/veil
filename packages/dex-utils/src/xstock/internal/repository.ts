@@ -1,6 +1,6 @@
 // Adapted from shield-core 9fac1281216561ad68a77376abdb2192903130e6.
 import { hasValidUiMultiplierTimes } from './observation.js';
-import { XstockReadError, asXstockReadError } from './errors.js';
+import { XstockReadError, asXstockReadError } from '../errors.js';
 import {
   newestXstockEvidence,
   equalXstockEvidence,
@@ -15,7 +15,7 @@ import type {
   XstockEvidenceState,
   XstockEvidenceStore,
   XstockSource,
-} from './types.js';
+} from '../types.js';
 
 /**
  * Orders source evidence and publishes only committed storage versions.

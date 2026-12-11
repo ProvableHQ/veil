@@ -1,7 +1,7 @@
 // Adapted from shield-core 9fac1281216561ad68a77376abdb2192903130e6.
-import { XstockReadError } from './errors.js';
-import type { XstockEvidenceState } from './types.js';
-import type { UiMultiplier } from './amounts.js';
+import { XstockReadError } from '../errors.js';
+import type { XstockEvidenceState } from '../types.js';
+import type { UiMultiplier } from './protocol.js';
 import {
   isFreshSigningMultiplier,
   snapshotUiMultiplier,

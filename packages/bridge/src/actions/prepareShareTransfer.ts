@@ -1,53 +1,66 @@
-import type { XstockClient, PreparedXstockAmount } from '@provablehq/veil-xstock'
+import { parseXstockShares, prepareXstockShares, type XstockContext, type XstockFactor, type XstockMultiplier } from '@provablehq/dex-utils/xstock'
+import type { BridgeChainClients } from '../connections/resolve.js'
 import { prepare } from './prepare.js'
+import { aleoShareAsset, assertShareAssets, shareAuthority } from './internal/xstockShares.js'
 import type { BridgeRegistry, BridgePlan, PrepareParameters } from '../types/protocol.js'
 import { formatDecimalAmount } from '../utils/units.js'
 
 /**
- * Describes an explicit share-denominated bridge preparation.
- * @property xstocks Trusted multiplier reader with shared durable evidence storage.
- * @property tokenKey Canonical Aleo token key identifying both bridge representations; wrapper transitions support token index zero.
- * @property shares Positive decimal share input of at most 1024 characters, converted once to a u128 raw debit.
- * @property spendableAtomic Source account's nonnegative bigint atomic balance, before display conversion.
- * @property transfer Ordinary transfer endpoints and recipient; amount is derived from shares.
+ * Describes a bridge transfer whose amount is given in displayed xStock shares.
+ * Takes every transfer field of `prepare` except `amount`, which is derived from the shares.
+ * @property shares Positive decimal share input of at most 1024 characters, converted once to a
+ *   u128 raw debit and rounded down.
+ * @property multiplier Reading or `{ value, decimals }` factor to size the amount with. Defaults
+ *   to a fresh signing-grade reading from the configured authority. Supply one when the caller
+ *   sourced or already reviewed the factor; `execute` still re-checks it before signing.
+ * @property xstock Authority wiring. Defaults to the bridge client's `xstock` configuration, or
+ *   the Aleo public client's when it was extended with xstockActions.
  * @example
- * const params: PrepareShareTransferParameters = { xstocks, tokenKey: 'shield_arc22_nvdax.aleo/0', shares: '1', spendableAtomic: 100000000n, transfer }
+ * const params: PrepareShareTransferParameters = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, shares: '1', recipient }
  */
-export type PrepareShareTransferParameters = {
-  xstocks: XstockClient
-  tokenKey: string
+export type PrepareShareTransferParameters = Omit<PrepareParameters, 'amount' | 'xstockShares'> & {
   shares: string
-  spendableAtomic: bigint
-  transfer: Omit<PrepareParameters, 'amount'>
+  multiplier?: XstockMultiplier | XstockFactor | undefined
+  xstock?: XstockContext | undefined
 }
 
 /**
- * Prepares an xStock bridge plan from explicit shares while preserving raw protocol amounts.
- * Validates source and destination against the authoritative binding, never a symbol.
- * The caller revalidates the intent immediately before authorization and rebuilds the plan
- * and quote if reconfirmation is required. This action reads metadata but never signs.
+ * Prepares an xStock bridge plan from displayed shares while keeping protocol amounts raw.
+ * Validates both bridge representations against the authoritative binding, never a symbol, and
+ * returns an ordinary plan whose `xstockShares` records the share input. `execute` re-checks
+ * that multiplier before signing; pass `plan.amountIn` and `plan.xstockShares` to `quote` to
+ * price the same transfer. Reads the multiplier authority and commits its evidence unless a
+ * multiplier is supplied; never signs or submits.
  * @param registry Reviewed bridge route and asset catalog.
- * @param params Share input, source spendability, and transfer endpoints.
- * @returns Raw bridge plan and the separate share intent retained for review and revalidation.
- * @throws When either representation mismatches the binding, metadata is unavailable, or preparation fails.
+ * @param clients Chain clients; the Aleo public client names the network the multiplier is read for.
+ * @param params Transfer endpoints, recipient, and share input.
+ * @returns A raw bridge plan carrying the share input that sized it.
+ * @throws BridgeError when the route is unsupported, either representation mismatches the
+ *   binding, or no authority is configured. XstockReadError when the multiplier is unavailable,
+ *   expired, pending an issuer update, or lacks a durable store; it is never assumed to be one.
  * @example
- * const { plan, intent } = await prepareShareTransfer(registry, { xstocks, tokenKey: 'shield_arc22_nvdax.aleo/0', shares: '1', spendableAtomic: 100000000n, transfer })
+ * const plan = await prepareShareTransfer(registry, clients, {
+ *   source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, shares: '1', recipient,
+ * })
  */
-export async function prepareShareTransfer(registry: BridgeRegistry, params: PrepareShareTransferParameters): Promise<{ plan: BridgePlan; intent: PreparedXstockAmount }> {
-  params = { ...params, transfer: { ...params.transfer, source: { ...params.transfer.source }, destination: { ...params.transfer.destination }, cctp: params.transfer.cctp && { ...params.transfer.cctp } } }
+export async function prepareShareTransfer(registry: BridgeRegistry, clients: BridgeChainClients, params: PrepareShareTransferParameters): Promise<BridgePlan> {
+  // Snapshot caller-owned input before awaiting so later mutation cannot alter the transfer.
+  const { shares, multiplier: supplied, xstock, ...rest } = params
+  const transfer = { ...rest, source: { ...rest.source }, destination: { ...rest.destination }, cctp: rest.cctp && { ...rest.cctp } }
   // Resolve and validate the ordinary route before requesting multiplier evidence.
-  const probe = prepare(registry, { ...params.transfer, amount: '1' })
-  const intent = await params.xstocks.prepare({ tokenKey: params.tokenKey, network: probe.route.environment, shares: params.shares, spendableAtomic: params.spendableAtomic })
-  const { binding } = intent.context
-  for (const asset of [probe.sourceAsset, probe.destinationAsset]) {
-    const chain = registry.chains.find((entry) => entry.id === asset.chainId)
-    const matches = chain?.family === 'aleo'
-      ? asset.privacy?.program === binding.tokenKey.split('/')[0] && binding.tokenKey.endsWith('/0')
-      : chain?.family === 'solana' && asset.locator?.kind === 'solana-mint' && asset.locator.value === binding.sourceMint
-    if (!matches || chain?.environment !== binding.network || asset.decimals !== binding.decimals) {
-      throw new Error(`Bridge asset ${asset.id} does not match the xStock binding`)
-    }
+  const probe = prepare(registry, { ...transfer, amount: '1' })
+  const { asset, token } = aleoShareAsset(registry, probe.sourceAsset, probe.destinationAsset)
+  // Apply the multiplier exactly once; the plan and every later stage use raw units.
+  let sized: { amount: bigint; multiplier: XstockMultiplier | XstockFactor }
+  if (supplied) {
+    // A supplied multiplier needs no authority read, so it works without an Aleo client.
+    assertShareAssets(registry, probe.sourceAsset, probe.destinationAsset, supplied)
+    sized = { amount: parseXstockShares(shares, supplied), multiplier: { ...supplied } }
+  } else {
+    const authority = shareAuthority(registry, clients, asset, probe.route.environment, xstock)
+    sized = await prepareXstockShares(authority.client, { token, shares, xstock: authority.xstock })
+    assertShareAssets(registry, probe.sourceAsset, probe.destinationAsset, sized.multiplier)
   }
-  const plan = prepare(registry, { ...params.transfer, amount: formatDecimalAmount(intent.atomicAmount, probe.sourceAsset.decimals) })
-  return { plan, intent }
+  const amount = formatDecimalAmount(sized.amount, probe.sourceAsset.decimals)
+  return prepare(registry, { ...transfer, amount, xstockShares: { shares, multiplier: sized.multiplier } })
 }

@@ -63,11 +63,13 @@ provide the integration walkthrough.
 ### xStock share amounts
 
 Existing amount inputs remain raw token units, before the xStock UI multiplier.
-For explicit shares, use `prepareShareTransfer(registry, { xstocks, tokenKey,
-shares, spendableAtomic, transfer })`. It verifies both bridge representations
-against the authoritative binding and returns a raw plan plus a share intent.
-Retain the original shares and revalidate the intent before authorization and
-after waits. A factor or debit change requires rebuilding the plan and quote and
-obtaining review again. Missing, expired, pending-update, or regressed evidence
-MUST stop share conversion; never assume factor one. See
-[`@provablehq/veil-xstock`](../../xstock/README.md) for authority and storage rules.
+For explicit shares, configure `createBridgeClient({ xstock: { baseUrl, store } })`
+and call `bridge.prepareShareTransfer({ source, destination, recipient, shares })`.
+It verifies both bridge representations against the authoritative binding and
+returns a raw plan whose `xstockShares` keeps the original shares and multiplier.
+`bridge.execute({ plan })` re-checks that multiplier before any wallet interaction
+and, for Aleo sources, again after proving; a changed factor or debit throws
+`XstockMultiplierChangedError`, and the plan and quote MUST be rebuilt and
+reviewed again. Missing, expired, pending-update, or regressed evidence MUST stop
+share conversion; never assume factor one. See
+[`@provablehq/dex-utils`](../../dex-utils/README.md#xstock) for authority and storage rules.

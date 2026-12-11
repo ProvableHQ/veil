@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fixtures from './protocol-fixtures.json'
-import { xstockRegistryResponseSchema, xstockBatchResponseSchema, xstockFreshResponseSchema, xstockObservationSchema } from '../src/protocol.js'
+import { xstockRegistryResponseSchema, xstockBatchResponseSchema, xstockFreshResponseSchema, xstockObservationSchema } from '../../src/xstock/internal/protocol.js'
 import { observation } from './fixtures.js'
 
 describe('shield-core protocol v1 compatibility', () => {

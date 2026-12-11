@@ -14,7 +14,7 @@
       "@provablehq/shield-swap-cli",
       "@provablehq/veil-codegen",
       "@provablehq/aleo-bridge-sdk",
-      "@provablehq/veil-xstock"
+      "@provablehq/dex-utils"
     ]
   ],
   "linked": [],

@@ -1515,27 +1515,50 @@ are raw token units, before the UI multiplier. Do not multiply route estimates o
 record amounts. Displayed shares are `atomic / 10^decimals * current`; explicit
 share input divides by the factor and rounds atomic dust down.
 
-Use `quoteShares(client, { api, xstocks, tokenKey, from, to, shares, spendableAtomic })`
-for explicit share input. It returns `{ quote, intent }`: the quote remains raw and
-the intent retains the original share string. Call `xstocks.revalidate(intent,
-latestSpendableAtomic)` immediately before authorization, and after further waits.
-Any factor or debit change requires rebuilding the quote and obtaining review again.
-Local swaps accept `onProgress`; its awaited `transaction-prepared` event permits
-another revalidation after proving and before broadcast. Wallet hosts must enforce
-revalidation at their own authorization boundary.
+Configure the multiplier authority once, next to `api`:
 
-`formatXstockShares(raw, context)` renders balances, position amounts, collectable
-fees, and claim outputs with the same factor, exactly once. This leaves raw balance
-fields and liquidity quantities unchanged. Do not apply the multiplier to liquidity,
-ticks, or raw pool price math. For a displayed token1/token0 share price, multiply the
-raw token-unit price by `factor1 / factor0`; fiat valuation must use a price per share.
+```ts
+const client = walletClient.extend(shieldSwapActions({
+  api: {},
+  xstock: { baseUrl: walletServicesUrl, store },
+}))
+```
 
-The package re-exports `XstockClient` and exact conversion helpers from
-[`@provablehq/veil-xstock`](../xstock/README.md). The metadata authority and shared
-durable evidence store are explicit configuration, independent of the signing account.
+Share input is a third way to state `amountIn`:
 
-DEX token identity and decimal checks are shared by `quoteShares`,
-`prepareXstockTokenAmount`, and `getXstockTokenContext`. CLI conversions and balance
-display use these helpers, and CLI share swaps consume `quoteShares` without requesting
-a second route. `quoteShares` rejects a changed client network or API origin during
-preparation so an intent and its quote cannot belong to different networks.
+```ts
+const quote = await client.quote({ from: 'NVDAx', to: 'USDCx', amountIn: { shares: '1' } })
+quote.amountIn      // raw atomic debit, rounded down
+quote.xstockShares  // { shares: '1', multiplier } — the reading that sized it
+await client.swap({ quote, tokenRecord, blindedIdentity, nonce })
+```
+
+`quote` reads a signing-grade multiplier, converts the shares once, and routes
+the raw amount. The quote stays plain data. `swap({ quote })` re-checks the
+multiplier against the authority before proving and, for a local account, again
+at the `transaction-prepared` checkpoint before broadcast. A changed factor or
+rounded debit throws `XstockMultiplierChangedError` and nothing is sent; quote
+again and obtain a new review. A wallet account proves and broadcasts in one
+step, so it gets the first check only and the wallet host MUST enforce its own.
+A quote whose `amountIn` no longer matches its shares and multiplier is rejected.
+
+A caller that sourced the factor itself passes it in:
+`amountIn: { shares: '1', multiplier: { value: '1.25', decimals: 8 } }`. The
+swap still confirms it against the authority.
+
+`client.getXstockMultiplier({ token })` accepts a symbol, token id, or program
+id and returns the reading for display. `formatXstockShares(raw, multiplier)`
+renders balances, position amounts, collectable fees, and claim outputs with the
+same factor, exactly once. This leaves raw balance fields and liquidity
+quantities unchanged. Do not apply the multiplier to liquidity, ticks, or raw
+pool price math. For a displayed token1/token0 share price, multiply the raw
+token-unit price by `factor1 / factor0`; fiat valuation must use a price per share.
+
+The package re-exports the actions and exact conversion helpers from
+[`@provablehq/dex-utils/xstock`](../dex-utils/README.md#xstock). The authority and
+shared durable evidence store are explicit configuration, independent of the
+signing account; there is no default authority origin.
+
+A share quote verifies the DEX token's underlying program and decimals against
+the reading, and rejects a changed client network or API origin during
+preparation so a quote and its multiplier cannot belong to different networks.

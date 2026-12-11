@@ -134,6 +134,23 @@ export const xstockObservationSchema = z
   });
 
 /**
+ * Carries a finalized Solana multiplier observation in Wallet Services protocol v1.
+ * Times use Unix seconds; the pending factor is informational and never activated locally.
+ * @property sourceChain Finalized source chain, always SOLANA in protocol v1.
+ * @property sourceMint Canonical backing mint matched to the registry binding.
+ * @property current Exact positive decimal display factor active at evaluatedAt.
+ * @property pendingUpdate Scheduled factor and Unix activation time, or null; never applied locally.
+ * @property observedSlot Nonnegative safe-integer finalized slot used for durable ordering.
+ * @property observedAt Nonnegative integer Unix seconds; unchanged on cache hits.
+ * @property evaluatedAt Verified Solana Clock in nonnegative integer Unix seconds; lies between
+ *   observedAt - 90 and observedAt + 5.
+ * @property validUntil Nonnegative integer Unix seconds, at most observedAt + 600; not a transaction expiry.
+ * @example
+ * const observation: UiMultiplier = xstockObservationSchema.parse(payload)
+ */
+export type UiMultiplier = Readonly<z.infer<typeof xstockObservationSchema>>;
+
+/**
  * Validates authoritative mainnet token identities and their Solana source.
  * Requires eight decimals and a mainnet-beta mint; rejects unknown fields. Validation is computed
  *   without contacting a network or writing storage.

@@ -20,7 +20,7 @@
  *   shield-swap swap --from USDCx --to ETH --amount 1.5 --no-claim --execute
  */
 import { SwapOutputNotFinalizedError, formatXstockShares } from '@provablehq/shield-swap-sdk'
-import { prepareCliSwap } from '../prepare-swap.js'
+import { assertStillHeld, prepareCliSwap } from '../prepare-swap.js'
 import { loadSession, formatAmount } from '../session.js'
 import { flags, step, done, warn, output, confirmed, run, fail, basisPoints } from '../shared.js'
 
@@ -101,17 +101,23 @@ export async function main(argv: string[]): Promise<void> {
       ['route', plan.poolKeys.join(' → ')],
       ['claim', args['no-claim'] ? 'no, left for `shield-swap history`' : 'yes, in this run'],
     ]
-    if (share) planLines.unshift(['requested shares', `${share.intent.shares} ${plan.from.symbol}`],
-      ['sell (shares)', `${formatXstockShares(share.intent.atomicAmount, share.intent.context)} ${plan.from.symbol}`])
+    if (share) planLines.unshift(['requested shares', `${share.shares} ${plan.from.symbol}`],
+      ['sell (shares)', `${formatXstockShares(plan.amountIn, share.multiplier)} ${plan.from.symbol}`])
     if (!confirmed({ execute: args.execute as boolean | undefined, network, plan: planLines })) {
-      output({ network, submitted: false, shareIntent: share?.intent, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
+      output({ network, submitted: false, shareIntent: share, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
       return
     }
 
     step('proving and submitting the swap — this takes a minute or two')
-    await share?.revalidate()
+    // A share quote carries its multiplier; the SDK re-checks it before proving and before
+    // broadcast, and refuses with XstockMultiplierChangedError if the factor or debit moved.
+    // Records move quickly, so a share swap also re-reads the private balance at both points:
+    // here, and at the prepared checkpoint, which runs after the multiplier check and before any send.
+    if (share) await assertStillHeld(client, plan.from, plan.amountIn)
     const handle = await client.swap({ quote: plan.quote, imports: plan.imports,
-      ...(share ? { onProgress: share.onProgress } : {}),
+      ...(share ? { onProgress: async (event) => {
+        if (event.type === 'transaction-prepared') await assertStillHeld(client, plan.from, plan.amountIn)
+      } } : {}),
     })
     done(`swap landed: tx ${handle.transactionId}, swapId ${handle.swapId}`)
 

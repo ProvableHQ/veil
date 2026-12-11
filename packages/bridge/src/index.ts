@@ -228,8 +228,15 @@ export type { EvmCctpTransferQuote, EvmCctpTransferExecution } from './types/cct
 export type { VerulinkQuote, VerulinkExecution } from './types/verulink.js'
 
 // Shares convert only at explicit UI boundaries; transaction amounts remain raw.
-export { XstockClient, formatXstockShares, parseXstockShares, validateXstockContext } from '@provablehq/veil-xstock'
-export type { XstockClientConfig, PreparedXstockAmount, UiMultiplier, XstockAmountContext, XstockBinding, XstockEvidenceStore, XstockEvidenceState, XstockSource } from '@provablehq/veil-xstock'
-export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError } from '@provablehq/veil-xstock'
+export {
+  xstockActions, getXstockMultiplier, checkXstockMultiplier, createXstockContext,
+  prepareXstockShares, confirmXstockShares, guardXstockShares,
+  formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
+  emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError,
+} from '@provablehq/dex-utils/xstock'
+export type {
+  XstockActions, XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares,
+  XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource, XstockReadFailure,
+} from '@provablehq/dex-utils/xstock'
 export { prepareShareTransfer } from './actions/prepareShareTransfer.js'
 export type { PrepareShareTransferParameters } from './actions/prepareShareTransfer.js'

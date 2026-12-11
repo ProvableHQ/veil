@@ -15,8 +15,8 @@
  *   shield-swap balances --all               # include zero balances
  *   shield-swap balances --json
  */
-import { formatXstockShares, getXstockTokenContext } from '@provablehq/shield-swap-sdk'
-import { loadXstocks } from '../xstocks.js'
+import { formatXstockShares } from '@provablehq/shield-swap-sdk'
+import { requireXstockAuthority } from '../xstocks.js'
 import { loadSession, formatAmount } from '../session.js'
 import { flags, step, done, output, run, table, fail } from '../shared.js'
 import { dim, green, greenBright, greenDim } from '../color.js'
@@ -43,6 +43,7 @@ export async function main(argv: string[]): Promise<void> {
 
   if (args.shares && !args.token) fail('--shares requires --token to select an authoritative xStock identity')
   await run(async () => {
+    if (args.shares) requireXstockAuthority()
     const { client, account, network } = await loadSession({ network: args.network as string | undefined })
     done(`session on ${network} for ${account.address}`)
 
@@ -63,12 +64,12 @@ export async function main(argv: string[]): Promise<void> {
       .filter((row) => args.all || row.total > 0n)
       .sort((a, b) => a.symbol.localeCompare(b.symbol))
 
-    const xstocks = args.shares ? loadXstocks() : undefined
-    const context = xstocks && only ? await getXstockTokenContext({ token: only, network, xstocks }) : undefined
-    const tokens = rows.map((row) => ({ ...row, ...(context ? { shares: {
-      private: formatXstockShares(row.private, context), public: formatXstockShares(row.public, context), total: formatXstockShares(row.total, context),
+    // Shares are a display of the same raw balances; a missing multiplier fails rather than showing raw units as shares.
+    const multiplier = args.shares && only ? await client.getXstockMultiplier({ token: only.id }) : undefined
+    const tokens = rows.map((row) => ({ ...row, ...(multiplier ? { shares: {
+      private: formatXstockShares(row.private, multiplier), public: formatXstockShares(row.public, multiplier), total: formatXstockShares(row.total, multiplier),
     } } : {}) }))
-    output({ network, address: account.address, tokens, shareContext: context }, (data) => {
+    output({ network, address: account.address, tokens, multiplier }, (data) => {
       if (!data.tokens.length) {
         console.log('\nNo balances. Fund the account (testnet: `shield-swap setup`) and try again.')
         return

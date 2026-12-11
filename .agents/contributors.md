@@ -69,6 +69,64 @@ Before changing core, check: does this import a runtime global? assume a specifi
 wallet or wallet-calling mechanism? make a native binary mandatory? add a
 positional parameter where a viem-style config object belongs?
 
+## The action model
+
+Every package exposes its operations the way `@provablehq/veil-core` does. A
+contribution that adds a capability MUST follow this shape, including one
+ported from another codebase.
+
+- **Operations are actions.** An action is an exported function that takes
+  `(client, params)` and returns a result. Each action lives in its own file
+  under `src/actions/`, with a `<Name>Parameters` type and, when the result is
+  not a named type, a `<Name>ReturnType`.
+- **No classes in a package's public API.** Do not export a stateful class with
+  methods (`new FooClient(config).bar()`). Error classes are the exception.
+- **A decorator binds the actions.** Each package exports one
+  `<name>Actions(config)` function for `client.extend()`. The decorator holds
+  the configuration and any shared state (stores, caches, HTTP wiring) and
+  injects it into each action's `params`. An action called without the
+  decorator accepts the same wiring as an explicit parameter.
+- **The network comes from the client.** Read it from
+  `client.transport.config.network`. Do not take `network` as a parameter that
+  could disagree with the client.
+- **Values carried between calls are plain data.** A result that a later action
+  consumes (a quote, a plan, a multiplier reading) is a serializable object
+  with no methods, no hidden references, and no class identity. The consuming
+  action validates it again; it does not trust that the object is unmodified.
+- **Encapsulate the lifecycle, not the steps.** When a capability needs a check
+  before signing or before broadcast, the action that signs performs it. Do not
+  hand the caller a `revalidate()` to remember. Expose the individual steps as
+  their own actions for callers composing a custom flow.
+- **Pure math is a utility.** Conversion and formatting that contact nothing
+  live in `src/utils/` as plain functions and accept caller-supplied inputs, so
+  a caller can compute a value without the client.
+
+Before adding an export, check: is it a class with methods? does it take a
+network the client already knows? does its result need a method call to stay
+valid? does the caller have to remember a step for the result to be safe?
+
+## Where exchange-specific code lives
+
+Do not create a new package for one instrument, issuer, or venue feature.
+
+- Actions and math that are specific to an exchange or an issuer, and that more
+  than one package needs, go in `@provablehq/dex-utils` under a folder for the
+  domain (`src/xstock/`, and later `src/perps/`). Each folder ships as its own
+  subpath export (`@provablehq/dex-utils/xstock`) and follows the action model
+  above: `actions/`, `decorators/`, `utils/`, `internal/`.
+- `@provablehq/dex-utils` depends only on `@provablehq/veil-core`. It MUST NOT
+  import `@provablehq/shield-swap-sdk` or `@provablehq/aleo-bridge-sdk`, and
+  those two MUST NOT depend on each other.
+- A consuming SDK builds its own actions on the shared ones and adds only what
+  is specific to it. Shield Swap's `quote` and `swap` and the bridge's
+  `prepareShareTransfer` and `execute` call `prepareXstockShares` and
+  `guardXstockShares`, then apply their own token or asset identity check. Do
+  not copy a shared lifecycle into a consumer.
+- Vendored protocol schemas and adapted third-party logic stay in the domain's
+  `internal/` folder, with the source commit recorded in the domain's README.
+- A new package needs sign-off under the repo-wide rules below. State why a
+  `dex-utils` domain folder or an existing package does not fit.
+
 ## Repo-wide rules
 
 - **Stop and get sign-off before changing a shared `core` interface or type, or

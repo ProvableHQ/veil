@@ -197,6 +197,8 @@ and `balances --token NVDAx --shares` displays shares. These require the trusted
 `SHIELD_SWAP_XSTOCK_API_URL` protocol v1 authority and Node 22.13+ for transactional
 evidence storage. Missing, expired, pending-update,
 or regressed evidence MUST stop share conversion; never assume factor one.
-Retain the original shares and revalidate before authorization and after waits;
-a factor or debit change requires a new quote and review. See
-[`@provablehq/veil-xstock`](../../xstock/README.md) for SDK helpers and storage rules.
+Retain the original shares. `swap --amount-shares --execute` re-checks the
+multiplier before proving and again before broadcast; a factor or debit change
+stops the swap and requires a new quote and review. In SDK code the same holds
+for `client.quote({ amountIn: { shares } })` followed by `client.swap({ quote })`. See
+[`@provablehq/dex-utils`](../../dex-utils/README.md#xstock) for SDK helpers and storage rules.

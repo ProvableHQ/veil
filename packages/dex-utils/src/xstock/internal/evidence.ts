@@ -2,13 +2,13 @@
 import { z } from 'zod';
 import { xstockObservationSchema, xstockSlotSchema } from './protocol.js';
 import { snapshotUiMultiplier, hasValidUiMultiplierTimes } from './observation.js';
-import { XstockReadError } from './errors.js';
+import { XstockReadError } from '../errors.js';
 import type {
   XstockEvidence,
   XstockEvidenceState,
   XstockEvidenceStore,
   XstockSource,
-} from './types.js';
+} from '../types.js';
 
 /**
  * Keys multiplier evidence by source network and mint across signing accounts and aliases.

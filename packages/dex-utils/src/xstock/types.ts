@@ -1,6 +1,63 @@
 // Adapted from shield-core 9fac1281216561ad68a77376abdb2192903130e6.
-import type { UiMultiplier } from './amounts.js';
-import type { XstockBinding } from './protocol.js';
+import type { UiMultiplier } from './internal/protocol.js';
+import type { XstockBinding } from './internal/protocol.js';
+
+/**
+ * Supplies a caller-sourced multiplier for pure share arithmetic.
+ * The caller owns its freshness; no expiry or identity is attached.
+ * @property value Exact positive decimal factor, at most 1024 characters (for example `'1.0234'`).
+ * @property decimals Atomic decimal exponent of the token, an integer from 0 through 255.
+ * @example
+ * const factor: XstockFactor = { value: '1.0234', decimals: 8 }
+ */
+export type XstockFactor = Readonly<{ value: string; decimals: number }>;
+
+/**
+ * Carries a share input with the multiplier that sized its raw amount.
+ * Plain data: an SDK attaches it to the quote or plan it returns so the same amount can be
+ * confirmed before signing. Safe to store and to pass between processes.
+ * @property shares Original positive decimal share input; never reconstructed from the rounded amount.
+ * @property multiplier Authority reading, or caller-sourced `{ value, decimals }` factor, applied
+ *   exactly once to derive the raw amount.
+ * @example
+ * const reviewed: XstockShares = { shares: '1', multiplier: { value: '1.25', decimals: 8 } }
+ */
+export type XstockShares = Readonly<{ shares: string; multiplier: XstockMultiplier | XstockFactor }>;
+
+/**
+ * Carries one authoritative multiplier reading as plain, JSON-serializable data.
+ * Returned by getXstockMultiplier; safe to store, send to another process, and pass back
+ * to checkXstockMultiplier or the share helpers. Times use Unix seconds.
+ * @property network Aleo network of the token; protocol v1 supports mainnet only.
+ * @property token Canonical Aleo program and token index, such as `shield_arc22_nvdax.aleo/0`.
+ * @property bindingId Authority identity hash that ties the token to its Solana source.
+ * @property decimals Atomic decimal exponent, fixed to eight in protocol v1.
+ * @property sourceMint Solana mint that supplies the factor.
+ * @property value Exact positive decimal factor: shares = atomic / 10^decimals × value.
+ * @property pendingUpdate Scheduled factor and its activation time, or null. Never applied locally;
+ *   the reading stops being usable at activation.
+ * @property observedSlot Finalized Solana slot of the reading, a nonnegative safe integer.
+ * @property observedAt Authority observation time.
+ * @property evaluatedAt Verified Solana clock at observation.
+ * @property validUntil Refresh deadline, at most 600 seconds after observedAt; not a transaction expiry.
+ * @property generation Evidence-store recovery generation the reading was accepted under.
+ * @example
+ * const multiplier: XstockMultiplier = await getXstockMultiplier(client, { token: 'shield_arc22_nvdax.aleo' })
+ */
+export type XstockMultiplier = Readonly<{
+  network: XstockBinding['network'];
+  token: string;
+  bindingId: string;
+  decimals: number;
+  sourceMint: string;
+  value: string;
+  pendingUpdate: Readonly<{ value: string; effectiveAt: number }> | null;
+  observedSlot: number;
+  observedAt: number;
+  evaluatedAt: number;
+  validUntil: number;
+  generation: number;
+}>;
 
 /**
  * Identifies finalized source evidence independently of wallet accounts and asset aliases.

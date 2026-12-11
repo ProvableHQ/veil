@@ -73,7 +73,7 @@
     "@provablehq/veil-core": "workspace:*",
     "bs58": "^6.0.0",
     "viem": "^2.21.0",
-    "@provablehq/veil-xstock": "workspace:*"
+    "@provablehq/dex-utils": "workspace:*"
   },
   "peerDependencies": {
     "@provablehq/sdk": "^0.13.0",

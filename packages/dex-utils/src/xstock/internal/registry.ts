@@ -1,4 +1,4 @@
-import { asXstockReadError } from './errors.js'
+import { asXstockReadError } from '../errors.js'
 import type { XstockBinding, XstockRegistry } from './protocol.js'
 
 /**

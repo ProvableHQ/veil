@@ -1,8 +1,10 @@
 import { vi } from 'vitest'
-import { XstockClient } from '../src/client.js'
-import { createInMemoryXstockEvidenceStore } from '../src/evidence.js'
+import { xstockActions } from '../../src/xstock/decorators/xstockActions.js'
+import { createInMemoryXstockEvidenceStore } from '../../src/xstock/internal/evidence.js'
 import fixtures from './protocol-fixtures.json'
-import type { UiMultiplier } from '../src/amounts.js'
+import type { UiMultiplier } from '../../src/xstock/internal/protocol.js'
+import type { XstockActionsConfig } from '../../src/xstock/internal/context.js'
+import type { XstockEvidenceStore } from '../../src/xstock/types.js'
 
 /**
  * Supplies a fixed Unix millisecond clock for deterministic evidence tests.
@@ -26,8 +28,19 @@ export const observation: UiMultiplier = {
   observedSlot: 100, observedAt: NOW / 1000, evaluatedAt: NOW / 1000, validUntil: NOW / 1000 + 600,
 }
 /**
+ * Builds a minimal client whose transport names an Aleo network.
+ * @param network Network the transport reports. Defaults to mainnet, the only network with bindings.
+ * @returns An object satisfying the transport half of an xStock action client.
+ * @example
+ * const base = transportClient('testnet')
+ */
+export function transportClient(network = 'mainnet') {
+  return { transport: { config: { network } } } as { transport: any }
+}
+/**
  * Creates an isolated authority fixture, evidence store, and controllable clock.
- * @returns The reader and controls used to test freshness, ordering, and conversion failures without a network.
+ * @returns A client extended with xstockActions, plus controls for freshness, ordering, and
+ *   conversion failures without a network.
  * @example
  * const { client, outcome } = setup()
  */
@@ -43,13 +56,26 @@ export function setup() {
         : { schemaVersion: 1, registryRevision: fixtures.registry.data.registryRevision, network: 'mainnet', tokenKey: binding.tokenKey, result }
     return new Response(JSON.stringify({ data }))
   })
-  const config = { baseUrl: 'https://authority.invalid', store, fetch: fetch as typeof globalThis.fetch, now: () => now }
-  const client = new XstockClient(config)
+  const config: XstockActionsConfig & { store: XstockEvidenceStore; fetch: typeof globalThis.fetch } =
+    { baseUrl: 'https://authority.invalid', store, fetch: fetch as typeof globalThis.fetch, now: () => now }
+  const client = extend(config)
   return { client, config, fetch, outcome, store, setNow: (value: number) => { now = value } }
 }
 /**
- * Supplies one-share preparation input with a nonnegative bigint atomic balance.
+ * Extends a fresh transport client with xstockActions, as `client.extend()` would.
+ * @param config Authority and store configuration for the new decorator.
+ * @param network Network the transport reports. Defaults to mainnet.
+ * @returns The transport client merged with the xStock actions.
  * @example
- * const intent = await setup().client.prepare(params)
+ * const other = extend(config)
  */
-export const params = { tokenKey: binding.tokenKey, network: 'mainnet' as const, shares: '1', spendableAtomic: 1000000000n }
+export function extend(config: XstockActionsConfig, network = 'mainnet') {
+  const base = transportClient(network)
+  return { ...base, ...xstockActions(config)(base) }
+}
+/**
+ * Names the pinned token by program id, as a caller would.
+ * @example
+ * const multiplier = await setup().client.getXstockMultiplier({ token })
+ */
+export const token = binding.tokenKey.split('/')[0]!

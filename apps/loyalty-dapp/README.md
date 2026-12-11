@@ -35,22 +35,22 @@ the wallet. Local SDK clients generate and cache the witness instead. See
 
 
 For an xStock payment or DEX flow added to this app, keep record, fee, and
-transaction amounts in raw units. Use `XstockClient` from
-`@provablehq/shield-swap-sdk` for explicit share input or display, configured with
-the trusted Wallet Services protocol v1 authority and a shared durable evidence
-store. A source multiplier belongs to the mint, independently of the connected
-wallet account. `formatXstockShares` displays raw holdings as shares; `quoteShares`
+transaction amounts in raw units. Configure `shieldSwapActions({ xstock: { baseUrl, store } })`
+with the trusted Wallet Services protocol v1 authority and a shared durable
+evidence store. A source multiplier belongs to the mint, independently of the
+connected wallet account. `client.getXstockMultiplier({ token })` with
+`formatXstockShares` displays raw holdings as shares; `client.quote({ amountIn: { shares } })`
 prepares an explicit share swap while leaving the resulting quote in raw units.
 The [canonical demo](../../examples/e2e-demo.ts) shows the conversion boundary.
 
-A wallet host MUST retain the original share intent and revalidate immediately
-before authorization and after further waits. A changed factor or debit requires
-a new quote and review. Missing or expired metadata MUST NOT default to factor
-one. The loyalty program's existing credits and points retain their current units.
-See [xStock amounts](../../packages/xstock/README.md) for source identity, storage,
-and revalidation requirements.
+`client.swap({ quote })` re-checks a share quote's multiplier before the wallet
+is asked to prove and throws `XstockMultiplierChangedError` when the factor or
+debit changed; the dApp MUST then quote again and obtain a new review. A wallet
+proves and broadcasts in one step, so a wallet host MUST enforce its own check
+at its authorization boundary. Missing or expired metadata MUST NOT default to
+factor one. The loyalty program's existing credits and points retain their
+current units. See [xStock amounts](../../packages/dex-utils/README.md#xstock)
+for source identity, storage, and re-check rules.
 
-`quoteShares` also rejects network or API-origin changes during preparation. A dApp
-MUST discard that preparation and start again after switching networks. Use
-`getXstockTokenContext` and `prepareXstockTokenAmount` when adapting DEX token metadata
-so the same underlying-program and decimal checks apply to display and input.
+A share quote also rejects network or API-origin changes during preparation. A
+dApp MUST discard that quote and start again after switching networks.

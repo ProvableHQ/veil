@@ -1,3 +1,4 @@
+import type { XstockActionsConfig } from '@provablehq/dex-utils/xstock'
 import { bridgeActions, type BridgeActions } from './decorators/bridge.js'
 import type { BridgeChainClients } from '../connections/resolve.js'
 import { DEFAULT_BRIDGE_REGISTRY } from '../registry/default.js'
@@ -15,6 +16,7 @@ import type { CircleBridgeConfig } from './decorators/bridge.js'
  * @property key Stable client key. Defaults to `bridge`.
  * @property name Display name. Defaults to `Bridge Client`.
  * @property circle Circle-specific client configuration, such as the persistence for locally derived private USDCx mint identities. Defaults to a memory store.
+ * @property xstock xStock multiplier authority (`baseUrl` and a durable `store`) used by `prepareShareTransfer` and by `execute` for share plans. Omitted by default; raw-unit transfers never use it.
  */
 export type BridgeClientConfig = {
   environment?: BridgeEnvironment | undefined
@@ -24,6 +26,7 @@ export type BridgeClientConfig = {
   key?: string | undefined
   name?: string | undefined
   circle?: CircleBridgeConfig | undefined
+  xstock?: XstockActionsConfig | undefined
 }
 
 /**
@@ -68,6 +71,6 @@ export function createBridgeClient(config: BridgeClientConfig = {}): BridgeClien
     name: config.name ?? 'Bridge Client',
     environment,
     registry,
-    ...bridgeActions({ registry, clients, fetch, circle: config.circle }),
+    ...bridgeActions({ registry, clients, fetch, circle: config.circle, xstock: config.xstock }),
   }
 }

@@ -1,4 +1,4 @@
-import type { UiMultiplier } from './amounts.js'
+import type { UiMultiplier } from './protocol.js'
 
 /**
  * Detaches finalized source evidence from mutable transport objects.

@@ -565,8 +565,10 @@ shield-swap swap --network mainnet --from NVDAx --to USDCx --amount-shares 1
 `swap --amount-shares` is mutually exclusive with `--amount` and `--amount-raw`.
 It shows the requested shares, the shares represented by the rounded debit, and
 the raw debit. Without `--execute` it prepares a quote and submits nothing. With
-`--execute` it revalidates fresh evidence before proving and again before local
-broadcast. A changed factor or debit requires another quote and review. Pending
+`--execute` the SDK re-checks fresh evidence before proving and again before local
+broadcast, and the CLI re-reads the private balance at both points. A changed factor
+or debit, or a balance that no longer covers the debit, stops the swap and requires
+another quote and review. Pending
 issuer updates, expired or unavailable evidence, insufficient funds, and regressed
 slots stop the operation. A quote expiry is not an execution-enforced issuer-update
 expiry.

@@ -1,3 +1,4 @@
+import type { XstockContext } from '@provablehq/dex-utils/xstock'
 import type { EvmCctpTransferQuote, EvmCctpTransferExecution } from './cctp.js'
 import type { ProvingProgressHandler, TransactionInput } from '@provablehq/veil-core'
 import type { ComplianceProofs } from './compliance.js'
@@ -200,9 +201,11 @@ export type BridgeQuote = BridgeQuotePricing & { paused: boolean; routeStatus: B
  * @property privateMintSecretNonce Legacy secret Aleo scalar committed by a private xReserve deposit.
  * @property onProgress Optional awaited callback for Aleo proving and submission boundaries. Non-Aleo routes emit no events.
  * @property skipRouteStatus Skips the on-chain pause reads that otherwise run before any wallet interaction. Defaults to false. Set it when the caller already checked `getRouteStatus`; the chain still enforces the pause.
+ * @property xstock Multiplier authority wiring, consulted only when the plan carries `xstockShares`. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  */
 export type ExecuteParameters = {
   plan: BridgePlan
+  xstock?: XstockContext | undefined
   skipRouteStatus?: boolean | undefined
   circle?: ExecuteCircleOptions | undefined
   pollingIntervalMs?: number | undefined

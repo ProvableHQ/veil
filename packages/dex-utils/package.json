@@ -1,16 +1,14 @@
 {
-  "name": "@provablehq/veil-xstock",
+  "name": "@provablehq/dex-utils",
   "version": "0.17.2",
-  "description": "Exact xStock share conversions and identity-bound multiplier observations.",
+  "description": "Veil actions and exact math for exchange-specific instruments: xStock multipliers and share conversions.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "./xstock": {
+      "types": "./dist/xstock/index.d.ts",
+      "import": "./dist/xstock/index.js"
     }
   },
   "files": [
@@ -25,14 +23,15 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@provablehq/veil-core": "workspace:*",
     "zod": "^3.25.76"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ProvableHQ/veil.git",
-    "directory": "packages/xstock"
+    "directory": "packages/dex-utils"
   },
-  "homepage": "https://github.com/ProvableHQ/veil/tree/main/packages/xstock#readme",
+  "homepage": "https://github.com/ProvableHQ/veil/tree/main/packages/dex-utils#readme",
   "engines": {
     "node": ">=18"
   }

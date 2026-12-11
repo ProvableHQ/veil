@@ -9,7 +9,7 @@ Select `asset: 'nvdax'` on both chains. Both assets use 8 decimals, so one
 atomic unit is `0.00000001` NVDAx. SDK amounts use raw mint units without applying
 the Solana mint's scaled UI amount multiplier. Explicit share input uses
 `prepareShareTransfer`, backed by the authoritative registry and fresh evidence;
-see [xStock amounts](../../xstock/README.md). Bridges mint or burn public Aleo
+see [xStock amounts](../../dex-utils/README.md#xstock). Bridges mint or burn public Aleo
 balances; unshield private records before an outbound transfer. Privacy
 conversions use `shield_arc22_nvdax.aleo`, with automatic unshield proofs against
 `shield_arc22_freezelist.aleo`.

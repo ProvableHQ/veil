@@ -102,7 +102,7 @@ pinned accounts and the [ARC-22 example](./examples/README.md#bat-usdg-zec-jitos
 NVDAx is active in both directions with 8 decimals on each chain, Token-2022
 collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Transfers use public
 Aleo balances; shield/unshield uses the shared `shield_arc22_freezelist.aleo`.
-Existing amount parameters use raw mint units. Use `prepareShareTransfer` for explicit xStock shares; it applies the multiplier once and returns a raw plan plus a review intent. See [share conversion](../xstock/README.md).
+Existing amount parameters use raw mint units. For explicit xStock shares, configure `createBridgeClient({ xstock: { baseUrl, store } })` and call `bridge.prepareShareTransfer({ source, destination, recipient, shares })`. It applies the multiplier once and returns an ordinary raw plan whose `xstockShares` records the share input; `execute` re-checks that multiplier before signing and throws `XstockMultiplierChangedError` if it changed. See [share conversion](../dex-utils/README.md#xstock).
 See the [NVDAx deployment snapshot](./docs/nvdax.md) for reviewed accounts,
 mint extensions, gas configuration, and runnable quote commands.
 

@@ -12,7 +12,7 @@ const temporary = mkdtempSync(join(tmpdir(), 'veil-bridge-package-'))
 try {
   // Install real archives outside the workspace so aliases cannot hide missing files.
   // Include workspace dependencies and the SDK's devnode peer before publication.
-  for (const name of ['core', 'devnode', 'provable-sdk', 'xstock', 'bridge']) {
+  for (const name of ['core', 'devnode', 'provable-sdk', 'dex-utils', 'bridge']) {
     execFileSync('pnpm', ['pack', '--pack-destination', temporary], {
       cwd: join(root, 'packages', name), stdio: 'pipe',
     })

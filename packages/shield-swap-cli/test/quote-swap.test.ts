@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@provablehq/shield-swap-sdk', async original => ({
-  ...await original<typeof import('@provablehq/shield-swap-sdk')>(), quoteShares: vi.fn(),
-}))
-import { quoteShares } from '@provablehq/shield-swap-sdk'
+import { XstockMultiplierChangedError } from '@provablehq/shield-swap-sdk'
 
 vi.mock('../src/session.js', () => ({ loadSession: vi.fn(), formatAmount: (n: bigint) => String(n) }))
 vi.mock('../src/shared.js', async (original) => ({
@@ -11,8 +8,8 @@ vi.mock('../src/shared.js', async (original) => ({
   run: async (fn: () => Promise<void>) => fn(),
   step: vi.fn(), done: vi.fn(), output: vi.fn(),
 }))
-vi.mock('../src/xstocks.js', () => ({ loadXstocks: vi.fn() }))
-import { loadXstocks } from '../src/xstocks.js'
+vi.mock('../src/xstocks.js', () => ({ requireXstockAuthority: vi.fn() }))
+import { requireXstockAuthority } from '../src/xstocks.js'
 import { loadSession } from '../src/session.js'
 import { output } from '../src/shared.js'
 import { main as swapMain } from '../src/commands/swap.js'
@@ -55,57 +52,74 @@ describe('CLI quote handoff', () => {
 
 
 describe('CLI explicit share input', () => {
-  function shareSession(status: 'ready' | 'reconfirmation-required' = 'ready') {
+  const multiplier = { value: '1.25', decimals: 8 }
+  function shareSession() {
     const client = session()
     client.transport.config.network = 'mainnet'
     vi.mocked(loadSession).mockResolvedValue({ client, network: 'mainnet' } as any)
     const sharesToken = { ...token, decimals: 8, underlyingProgram: 'shield_arc22_nvdax.aleo' }
     client.tokenData.mockImplementation(async (name: string) => name === 'B' ? offer.to : sharesToken)
     client.getBalances.mockResolvedValue({ '1field': { private: 200000000n } } as any)
-    const shareOffer = { ...offer, from: sharesToken, amountIn: 80000000n }
+    const shareOffer = { ...offer, network: 'mainnet', from: sharesToken, amountIn: 80000000n, xstockShares: { shares: '1', multiplier } }
     client.quote.mockResolvedValue(shareOffer)
-    const intent = { shares: '1', atomicAmount: 80000000n, generation: 0, context: {
-      binding: { bindingId: 'a'.repeat(64), network: 'mainnet', tokenKey: 'shield_arc22_nvdax.aleo/0', aleoAssetCode: 'NVDAX_ALEO', solanaAssetCode: 'NVDAX_SOLANA', decimals: 8, sourceNetwork: 'mainnet-beta', sourceMint: 'A'.repeat(32) },
-      observation: { sourceChain: 'SOLANA', sourceMint: 'A'.repeat(32), current: '1.25', pendingUpdate: null, observedSlot: 100, observedAt: Math.floor(Date.now() / 1000), evaluatedAt: Math.floor(Date.now() / 1000), validUntil: Math.floor(Date.now() / 1000) + 600 },
-    } }
-    const xstocks = { prepare: vi.fn(async () => intent), revalidate: vi.fn(async () => ({ status, prepared: intent })) }
-    vi.mocked(loadXstocks).mockReturnValue(xstocks as any)
-    vi.mocked(quoteShares).mockResolvedValue({ quote: { ...shareOffer, network: 'mainnet' }, intent } as any)
-    return { client, xstocks, intent }
+    return { client, shareOffer }
   }
-  it('dry-runs shares as an exact raw debit without submitting', async () => {
-    const { client, xstocks } = shareSession()
+  it('dry-runs shares through the ordinary quote path as an exact raw debit', async () => {
+    const { client } = shareSession()
     await swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--json'])
-    expect(quoteShares).toHaveBeenCalledWith(client, expect.objectContaining({ shares: '1', spendableAtomic: 200000000n }))
-    expect(client.quote).not.toHaveBeenCalled()
+    expect(client.quote).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ from: '1field', to: 'B', amountIn: { shares: '1' } }))
     expect(client.swap).not.toHaveBeenCalled()
-    expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ quote: { amountIn: 80000000n }, shareIntent: { shares: '1' } })
+    expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ quote: { amountIn: 80000000n }, shareIntent: { shares: '1', multiplier } })
   })
-  it('refuses submission when revalidation requires another review', async () => {
-    const { client, xstocks } = shareSession('reconfirmation-required')
-    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/changed/)
-    expect(xstocks.revalidate).toHaveBeenCalled()
-    expect(client.swap).not.toHaveBeenCalled()
-  })
-  it('submits the reviewed raw quote after successful fresh revalidation', async () => {
-    const { client, xstocks } = shareSession()
+  it('hands the share quote to swap unchanged, so the SDK re-checks its multiplier', async () => {
+    const { client, shareOffer } = shareSession()
     await swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])
-    expect(xstocks.revalidate).toHaveBeenCalled()
-    expect(client.swap).toHaveBeenCalledWith(expect.objectContaining({ quote: expect.objectContaining({ amountIn: 80000000n }) }))
+    expect(client.swap).toHaveBeenCalledExactlyOnceWith({ quote: shareOffer, imports: { 'a.aleo': 'program a.aleo;' }, onProgress: expect.any(Function) })
   })
-  it('revalidates after proving and aborts before broadcast on a changed multiplier', async () => {
-    const { client, xstocks, intent } = shareSession()
+  it('re-reads the private balance immediately before proving and refuses when the record was spent', async () => {
+    const { client } = shareSession()
+    // Funded during preparation, spent by another process before proving starts.
+    client.getBalances.mockResolvedValueOnce({ '1field': { private: 200000000n } } as any)
+      .mockResolvedValue({ '1field': { private: 0n } } as any)
+    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/less than/)
+    expect(client.getBalances).toHaveBeenCalledTimes(2)
+    expect(client.swap).not.toHaveBeenCalled()
+  })
+  it('re-reads the private balance after proving and aborts before broadcast when the record was spent', async () => {
+    const { client } = shareSession()
     let broadcast = false
-    xstocks.revalidate.mockResolvedValueOnce({ status: 'ready', prepared: intent })
-      .mockResolvedValueOnce({ status: 'reconfirmation-required', prepared: intent })
     client.swap.mockImplementation(async (options: any) => {
+      // The input is spent elsewhere while the proof is being built.
+      client.getBalances.mockResolvedValue({ '1field': { private: 0n } } as any)
       await options.onProgress({ type: 'transaction-prepared', transactionId: 'at1', transaction: {} })
       broadcast = true
       return { transactionId: 'at1', tokenInId: token.id, tokenOutId: offer.to.id }
     })
-    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/changed/)
-    expect(xstocks.revalidate).toHaveBeenCalledTimes(2)
+    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/less than/)
+    expect(client.getBalances).toHaveBeenCalledTimes(3)
     expect(broadcast).toBe(false)
   })
-
+  it('reports a changed multiplier from the SDK and submits nothing further', async () => {
+    const { client } = shareSession()
+    client.swap.mockRejectedValue(new XstockMultiplierChangedError('1.25', { value: '1.3' } as any))
+    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/changed from 1.25 to 1.3/)
+    expect(client.swap).toHaveBeenCalledOnce()
+  })
+  it('stops before quoting when no authority is configured', async () => {
+    const { client } = shareSession()
+    vi.mocked(requireXstockAuthority).mockImplementationOnce(() => { throw new Error('Share support requires SHIELD_SWAP_XSTOCK_API_URL') })
+    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--json'])).rejects.toThrow(/SHIELD_SWAP_XSTOCK_API_URL/)
+    expect(client.quote).not.toHaveBeenCalled()
+  })
+  it('rejects a share debit the private balance cannot fund', async () => {
+    const { client } = shareSession()
+    client.getBalances.mockResolvedValue({ '1field': { private: 79999999n } } as any)
+    await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/less than/)
+    expect(client.swap).not.toHaveBeenCalled()
+  })
+  it('does not consult the authority check for raw amounts', async () => {
+    session()
+    await swapMain(['--from', 'A', '--to', 'B', '--amount', '1', '--json'])
+    expect(requireXstockAuthority).not.toHaveBeenCalled()
+  })
 })

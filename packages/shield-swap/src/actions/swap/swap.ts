@@ -1,3 +1,4 @@
+import { guardXstockShares, type XstockContext } from '@provablehq/dex-utils/xstock'
 import type { SwapQuote } from './quote.js'
 import { assertQuote, prepareQuote, executionQuote, assertExecutionQuote, swapContextGuard, executeWithTokenRecord } from './internal.js'
 import { swapMultiHop, type MultiHopSwapHandle } from './swapMultiHop.js'
@@ -21,6 +22,7 @@ import type { SwapProofs, FreezelistConfig } from '../../utils/proofs.js'
 import { resolveComplianceProofs, wrapperProofContext } from '../../utils/resolveProofs.js'
 import { formatU256Literal } from '../../utils/q128.js'
 import { tryLoadSdk } from '../../utils/sdk.js'
+import { assertTokenMultiplier, getXstockTokenKey } from '../../utils/xstock.js'
 import { deriveSwapId } from '../../utils/keys.js'
 import { requireFieldOutput } from '../../utils/outputs.js'
 import { SHIELD_SWAP, SHIELD_SWAP_ROUTER } from '../../constants.js'
@@ -116,6 +118,8 @@ export type SwapParameters = {
  * @property nonce Optional u64 nonce; defaults to a random value.
  * @property onProgress Optional awaited proving/submission checkpoints. Defaults to none.
  * @property routerProgram Wrapped-input router override; defaults to shield_swap_router.aleo.
+ * @property xstock Authority wiring used to re-check a share quote's multiplier. Defaults to the
+ *   decorated client's `xstock` configuration; only consulted when the quote carries `xstockShares`.
  * @example
  * const params: SwapFromQuoteParameters = { quote: offer, onProgress: event => console.log(event.type) }
  */
@@ -124,6 +128,7 @@ export type SwapFromQuoteParameters = Pick<SwapParameters,
   'deadlineOffsetBlocks' | 'nonce' | 'routerProgram' | 'onProgress'
 > & {
   quote: SwapQuote
+  xstock?: XstockContext
   poolKey?: never
   poolKeys?: never
   tokenInId?: never
@@ -251,10 +256,17 @@ export function swap(client: Client, params: SwapParameters): Promise<SwapReturn
  * Submits a quoted single- or multi-hop swap without changing its minimum output.
  * Checks freshness before and after preparation; quote expiry does not cancel
  * proving already started. The contract separately enforces the block deadline.
+ *
+ * A quote built from xStock shares has its multiplier re-checked against the authority before
+ * proving and, for local accounts, again after proving and before broadcast. A wallet account
+ * proves and broadcasts in one step, so only the first check applies there.
  * @param client Signing client on the quote's network.
  * @param params Quote and optional execution inputs.
  * @returns The existing single- or multi-hop handle consumed by claimSwapOutput.
  * @throws When quote terms are invalid, expired or conflicting, or chain checks fail.
+ *   XstockMultiplierChangedError when a share quote's multiplier or debit changed; nothing was
+ *   broadcast, so request a new quote and review it. XstockReadError when the multiplier cannot
+ *   be confirmed.
  * @example
  * const handle = await swap(client, { quote: offer })
  */
@@ -266,8 +278,24 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
     }
     assertQuote(client, params.quote)
     // Copy accepted terms before awaiting so caller mutation cannot alter the trade.
-    const q: SwapQuote = { ...params.quote, from: { ...params.quote.from }, to: { ...params.quote.to }, hops: params.quote.hops.map((hop) => ({ ...hop })) }
-    const { quote: _quote, ...options } = params
+    const q: SwapQuote = { ...params.quote, from: { ...params.quote.from }, to: { ...params.quote.to }, hops: params.quote.hops.map((hop) => ({ ...hop })),
+      ...(params.quote.xstockShares ? { xstockShares: { shares: params.quote.xstockShares.shares, multiplier: { ...params.quote.xstockShares.multiplier } } } : {}) }
+    const { quote: _quote, xstock: authority, ...options } = params
+    if (q.xstockShares) {
+      // Validate the quote's own share data before spending an authority request on it.
+      assertQuote(client, q)
+      // The chain only sees raw units, so nothing on chain can catch a stale multiplier. Confirm
+      // the reviewed factor still yields the quoted debit before proving, then once more at the
+      // prepared checkpoint, which core awaits before saving or broadcasting the transaction.
+      options.onProgress = await guardXstockShares(client, {
+        ...q.xstockShares,
+        amount: q.amountIn,
+        token: getXstockTokenKey(q.from),
+        xstock: authority,
+        onProgress: options.onProgress,
+        check: (latest) => assertTokenMultiplier(q.from, q.network, latest),
+      })
+    }
     const imports = await prepareQuote(client, q, options.imports)
     assertQuote(client, q)
     // The existing resolvers apply slippage. Supplying the accepted floor with

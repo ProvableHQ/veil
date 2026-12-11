@@ -1,10 +1,13 @@
 ---
-"@provablehq/veil-xstock": minor
+"@provablehq/dex-utils": minor
 "@provablehq/aleo-bridge-sdk": minor
 "@provablehq/shield-swap-sdk": minor
 "@provablehq/shield-swap-cli": minor
+"@provablehq/veil-core": patch
 ---
 
-Add explicit xStock share conversion using authoritative protocol v1 bindings and ordered multiplier observations. Keep existing transaction and decimal input units raw. Add bridge share preparation, share-based DEX quotes, and CLI share input/display with revalidation before proving and broadcast.
+Add `@provablehq/dex-utils`, a home for exchange- and issuer-specific Veil actions, with xStock multipliers and exact share conversion at `@provablehq/dex-utils/xstock`: `xstockActions`, `getXstockMultiplier`, `checkXstockMultiplier`, `formatXstockShares`, and `parseXstockShares`, backed by authoritative protocol v1 bindings and ordered multiplier observations. Existing transaction and decimal input units stay raw.
 
-Reject network or API-origin changes during share quotes, centralize DEX token binding checks, and use SQLite transactions for CLI evidence with legacy JSON migration. Explicit CLI share commands require Node 22.13+; raw-unit commands and portable SDK helpers retain their existing runtime support.
+Shield Swap accepts `amountIn: { shares }` on `quote` and re-checks the quote's multiplier in `swap({ quote })` before proving and before broadcast. The bridge adds `prepareShareTransfer`, carries `xstockShares` on plans, and re-checks in `execute`. Both take the authority as `xstock: { baseUrl, store }` configuration. The CLI adds `shares`, `swap --amount-shares`, and `balances --shares`, with SQLite evidence storage and legacy JSON migration; these require Node 22.13+, and raw-unit commands keep their existing runtime support.
+
+Core saves a prepared spend to the record-inventory journal after the caller's `transaction-prepared` checkpoint returns, so an interrupted checkpoint leaves nothing for recovery to rebroadcast.

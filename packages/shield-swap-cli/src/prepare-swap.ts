@@ -1,8 +1,8 @@
-import type { Client, ProvingProgressHandler } from '@provablehq/veil-core'
-import { getXstockTokenKey, parseUnits, quoteShares, type PreparedXstockAmount, type ShieldSwapActions, type SwapPlan, type SwapQuote, type XstockClient } from '@provablehq/shield-swap-sdk'
-import { planQuotedSwap, planSwapQuote } from './quoted-swap.js'
+import type { Client } from '@provablehq/veil-core'
+import { parseUnits, type ShieldSwapActions, type SwapPlan, type SwapQuote, type XstockShares } from '@provablehq/shield-swap-sdk'
+import { planSwapQuote } from './quoted-swap.js'
 import { formatAmount } from './session.js'
-import { loadXstocks } from './xstocks.js'
+import { requireXstockAuthority } from './xstocks.js'
 
 type SwapClient = Client & Pick<ShieldSwapActions, 'quote' | 'tokenData' | 'resolveDexImports' | 'getBalances'>
 
@@ -12,18 +12,6 @@ type SwapClient = Client & Pick<ShieldSwapActions, 'quote' | 'tokenData' | 'reso
  * @property value Original unrounded amount flag; parsed only for the selected unit.
  */
 type SwapInputAmount = { kind: 'atomic' | 'token' | 'shares'; value: string }
-
-/**
- * Retains a share review and its checks at both local authorization boundaries.
- * @property intent Original share intent paired with the displayed quote.
- * @property revalidate Checks fresh evidence and latest spendability before proving.
- * @property onProgress Repeats validation after proving, before transaction broadcast.
- */
-type ShareSwapReview = {
-  intent: PreparedXstockAmount
-  revalidate(): Promise<void>
-  onProgress: ProvingProgressHandler
-}
 
 /**
  * Selects a CLI swap's tokens, network, and explicit input unit.
@@ -44,21 +32,22 @@ export type PrepareCliSwapParameters = {
 }
 
 /**
- * Carries a raw execution plan with an optional explicit share review.
+ * Carries a raw execution plan with the share input it was sized from, when there was one.
  * @property plan Quote and imports in raw units, identical for both input paths.
- * @property share Review present only for explicit share input; absent for existing raw inputs.
+ * @property share Original shares and the multiplier that sized the debit; present only for
+ *   explicit share input. The SDK re-checks that multiplier when the quote is swapped.
  * @example
  * const prepared = await prepareCliSwap(client, { from: 'NVDAx', to: 'USDCx', network: 'mainnet', amount: { kind: 'shares', value: '1' } })
  */
-export type PreparedCliSwap = { plan: SwapPlan & { quote: SwapQuote }; share?: ShareSwapReview }
+export type PreparedCliSwap = { plan: SwapPlan & { quote: SwapQuote }; share?: XstockShares }
 
 /**
- * Prepares a CLI swap through the canonical SDK quote path for its input unit.
- * Reads balances, quote metadata, and imports; explicit shares also commit source evidence.
- * Does not prove, submit, or request a wallet transaction.
+ * Prepares a CLI swap through the SDK quote path for its input unit.
+ * Reads balances, quote metadata, and imports; explicit shares also read a signing-grade
+ * multiplier, which commits source evidence. Does not prove, submit, or request a wallet transaction.
  * @param client Configured DEX client for the explicit network and source account.
  * @param params Tokens, original amount and unit, explicit network, and optional slippage.
- * @returns Raw execution plan and, for shares, the retained review and revalidation hooks.
+ * @returns Raw execution plan and, for shares, the share input that sized it.
  * @throws When quoting, identity, source evidence, imports, or private spendability is invalid.
  * @example
  * const prepared = await prepareCliSwap(client, { from: 'USDCx', to: 'ETH', network: 'testnet', amount: { kind: 'token', value: '1' } })
@@ -68,23 +57,43 @@ export async function prepareCliSwap(client: SwapClient, params: PrepareCliSwapP
     if (client.transport.config.network !== params.network) throw new Error('CLI swap network changed during preparation')
   }
   assertNetwork()
+  if (params.amount.kind === 'shares') requireXstockAuthority()
   const from = await client.tokenData(params.from)
   const held = (await client.getBalances({ tokens: [from.id] }))[from.id]?.private ?? 0n
   assertNetwork()
-  if (params.amount.kind === 'shares') {
-    const xstocks = loadXstocks()
-    const prepared = await quoteShares(client, {
-      from: from.id, to: params.to, xstocks, tokenKey: getXstockTokenKey(from),
-      shares: params.amount.value, spendableAtomic: held, slippageBps: params.slippageBps,
-    })
-    const plan = await planSwapQuote(client, prepared.quote)
-    assertNetwork()
-    return {
-      plan,
-      share: reviewShares(client, xstocks, from.id, prepared.intent),
-    }
-  }
-  const amountIn = params.amount.kind === 'atomic' ? BigInt(params.amount.value) : parseUnits(params.amount.value, from.decimals)
+  // One quote path for every unit: shares are a third way to state the same raw amount.
+  const amountIn = params.amount.kind === 'shares' ? { shares: params.amount.value }
+    : params.amount.kind === 'atomic' ? BigInt(params.amount.value) : parseUnits(params.amount.value, from.decimals)
+  // Fail a raw amount before quoting; a share amount is only known once the quote sizes it.
+  if (typeof amountIn === 'bigint') assertHeld(held, amountIn, from)
+  const quote = await client.quote({ from: from.id, to: params.to, amountIn, slippageBps: params.slippageBps })
+  assertHeld(held, quote.amountIn, from)
+  const plan = await planSwapQuote(client, quote)
+  assertNetwork()
+  return { plan, ...(quote.xstockShares ? { share: quote.xstockShares } : {}) }
+}
+
+/**
+ * Re-reads the private balance and rejects a swap it can no longer fund.
+ * Records move quickly: another swap or process can spend the input between preparation and
+ * proving, or while the proof is built. Call immediately before proving and again at the
+ * `transaction-prepared` checkpoint. Scans records; does not sign, prove, or submit.
+ * @param client Configured DEX client for the source account.
+ * @param from Token being sold; its id selects the balance and its decimals and symbol format the error.
+ * @param amountIn Raw atomic debit as a bigint (u128) the swap will spend.
+ * @returns Resolves when the private balance still covers the debit.
+ * @throws When the private balance is below the debit.
+ * @example
+ * await assertStillHeld(client, plan.from, plan.amountIn)
+ */
+export async function assertStillHeld(
+  client: Pick<ShieldSwapActions, 'getBalances'>, from: { id: string; decimals: number; symbol: string }, amountIn: bigint,
+): Promise<void> {
+  assertHeld((await client.getBalances({ tokens: [from.id] }))[from.id]?.private ?? 0n, amountIn, from)
+}
+
+/** Rejects a swap the account's private balance cannot fund. */
+function assertHeld(held: bigint, amountIn: bigint, from: { decimals: number; symbol: string }): void {
   if (held < amountIn) {
     throw new Error(
       `holding ${formatAmount(held, from.decimals, from.symbol)} privately, ` +
@@ -92,21 +101,4 @@ export async function prepareCliSwap(client: SwapClient, params: PrepareCliSwapP
       'Note a swap spends one record, not the sum of several.',
     )
   }
-  const plan = await planQuotedSwap(client, { from: from.id, to: params.to, amountIn, slippageBps: params.slippageBps })
-  assertNetwork()
-  return { plan }
-}
-
-/** Keeps the latest reviewed slot floor while preserving the original quote and share input. */
-function reviewShares(client: Pick<ShieldSwapActions, 'getBalances'>, xstocks: XstockClient, tokenId: string, intent: PreparedXstockAmount): ShareSwapReview {
-  let reviewed = intent
-  const revalidate = async () => {
-    const latest = (await client.getBalances({ tokens: [tokenId] }))[tokenId]?.private ?? 0n
-    const checked = await xstocks.revalidate(reviewed, latest)
-    if (checked.status !== 'ready') throw new Error('xStock multiplier or debit changed; rebuild the quote and review the swap again')
-    reviewed = checked.prepared
-  }
-  return { intent, revalidate, onProgress: async event => {
-    if (event.type === 'transaction-prepared') await revalidate()
-  } }
 }

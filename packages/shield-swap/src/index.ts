@@ -248,7 +248,7 @@ export { burn, type BurnParameters, type BurnReturnType } from './actions/liquid
 export { pickInsertHint, type PickInsertHintParameters } from './utils/tick-hints.js'
 export { resolveDexImports, type ResolveDexImportsParameters } from './utils/imports.js'
 export { tokenData, listTokens, type TokenInfo } from './utils/tokens.js'
-export { quote, type QuoteParameters, type SwapQuote, type SwapQuoteHop } from './actions/swap/quote.js'
+export { quote, type QuoteParameters, type SwapQuote, type SwapQuoteHop, type XstockShareAmount } from './actions/swap/quote.js'
 export { planSwap, type SwapPlan, type PlanSwapParameters } from './actions/swap/planSwap.js'
 export { parseUnits, formatUnits } from './utils/units.js'
 
@@ -372,12 +372,18 @@ export { shieldSwapFreezelistGrants, type ShieldSwapFreezelistGrantsParameters }
 export { planInventory, type PlanInventoryParameters } from './actions/inventory/planInventory.js'
 export { rebalanceInventory, type RebalanceInventoryParameters } from './actions/inventory/rebalanceInventory.js'
 
-// Shares convert only at explicit UI boundaries; transaction amounts remain raw.
-export { XstockClient, formatXstockShares, parseXstockShares, validateXstockContext } from '@provablehq/veil-xstock'
-export type { XstockClientConfig, PreparedXstockAmount, UiMultiplier, XstockAmountContext, XstockBinding, XstockEvidenceStore, XstockEvidenceState, XstockSource } from '@provablehq/veil-xstock'
-export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError } from '@provablehq/veil-xstock'
-export { quoteShares } from './actions/swap/quoteShares.js'
-export type { QuoteSharesParameters } from './actions/swap/quoteShares.js'
-
-export { getXstockTokenKey, getXstockTokenContext, prepareXstockTokenAmount } from './utils/xstock.js'
-export type { XstockTokenParameters, PrepareXstockTokenAmountParameters } from './utils/xstock.js'
+// xStock shares convert only at explicit boundaries; transaction amounts remain raw.
+export {
+  formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
+  checkXstockMultiplier, prepareXstockShares, confirmXstockShares, guardXstockShares, createXstockContext,
+} from '@provablehq/dex-utils/xstock'
+export { emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError } from '@provablehq/dex-utils/xstock'
+export type {
+  XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockReadFailure,
+  PrepareXstockSharesParameters, PrepareXstockSharesReturnType, ConfirmXstockSharesParameters, GuardXstockSharesParameters,
+  XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource,
+  CheckXstockMultiplierParameters, CheckXstockMultiplierReturnType,
+} from '@provablehq/dex-utils/xstock'
+export { getXstockMultiplier } from './actions/xstock/getXstockMultiplier.js'
+export type { GetXstockMultiplierParameters } from './actions/xstock/getXstockMultiplier.js'
+export { getXstockTokenKey } from './utils/xstock.js'
