@@ -18,13 +18,11 @@ type SwapInputAmount = { kind: 'atomic' | 'token' | 'shares'; value: string }
  * @property intent Original share intent paired with the displayed quote.
  * @property revalidate Checks fresh evidence and latest spendability before proving.
  * @property onProgress Repeats validation after proving, before transaction broadcast.
- * @property close Releases the evidence database; call it once the swap is submitted or abandoned.
  */
 type ShareSwapReview = {
   intent: PreparedXstockAmount
   revalidate(): Promise<void>
   onProgress: ProvingProgressHandler
-  close(): Promise<void>
 }
 
 /**
@@ -75,21 +73,15 @@ export async function prepareCliSwap(client: SwapClient, params: PrepareCliSwapP
   assertNetwork()
   if (params.amount.kind === 'shares') {
     const xstocks = loadXstocks()
-    try {
-      const prepared = await quoteShares(client, {
-        from: from.id, to: params.to, xstocks, tokenKey: getXstockTokenKey(from),
-        shares: params.amount.value, spendableAtomic: held, slippageBps: params.slippageBps,
-      })
-      const plan = await planSwapQuote(client, prepared.quote)
-      assertNetwork()
-      return {
-        plan,
-        share: { ...reviewShares(client, xstocks, from.id, prepared.intent), close: () => xstocks.close() },
-      }
-    } catch (error) {
-      // The caller never receives the review, so release the evidence database here.
-      await xstocks.close()
-      throw error
+    const prepared = await quoteShares(client, {
+      from: from.id, to: params.to, xstocks, tokenKey: getXstockTokenKey(from),
+      shares: params.amount.value, spendableAtomic: held, slippageBps: params.slippageBps,
+    })
+    const plan = await planSwapQuote(client, prepared.quote)
+    assertNetwork()
+    return {
+      plan,
+      share: reviewShares(client, xstocks, from.id, prepared.intent),
     }
   }
   const amountIn = params.amount.kind === 'atomic' ? BigInt(params.amount.value) : parseUnits(params.amount.value, from.decimals)
@@ -106,7 +98,7 @@ export async function prepareCliSwap(client: SwapClient, params: PrepareCliSwapP
 }
 
 /** Keeps the latest reviewed slot floor while preserving the original quote and share input. */
-function reviewShares(client: Pick<ShieldSwapActions, 'getBalances'>, xstocks: XstockClient, tokenId: string, intent: PreparedXstockAmount): Omit<ShareSwapReview, 'close'> {
+function reviewShares(client: Pick<ShieldSwapActions, 'getBalances'>, xstocks: XstockClient, tokenId: string, intent: PreparedXstockAmount): ShareSwapReview {
   let reviewed = intent
   const revalidate = async () => {
     const latest = (await client.getBalances({ tokens: [tokenId] }))[tokenId]?.private ?? 0n

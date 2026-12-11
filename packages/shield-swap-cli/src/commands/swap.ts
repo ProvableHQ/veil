@@ -104,23 +104,15 @@ export async function main(argv: string[]): Promise<void> {
     if (share) planLines.unshift(['requested shares', `${share.intent.shares} ${plan.from.symbol}`],
       ['sell (shares)', `${formatXstockShares(share.intent.atomicAmount, share.intent.context)} ${plan.from.symbol}`])
     if (!confirmed({ execute: args.execute as boolean | undefined, network, plan: planLines })) {
-      await share?.close()
       output({ network, submitted: false, shareIntent: share?.intent, quote: plan.quote, plan: { ...plan, imports: Object.keys(plan.imports) } }, () => {})
       return
     }
 
     step('proving and submitting the swap — this takes a minute or two')
-    // Share evidence is needed only until broadcast; release it whether or not the swap lands.
-    const handle = await (async () => {
-      try {
-        await share?.revalidate()
-        return await client.swap({ quote: plan.quote, imports: plan.imports,
-          ...(share ? { onProgress: share.onProgress } : {}),
-        })
-      } finally {
-        await share?.close()
-      }
-    })()
+    await share?.revalidate()
+    const handle = await client.swap({ quote: plan.quote, imports: plan.imports,
+      ...(share ? { onProgress: share.onProgress } : {}),
+    })
     done(`swap landed: tx ${handle.transactionId}, swapId ${handle.swapId}`)
 
     let claim: { transactionId: string; amountOut: bigint } | undefined

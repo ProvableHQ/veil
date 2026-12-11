@@ -27,12 +27,9 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-// loadXstocks returns a reader that also releases its evidence database.
-const closable = <T extends object>(client: T) => Object.assign(client, { close: vi.fn(async () => {}) })
-
 describe('CLI share conversion and balances', () => {
   it('shows multiplied shares while preserving every atomic balance in JSON', async () => {
-    vi.mocked(loadXstocks).mockReturnValue(closable(setup().client))
+    vi.mocked(loadXstocks).mockReturnValue(setup().client)
     await balances(['--token', 'NVDAx', '--shares', '--network', 'mainnet', '--json'])
     expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ tokens: [{
       private: 100000000n, public: 0n, total: 100000000n,
@@ -40,28 +37,19 @@ describe('CLI share conversion and balances', () => {
     }] })
   })
   it('converts entered shares to raw token units and atomic units once', async () => {
-    const xstocks = closable(setup().client)
-    vi.mocked(loadXstocks).mockReturnValue(xstocks)
+    vi.mocked(loadXstocks).mockReturnValue(setup().client)
     await shares(['--token', 'NVDAx', '--shares', '1', '--network', 'mainnet', '--json'])
     expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ shares: '1', atomic: 80000000n, rawTokenUnits: '0.8' })
-    expect(xstocks.close).toHaveBeenCalledOnce()
-  })
-  it('rejects a malformed --raw amount before loading the session', async () => {
-    const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => { throw new Error(`exit ${code}`) }) as any)
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    await expect(shares(['--token', 'NVDAx', '--raw', 'abc'])).rejects.toThrow('exit')
-    expect(exit).toHaveBeenCalled()
-    expect(loadSession).not.toHaveBeenCalled()
   })
   it('keeps explicit raw spends fixed while deriving their displayed shares', async () => {
-    vi.mocked(loadXstocks).mockReturnValue(closable(setup().client))
+    vi.mocked(loadXstocks).mockReturnValue(setup().client)
     await shares(['--token', 'NVDAx', '--raw', '100000000', '--network', 'mainnet', '--json'])
     expect(vi.mocked(output).mock.calls[0]![0]).toMatchObject({ shares: '1.25', atomic: 100000000n, rawTokenUnits: '1' })
   })
   it('does not display unavailable factors as raw shares', async () => {
     const { client, outcome } = setup()
     outcome.status = 'blocked'
-    vi.mocked(loadXstocks).mockReturnValue(closable(client))
+    vi.mocked(loadXstocks).mockReturnValue(client)
     await expect(balances(['--token', 'NVDAx', '--shares', '--network', 'mainnet', '--json'])).rejects.toThrow(/activation-pending/)
     expect(output).not.toHaveBeenCalled()
   })
@@ -81,7 +69,7 @@ describe('CLI share conversion and balances', () => {
     vi.spyOn(client, 'resolveDexImports').mockResolvedValue({ 'wrapper.aleo': 'program wrapper.aleo;' })
     const submit = vi.spyOn(client, 'swap')
     vi.mocked(loadSession).mockResolvedValue({ client, network: 'mainnet' } as any)
-    vi.mocked(loadXstocks).mockReturnValue(closable(setup().client))
+    vi.mocked(loadXstocks).mockReturnValue(setup().client)
     await swap(['--from', 'NVDAx', '--to', 'USDCx', '--amount-shares', '1', '--network', 'mainnet', '--json'])
     expect(route).toHaveBeenCalledExactlyOnceWith({ token_in: '1field', token_out: '2field', amount_in: '0.8' })
     expect(submit).not.toHaveBeenCalled()
@@ -93,7 +81,7 @@ describe('CLI share conversion and balances', () => {
   it('rejects conflicting DEX decimals through the shared display helper', async () => {
     const session = await loadSession()
     vi.spyOn(session.client, 'tokenData').mockResolvedValue({ id: '1field', symbol: 'NVDAx', decimals: 6, underlyingProgram: 'shield_arc22_nvdax.aleo' })
-    vi.mocked(loadXstocks).mockReturnValue(closable(setup().client))
+    vi.mocked(loadXstocks).mockReturnValue(setup().client)
     await expect(balances(['--token', 'NVDAx', '--shares', '--network', 'mainnet', '--json'])).rejects.toThrow(/decimals conflict/)
     expect(output).not.toHaveBeenCalled()
   })

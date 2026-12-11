@@ -26,24 +26,19 @@ Existing amount flags in trading and liquidity commands remain raw token units.`
 export async function main(argv: string[]): Promise<void> {
   const args = flags({ token: { type: 'string' }, shares: { type: 'string' }, raw: { type: 'string' } }, USAGE, argv)
   if (!args.token || [args.shares, args.raw].filter((value) => value !== undefined).length !== 1) fail(USAGE)
-  // Reject a malformed raw amount before loading the session or contacting the authority.
-  if (args.raw !== undefined && !/^\d+$/.test(args.raw as string)) fail('--raw requires an unsigned integer')
   await run(async () => {
+    const { client, network } = await loadSession({ network: args.network as string | undefined })
+    const token = await client.tokenData(args.token as string)
     const xstocks = loadXstocks()
-    try {
-      const { client, network } = await loadSession({ network: args.network as string | undefined })
-      const token = await client.tokenData(args.token as string)
-      const intent = args.shares !== undefined ? await prepareXstockTokenAmount({ token, xstocks, network, shares: args.shares as string,
-        spendableAtomic: (await client.getBalances({ tokens: [token.id] }))[token.id]?.private ?? 0n }) : undefined
-      const context = intent?.context ?? await getXstockTokenContext({ token, xstocks, network })
-      const atomic = intent?.atomicAmount ?? BigInt(args.raw as string)
-      output({ network, token: token.id, shares: formatXstockShares(atomic, context), atomic,
-        rawTokenUnits: formatUnits(atomic, token.decimals), intent, context }, (data) => {
-        console.log(`${data.shares} ${token.symbol} shares`)
-        console.log(`${data.rawTokenUnits} raw token units (${data.atomic} atomic units)`)
-      })
-    } finally {
-      await xstocks.close()
-    }
+    const intent = args.shares !== undefined ? await prepareXstockTokenAmount({ token, xstocks, network, shares: args.shares as string,
+      spendableAtomic: (await client.getBalances({ tokens: [token.id] }))[token.id]?.private ?? 0n }) : undefined
+    const context = intent?.context ?? await getXstockTokenContext({ token, xstocks, network })
+    if (args.raw !== undefined && !/^\d+$/.test(args.raw as string)) throw new Error('--raw requires an unsigned integer')
+    const atomic = intent?.atomicAmount ?? BigInt(args.raw as string)
+    output({ network, token: token.id, shares: formatXstockShares(atomic, context), atomic,
+      rawTokenUnits: formatUnits(atomic, token.decimals), intent, context }, (data) => {
+      console.log(`${data.shares} ${token.symbol} shares`)
+      console.log(`${data.rawTokenUnits} raw token units (${data.atomic} atomic units)`)
+    })
   })
 }

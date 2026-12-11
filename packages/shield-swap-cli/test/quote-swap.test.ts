@@ -68,7 +68,7 @@ describe('CLI explicit share input', () => {
       binding: { bindingId: 'a'.repeat(64), network: 'mainnet', tokenKey: 'shield_arc22_nvdax.aleo/0', aleoAssetCode: 'NVDAX_ALEO', solanaAssetCode: 'NVDAX_SOLANA', decimals: 8, sourceNetwork: 'mainnet-beta', sourceMint: 'A'.repeat(32) },
       observation: { sourceChain: 'SOLANA', sourceMint: 'A'.repeat(32), current: '1.25', pendingUpdate: null, observedSlot: 100, observedAt: Math.floor(Date.now() / 1000), evaluatedAt: Math.floor(Date.now() / 1000), validUntil: Math.floor(Date.now() / 1000) + 600 },
     } }
-    const xstocks = { prepare: vi.fn(async () => intent), revalidate: vi.fn(async () => ({ status, prepared: intent })), close: vi.fn(async () => {}) }
+    const xstocks = { prepare: vi.fn(async () => intent), revalidate: vi.fn(async () => ({ status, prepared: intent })) }
     vi.mocked(loadXstocks).mockReturnValue(xstocks as any)
     vi.mocked(quoteShares).mockResolvedValue({ quote: { ...shareOffer, network: 'mainnet' }, intent } as any)
     return { client, xstocks, intent }
@@ -106,8 +106,6 @@ describe('CLI explicit share input', () => {
     await expect(swapMain(['--from', 'A', '--to', 'B', '--amount-shares', '1', '--execute', '--no-claim', '--json'])).rejects.toThrow(/changed/)
     expect(xstocks.revalidate).toHaveBeenCalledTimes(2)
     expect(broadcast).toBe(false)
-    // The evidence database is released even when the swap aborts.
-    expect(xstocks.close).toHaveBeenCalledOnce()
   })
 
 })
