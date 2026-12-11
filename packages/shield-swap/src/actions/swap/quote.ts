@@ -57,14 +57,12 @@ export type SwapQuote = {
  * Describes an exact-input quote request using indexed DEX state.
  * @property from Input token symbol or id.
  * @property to Output token symbol or id.
- * @property amountIn Positive decimal string in raw input-token units (e.g. `'1.5'`), before any xStock UI multiplier,
+ * @property amountIn Positive decimal string in input-token units (e.g. `'1.5'`),
  * or bigint in raw base units (u128). Strings must fit the token's decimals;
  * numbers and excess precision are rejected rather than rounded.
  * @property slippageBps Whole basis points below expected output; defaults to 50 (0.5%). A zero floor is rejected.
  * @property program Core AMM deployment; defaults to the decorator's program or shield_swap.aleo.
  * @property api DEX API client; defaults to the decorated client's API. Required on a bare client.
- * @example
- * const params: QuoteParameters = { from: 'NVDAx', to: 'USDCx', amountIn: 80000000n }
  */
 export type QuoteParameters = {
   from: string

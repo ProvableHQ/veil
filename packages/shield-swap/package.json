@@ -59,8 +59,7 @@
     }
   },
   "dependencies": {
-    "@provablehq/veil-core": "workspace:*",
-    "@provablehq/veil-xstock": "workspace:*"
+    "@provablehq/veil-core": "workspace:*"
   },
   "devDependencies": {
     "@provablehq/sdk": "^0.13.2",

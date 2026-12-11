@@ -228,17 +228,3 @@ funded account).
   rather than stored. Still, do not run two
   runbook scripts concurrently; concurrency belongs INSIDE one script, per
   the swapping recipe.
-
-
-### xStock share amounts
-
-Existing amount inputs remain raw token units, before the xStock UI multiplier.
-Do not treat one raw token unit as one share. Explicit CLI share input uses
-`swap --amount-shares`; `shares --token NVDAx --shares 1 --json` prepares a raw debit,
-and `balances --token NVDAx --shares` displays shares. These require the trusted
-`SHIELD_SWAP_XSTOCK_API_URL` protocol v1 authority and Node 22.13+ for transactional
-evidence storage. Missing, expired, pending-update,
-or regressed evidence MUST stop share conversion; never assume factor one.
-Retain the original shares and revalidate before authorization and after waits;
-a factor or debit change requires a new quote and review. See
-[`@provablehq/veil-xstock`](../../xstock/README.md) for SDK helpers and storage rules.

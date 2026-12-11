@@ -1506,36 +1506,3 @@ await client.collect({
 The CLI and agent/MCP write handlers use the SDK default generator. Existing
 providers remain compatible, including explicit legacy empty-witness providers
 for deployments that accept them. Omission now checks the actual current list.
-
-## xStock amounts
-
-Raw atomic balances, quotes, record selection, slippage floors, AMM math, and all
-existing inputs retain their units. `quote` decimal strings and the DEX route API
-are raw token units, before the UI multiplier. Do not multiply route estimates or
-record amounts. Displayed shares are `atomic / 10^decimals * current`; explicit
-share input divides by the factor and rounds atomic dust down.
-
-Use `quoteShares(client, { api, xstocks, tokenKey, from, to, shares, spendableAtomic })`
-for explicit share input. It returns `{ quote, intent }`: the quote remains raw and
-the intent retains the original share string. Call `xstocks.revalidate(intent,
-latestSpendableAtomic)` immediately before authorization, and after further waits.
-Any factor or debit change requires rebuilding the quote and obtaining review again.
-Local swaps accept `onProgress`; its awaited `transaction-prepared` event permits
-another revalidation after proving and before broadcast. Wallet hosts must enforce
-revalidation at their own authorization boundary.
-
-`formatXstockShares(raw, context)` renders balances, position amounts, collectable
-fees, and claim outputs with the same factor, exactly once. This leaves raw balance
-fields and liquidity quantities unchanged. Do not apply the multiplier to liquidity,
-ticks, or raw pool price math. For a displayed token1/token0 share price, multiply the
-raw token-unit price by `factor1 / factor0`; fiat valuation must use a price per share.
-
-The package re-exports `XstockClient` and exact conversion helpers from
-[`@provablehq/veil-xstock`](../xstock/README.md). The metadata authority and shared
-durable evidence store are explicit configuration, independent of the signing account.
-
-DEX token identity and decimal checks are shared by `quoteShares`,
-`prepareXstockTokenAmount`, and `getXstockTokenContext`. CLI conversions and balance
-display use these helpers, and CLI share swaps consume `quoteShares` without requesting
-a second route. `quoteShares` rejects a changed client network or API origin during
-preparation so an intent and its quote cannot belong to different networks.
