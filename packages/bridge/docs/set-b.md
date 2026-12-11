@@ -99,13 +99,11 @@ The Solana decoding schema is pinned to Hyperlane monorepo commit
 The route deployments themselves are pinned by captured chain evidence.
 
 The registry version is `2026-12-10.hyperlane-set-b-admin-owners.1`.
-December 7 plans and checkpoints remain compatible when their route, asset,
-and chain fingerprints match. New routes cannot use an older registry label.
-The two registry labels used while this change was in review,
-`2026-12-09.hyperlane-set-b.1` and
-`2026-12-10.hyperlane-set-b-onchain-owners.1`, were never released and are
-rejected for every route; plans saved under them, including set B plans that
-carry the pre-migration owner, MUST be prepared again. Earlier compatibility
+Outbound set B plans from `2026-12-10.hyperlane-set-b-onchain-owners.1` are
+rejected because they contain the pre-migration owner. Unchanged routes remain
+compatible. December 7 plans and
+checkpoints remain compatible when their route, asset, and chain fingerprints
+match. New routes cannot use an older registry label. Earlier compatibility
 rules, including rejection of stale jitoSOL/NVDAx owner metadata, remain in force.
 
 Validation on 2026-12-10 passed all twelve directed read-only quotes and five
