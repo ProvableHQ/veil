@@ -1,6 +1,6 @@
 {
   "name": "@provablehq/dex-utils",
-  "version": "0.17.2",
+  "version": "0.18.0",
   "description": "Veil actions and exact math for exchange-specific instruments: xStock multipliers and share conversions.",
   "license": "MIT",
   "type": "module",

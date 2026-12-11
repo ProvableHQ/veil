@@ -1,5 +1,12 @@
 # @provablehq/veil-codegen
 
+## 0.18.0
+
+### Patch Changes
+
+- Updated dependencies [c3b32d1]
+  - @provablehq/veil-core@0.18.0
+
 ## 0.17.2
 
 ### Patch Changes

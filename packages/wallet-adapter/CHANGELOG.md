@@ -1,5 +1,7 @@
 # @provablehq/veil-aleo-wallet-adapter
 
+## 0.18.0
+
 ## 0.17.2
 
 ## 0.17.1
