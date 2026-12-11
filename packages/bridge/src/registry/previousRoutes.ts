@@ -88,7 +88,7 @@ export const OWNER_METADATA_ROUTE_HASHES: Readonly<Record<string, string>> = {
 
 /**
  * Preserves the initial set B route fingerprints from Veil 136413c27.
- * Rejects plans with pending admin owners when the published owner differs.
+ * Rejects plans saved with admin owners before the on-chain migration published them.
  * @example const fingerprint = SET_B_INITIAL_ROUTE_HASHES['hyperlane:aleo/hype->hyperevm/hype']
  */
 export const SET_B_INITIAL_ROUTE_HASHES: Readonly<Record<string, string>> = {

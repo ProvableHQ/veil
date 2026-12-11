@@ -646,8 +646,7 @@ balances and privacy conversions use `shield_arc22_nvdax.aleo`, with
 `shield_arc22_freezelist.aleo` for automatic unshield proofs. See the
 [deployment guide](../docs/nvdax.md) for the pinned accounts and source snapshot.
 
-HYPE, PAXG, TSLAx, SPYx, and QQQx use the supplied admin owners on this
-migration branch. Complete the on-chain ownership migration before execution.
+HYPE, PAXG, TSLAx, SPYx, and QQQx use their admin programs as Aleo owners.
 Mint/burn permissions and on-chain pauses still apply. HYPE is native on HyperEVM; Solana PAXG has 6 decimals and
 Ethereum/Aleo PAXG has 18. The xStocks use 8 decimals without scaled UI
 multipliers. See the [deployment notes](../docs/set-b.md).

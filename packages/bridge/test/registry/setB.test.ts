@@ -13,7 +13,7 @@ import paxg from '../fixtures/paxg-mainnet.json'
 import tslax from '../fixtures/tslax-mainnet.json'
 import spyx from '../fixtures/spyx-mainnet.json'
 import qqqx from '../fixtures/qqqx-mainnet.json'
-import ownerMetadata from '../fixtures/set-b-owner-metadata-2026-12-10.json'
+import ownerMetadata from '../fixtures/set-b-owner-metadata-2026-12-11.json'
 
 const recipient = 'aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqgspyjm6n'
 const sender = 'D4jZ2sNktKgTrhWVMnjZb5BXP7MMh9N3y5ZLwkyKfozb'
@@ -56,14 +56,11 @@ for (const [key, snapshot, chains] of [
     expect(call.usesPlaceholderConfiguration).toBe(false)
     expect(call.placeholderFields).toEqual([])
     const expected = ownerMetadata[key]
-    expect(compact(String(call.inputs[0]))).toBe(compact(expected.configuredAppMetadata))
+    expect(compact(String(call.inputs[0]))).toBe(compact(expected.appMetadata))
     expect(route.metadata!.aleoTokenOwnerSource).toBe(expected.ownerSource)
-    expect(route.metadata!.aleoTokenOwnerOverride).toBe(expected.ownerOverride)
     expect(route.metadata!.aleoAppMetadataReviewedAt).toBe(ownerMetadata.reviewedAt)
-    const ownerSnapshot = readFileSync(new URL('../fixtures/set-b-owner-metadata-2026-12-10.json', import.meta.url))
+    const ownerSnapshot = readFileSync(new URL('../fixtures/set-b-owner-metadata-2026-12-11.json', import.meta.url))
     expect(route.metadata!.aleoOwnerMetadataSnapshotSha256).toBe(createHash('sha256').update(ownerSnapshot).digest('hex'))
-    if (expected.ownerOverride) expect(compact(String(call.inputs[0]))).toBe(compact(snapshot.aleo.configuredAppMetadata))
-    else expect(compact(String(call.inputs[0]))).toBe(compact(expected.appMetadata))
     const domain = `${route.metadata!.aleoDestinationDomain}u32`
     expect(compact(String(call.inputs[2]))).toBe(compact(snapshot.aleo.remoteRouters[domain as keyof typeof snapshot.aleo.remoteRouters]))
     expect(call.inputs[5]).toBe(`${10n ** BigInt(plan.sourceAsset.decimals - 6)}u128`)

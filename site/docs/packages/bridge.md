@@ -20,9 +20,8 @@ The bridge client assigns each asset family to its canonical protocol:
 HYPE, PAXG, TSLAx, SPYx, and QQQx add twelve directed Hyperlane routes. HYPE
 connects HyperEVM ↔ Aleo; PAXG connects Ethereum/Solana ↔ Aleo; TSLAx, SPYx,
 and QQQx connect Solana ↔ Aleo. PAXG has 18 decimals on Ethereum/Aleo and 6 on
-Solana; the xStocks use 8 raw mint decimals. This preparatory integration uses
-the supplied admin owners on this migration branch. Complete the on-chain
-ownership migration before execution; mint/burn permissions and pauses still apply. All five use ARC-22 privacy programs and the shared
+Solana; the xStocks use 8 raw mint decimals. Their Aleo owners are
+the admin programs; mint/burn permissions and pauses still apply. All five use ARC-22 privacy programs and the shared
 `shield_arc22_freezelist.aleo`.
 
 The current API provides a versioned route registry, discovery, and transfer
