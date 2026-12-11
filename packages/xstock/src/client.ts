@@ -4,7 +4,7 @@ import { XstockRegistryProvider } from './registry.js'
 import { XstockEvidenceRepository } from './repository.js'
 import { createInMemoryXstockEvidenceStore } from './evidence.js'
 import { checkSigningObservation } from './signingPolicy.js'
-import { XstockReadError } from './errors.js'
+import { XstockReadError, asXstockReadError } from './errors.js'
 import { validateXstockContext, parseXstockShares, type XstockAmountContext } from './amounts.js'
 import type { XstockEvidenceStore } from './types.js'
 
@@ -223,7 +223,11 @@ export class XstockClient {
           const response = await (this.config.fetch ?? globalThis.fetch)(url, { headers: this.config.headers, signal: controller.signal, cache: 'no-store' })
           if (!response.ok) throw new XstockReadError(response.status === 409 ? 'binding-changed' : 'unavailable')
           return schema.parse(await response.json()).data
-        })(),
+        })().catch((error: unknown) => {
+          // Report malformed bodies as invalid metadata and transport failures as
+          // unavailable, so every request failure carries an XstockReadError reason.
+          throw asXstockReadError(error, error instanceof z.ZodError || error instanceof SyntaxError ? 'invalid' : 'unavailable')
+        }),
         new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new XstockReadError('unavailable')) }, 10000) }),
       ])
     } finally { clearTimeout(timer) }

@@ -127,6 +127,22 @@ describe('managed private fees', () => {
     await w.client.reconcileRecordInventory({ rebroadcast: true })
     expect(w.send).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'sendTransaction' }))
   })
+  it('saves no rebroadcastable transaction while the caller checkpoint is still running', async () => {
+    const w = world()
+    let entered!: () => void
+    const checkpoint = new Promise<void>(resolve => { entered = resolve })
+    // The checkpoint never settles, standing in for a process interrupted mid-review.
+    const onProgress = async (event: { type: string }) => {
+      if (event.type === 'transaction-prepared') { entered(); await new Promise(() => {}) }
+    }
+    void w.client.writeContract({ ...w.params, onProgress } as any)
+    await checkpoint
+    const [entry] = await w.store.list(scope)
+    expect(entry?.status).toBe('reserved')
+    expect(entry?.transaction).toBeUndefined()
+    await w.client.reconcileRecordInventory({ rebroadcast: true })
+    expect(w.send).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'sendTransaction' }))
+  })
   it('retains the spent private fee after a rejected execution while releasing its other inputs', async () => {
     const w = world()
     await w.client.writeContract(w.params); w.reject()

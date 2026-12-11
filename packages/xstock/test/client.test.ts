@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { XstockClient } from '../src/client.js'
+import { XstockReadError } from '../src/errors.js'
 import { setup, params, NOW, binding } from './fixtures.js'
 
 describe('identity-bound share preparation', () => {
@@ -83,6 +84,20 @@ describe('identity-bound share preparation', () => {
       return new Response(JSON.stringify(body))
     }
     await expect(new XstockClient(config).prepare(params)).rejects.toThrow()
+  })
+  it.each([
+    ['a malformed body', async () => new Response(JSON.stringify({ data: { unexpected: true } })), 'invalid'],
+    ['invalid JSON', async () => new Response('{not json'), 'invalid'],
+    ['a transport failure', async () => { throw new TypeError('fetch failed') }, 'unavailable'],
+  ] as const)('reports %s as an XstockReadError', async (_, fetch, reason) => {
+    const { config } = setup()
+    const client = new XstockClient({ ...config, fetch: fetch as typeof globalThis.fetch })
+    await expect(client.display(params.tokenKey, params.network)).rejects.toMatchObject({ name: 'XstockReadError' })
+    await expect(client.prepare(params)).rejects.toBeInstanceOf(XstockReadError)
+    // Registry loading already maps its own failures; observation requests must carry a reason too.
+    const observationOnly = new XstockClient({ ...config, fetch: (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/registry') ? config.fetch(input, init) : fetch()) as typeof globalThis.fetch })
+    await expect(observationOnly.prepare(params)).rejects.toMatchObject({ reason })
   })
   it('rejects persisted rollback and recovery generation changes after review', async () => {
     const { config } = setup()

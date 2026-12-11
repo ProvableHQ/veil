@@ -130,12 +130,13 @@ export async function manageRecordSpend<T>(client: Client, params: {
         if (config.maxFeeMicrocredits !== undefined && fee > config.maxFeeMicrocredits) {
           throw new Error('Proved transaction exceeds maxFeeMicrocredits')
         }
+        // Run the caller's checkpoint before saving the transaction. A local build
+        // broadcasts only after this handler returns, so saving afterwards still
+        // precedes broadcast. An interruption during the checkpoint leaves the entry
+        // reserved with no transaction, which recovery can never rebroadcast.
+        await params.onProgress?.(event)
         await config.store.update(scope, entry.id, { status: 'prepared', transactionId: event.transactionId,
           transaction: event.transaction, feeMicrocredits: fee.toString() })
-        // Await the caller's checkpoint before counting the spend as prepared. A local
-        // build broadcasts only after this handler returns, so a caller veto here must
-        // cancel the saved transaction; otherwise recovery could rebroadcast it later.
-        await params.onProgress?.(event)
         prepared = true
         return
       } else if (event.type === 'transaction-submitted') {
