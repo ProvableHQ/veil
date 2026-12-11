@@ -29,7 +29,7 @@ import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshiel
 const API_URL = 'https://edge.provable.com/api/v2'
 
 // This fixed reading demonstrates conversion only. Production callers read one with
-// client.getTokenXstockMultiplier, or pass `amountIn: { shares }` to quote and let swap re-check it.
+// client.getXstockShareMultiplier, or pass `amountIn: { shares }` to quote and let swap re-check it.
 describe('Explicit xStock display shares', () => {
   it('keeps atomic amounts raw while converting explicit shares exactly once', () => {
     const nowMs = 2000000000000

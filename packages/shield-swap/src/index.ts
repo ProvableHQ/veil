@@ -384,6 +384,6 @@ export type {
   XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource,
   CheckXstockMultiplierParameters, CheckXstockMultiplierReturnType,
 } from '@provablehq/dex-utils/xstock'
-export { getTokenXstockMultiplier } from './actions/xstock/getTokenXstockMultiplier.js'
-export type { GetTokenXstockMultiplierParameters } from './actions/xstock/getTokenXstockMultiplier.js'
+export { getXstockShareMultiplier } from './actions/xstock/getXstockShareMultiplier.js'
+export type { GetXstockShareMultiplierParameters } from './actions/xstock/getXstockShareMultiplier.js'
 export { getXstockTokenKey } from './utils/xstock.js'

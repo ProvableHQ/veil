@@ -65,7 +65,7 @@ export async function main(argv: string[]): Promise<void> {
       .sort((a, b) => a.symbol.localeCompare(b.symbol))
 
     // Shares are a display of the same raw balances; a missing multiplier fails rather than showing raw units as shares.
-    const multiplier = args.shares && only ? await client.getTokenXstockMultiplier({ token: only.id }) : undefined
+    const multiplier = args.shares && only ? await client.getXstockShareMultiplier({ token: only.id }) : undefined
     const tokens = rows.map((row) => ({ ...row, ...(multiplier ? { shares: {
       private: formatXstockShares(row.private, multiplier), public: formatXstockShares(row.public, multiplier), total: formatXstockShares(row.total, multiplier),
     } } : {}) }))
