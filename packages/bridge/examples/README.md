@@ -608,7 +608,10 @@ locks and destination-balance verification limits.
 <a id="bat-usdg-and-zec-live-quotes-transfers-and-recovery"></a>
 <a id="bat-usdg-zec-and-jitosol-live-quotes-transfers-and-recovery"></a>
 
-## BAT, USDG, ZEC, jitoSOL, and NVDAx: live quotes, transfers, and recovery
+<a id="bat-usdg-zec-jitosol-and-nvdax-live-quotes-transfers-and-recovery"></a>
+<a id="arc22-hyperlane-routes"></a>
+
+## ARC-22 Hyperlane routes: live quotes, transfers, and recovery
 
 `arc22-hyperlane.ts` runs one selected mainnet route. A normal invocation reads
 live fees with public addresses and needs no private key. Execution uses public
@@ -623,6 +626,12 @@ Aleo balances; private records MUST be unshielded separately first.
 | ZEC | `hyperlane:solana/zec->aleo/zec`, `hyperlane:aleo/zec->solana/zec` |
 | jitoSOL | `hyperlane:solana/jitosol->aleo/jitosol`, `hyperlane:aleo/jitosol->solana/jitosol` |
 | NVDAx | `hyperlane:solana/nvdax->aleo/nvdax`, `hyperlane:aleo/nvdax->solana/nvdax` |
+| HYPE | `hyperlane:hyperevm/hype->aleo/hype`, `hyperlane:aleo/hype->hyperevm/hype` |
+| PAXG | `hyperlane:ethereum/paxg->aleo/paxg`, `hyperlane:aleo/paxg->ethereum/paxg` |
+| PAXG | `hyperlane:solana/paxg->aleo/paxg`, `hyperlane:aleo/paxg->solana/paxg` |
+| TSLAx | `hyperlane:solana/tslax->aleo/tslax`, `hyperlane:aleo/tslax->solana/tslax` |
+| SPYx | `hyperlane:solana/spyx->aleo/spyx`, `hyperlane:aleo/spyx->solana/spyx` |
+| QQQx | `hyperlane:solana/qqqx->aleo/qqqx`, `hyperlane:aleo/qqqx->solana/qqqx` |
 
 jitoSOL uses 9 decimals on both chains. Its routes are registered as active,
 while on-chain pauses independently gate mints and burns. Unpause the deployment
@@ -636,6 +645,11 @@ raw mint units without applying the scaled UI amount multiplier. Public Aleo
 balances and privacy conversions use `shield_arc22_nvdax.aleo`, with
 `shield_arc22_freezelist.aleo` for automatic unshield proofs. See the
 [deployment guide](../docs/nvdax.md) for the pinned accounts and source snapshot.
+
+HYPE, PAXG, TSLAx, SPYx, and QQQx use their admin programs as Aleo owners.
+Mint/burn permissions and on-chain pauses still apply. HYPE is native on HyperEVM; Solana PAXG has 6 decimals and
+Ethereum/Aleo PAXG has 18. The xStocks use 8 decimals without scaled UI
+multipliers. See the [deployment notes](../docs/set-b.md).
 
 From the repository root after building the workspace packages:
 
@@ -654,7 +668,7 @@ historically named but contains token atomic units; `totalLamports` contains onl
 SOL for fees and rent, excluding the tokens.
 
 RPC overrides are `BRIDGE_LIVE_ETHEREUM_RPC_URL`, `BRIDGE_LIVE_SOLANA_RPC_URL`,
-and `ALEO_RPC_URL`. Defaults target public mainnet RPCs. To execute, supply only
+`BRIDGE_LIVE_HYPEREVM_RPC_URL`, and `ALEO_RPC_URL`. Defaults target public mainnet RPCs. To execute, supply only
 the source key through an existing secure environment: `BRIDGE_EVM_PRIVATE_KEY`
 (hex), `BRIDGE_SOLANA_PRIVATE_KEY` (64-byte base58 keypair or JSON byte array), or
 `BRIDGE_PRIVATE_KEY` (Aleo). Aleo proving uses the existing `ALEO_PROVING_MODE`,

@@ -4,8 +4,8 @@ import { validateBridgeRegistry } from '../../src/registry/validate.js'
 import { BridgeError } from '../../src/errors/bridgeErrors.js'
 
 describe('DEFAULT_BRIDGE_REGISTRY', () => {
-  it('uses a distinct version for the NVDAx topology', () => {
-    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-07.hyperlane-owner-metadata.1')
+  it('uses a distinct version for the remaining set B routes', () => {
+    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-10.hyperlane-set-b-admin-owners.1')
   })
 
   it.each([
@@ -64,7 +64,7 @@ describe('DEFAULT_BRIDGE_REGISTRY', () => {
   })
 
   it('routes the requested non-USDCx assets through Hyperlane', () => {
-    for (const symbol of ['ETH', 'WBTC', 'USDT', 'SOL', 'BAT', 'USDG', 'ZEC', 'jitoSOL', 'NVDAx', 'ALEO', 'USAD']) {
+    for (const symbol of ['ETH', 'WBTC', 'USDT', 'SOL', 'BAT', 'USDG', 'ZEC', 'jitoSOL', 'NVDAx', 'HYPE', 'PAXG', 'TSLAx', 'SPYx', 'QQQx', 'ALEO', 'USAD']) {
       const assetIds = new Set(DEFAULT_BRIDGE_REGISTRY.assets
         .filter((asset) => asset.symbol === symbol)
         .map((asset) => asset.id))

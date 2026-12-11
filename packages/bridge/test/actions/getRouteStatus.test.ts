@@ -26,16 +26,17 @@ function evmClient(paused: Record<string, boolean>) {
 
 describe('getRouteStatus', () => {
   it.each(['hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol',
-    'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax'])(
+    'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax',
+    ...DEFAULT_BRIDGE_REGISTRY.routes.filter(route => /\/(hype|paxg|tslax|spyx|qqqx)->/.test(route.id)).map(route => route.id)])(
     'reports a paused ARC-22 token independently of registry availability: %s', async routeId => {
-      const asset = routeId.includes('nvdax') ? 'nvdax' : 'jitosol'
+      const asset = routeId.split('->')[0]!.split('/')[1]!
       const aleo = aleoClient({
         [`hyp_warp_token_${asset}_v2.aleo/pause__/false`]: null,
         [`shield_arc22_${asset}.aleo/pause__/false`]: 'true',
       })
       const status = await getRouteStatus(DEFAULT_BRIDGE_REGISTRY, { aleo }, { routeId })
       expect(status.paused).toBe(true)
-      expect(status.sources.map(source => source.state)).toEqual(['active', 'paused'])
+      expect(status.sources.slice(0, 2).map(source => source.state)).toEqual(['active', 'paused'])
       expect(DEFAULT_BRIDGE_REGISTRY.routes.find(route => route.id === routeId)?.availability).toBe('active')
     },
   )

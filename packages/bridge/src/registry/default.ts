@@ -1,3 +1,4 @@
+import { SET_B_WARP_DEPLOYMENTS } from './setBDeployments.js'
 import { VERULINK_METADATA, VERULINK_SOURCE } from './verulink.js'
 import type {
   AleoMappingPauseSource,
@@ -21,11 +22,24 @@ const chains: ProtocolBridgeChain[] = [
   { id: 'solana', displayName: 'Solana', family: 'solana', environment: 'mainnet', nativeCurrencySymbol: 'SOL', protocolDomains: { hyperlane: 1399811149 } },
   { id: 'base', displayName: 'Base', family: 'evm', environment: 'mainnet', nativeCurrencySymbol: 'ETH', protocolDomains: { cctp: 6 } },
   { id: 'arbitrum', displayName: 'Arbitrum', family: 'evm', environment: 'mainnet', nativeCurrencySymbol: 'ETH', protocolDomains: { cctp: 3 } },
-  { id: 'hyperevm', displayName: 'HyperEVM', family: 'evm', environment: 'mainnet', nativeCurrencySymbol: 'HYPE' },
+  { id: 'hyperevm', displayName: 'HyperEVM', family: 'evm', environment: 'mainnet', nativeCurrencySymbol: 'HYPE', protocolDomains: { hyperlane: 999 } },
   { id: 'aleo-testnet', displayName: 'Aleo Testnet', family: 'aleo', environment: 'testnet', nativeCurrencySymbol: 'ALEO', protocolDomains: { xreserve: 10002, hyperlane: 1617853565 } },
   { id: 'sepolia', displayName: 'Ethereum Sepolia', family: 'evm', environment: 'testnet', nativeCurrencySymbol: 'ETH', protocolDomains: { xreserve: 0, hyperlane: 11155111 } },
   { id: 'bsc', displayName: 'BNB Smart Chain', family: 'evm', environment: 'mainnet', nativeCurrencySymbol: 'BNB', protocolDomains: { verulink: '422842677816' } },
 ]
+
+const setBAssets: ProtocolBridgeAsset[] = SET_B_WARP_DEPLOYMENTS.flatMap(deployment => [
+  { id: `aleo/${deployment.key}`, key: deployment.key, chainId: 'aleo', symbol: deployment.symbol,
+    name: `Hyperlane ${deployment.name}`, decimals: deployment.decimals, kind: 'token',
+    locator: { kind: 'aleo-program', value: `hyp_warp_token_${deployment.key}_v2.aleo`, tokenId: deployment.programAddress },
+    addressValidationRegex: ALEO_ADDRESS,
+    privacy: { kind: 'arc22', program: `shield_arc22_${deployment.key}.aleo`, freezelistProgram: 'shield_arc22_freezelist.aleo' } },
+  ...deployment.legs.map((leg): ProtocolBridgeAsset => ({
+    id: `${leg.chainId}/${deployment.key}`, key: deployment.key, chainId: leg.chainId,
+    symbol: deployment.symbol, name: deployment.name, decimals: leg.decimals, kind: leg.kind,
+    locator: leg.locator, addressValidationRegex: leg.chainId === 'solana' ? SOLANA_ADDRESS : EVM_ADDRESS,
+  })),
+])
 
 const assets: ProtocolBridgeAsset[] = [
   { id: 'aleo/aleo', key: 'aleo', chainId: 'aleo', symbol: 'ALEO', name: 'Aleo', decimals: 6, kind: 'native', locator: { kind: 'aleo-program', value: 'credits.aleo' }, addressValidationRegex: ALEO_ADDRESS },
@@ -67,6 +81,7 @@ const assets: ProtocolBridgeAsset[] = [
   { id: 'aleo-testnet/usdcx', key: 'usdcx', chainId: 'aleo-testnet', symbol: 'USDCx', name: 'Testnet USDCx', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'test_usdcx_stablecoin.aleo' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'test_usdcx_stablecoin.aleo', freezelistProgram: 'test_usdcx_freezelist.aleo' } },
   { id: 'sepolia/usdc', key: 'usdc', chainId: 'sepolia', symbol: 'USDC', name: 'Testnet USD Coin', decimals: 6, kind: 'token', locator: { kind: 'evm-contract', value: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238' }, addressValidationRegex: EVM_ADDRESS },
   { id: 'bsc/aleo', key: 'aleo', chainId: 'bsc', symbol: 'ALEO', name: 'Verulink Wrapped ALEO', decimals: 6, kind: 'token', locator: { kind: 'evm-contract', value: VERULINK_METADATA.evmToken }, addressValidationRegex: EVM_ADDRESS },
+  ...setBAssets,
 ]
 
 const CCTP_SOURCE = 'https://developers.circle.com/cctp/references/contract-addresses'
@@ -931,6 +946,27 @@ const routes: ProtocolBridgeRoute[] = [
   route('hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane', 'mainnet', 'aleo/jitosol', 'solana/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_jitosol_v2.aleo', 1399811149), ...ALEO_JITOSOL_APP_METADATA, ...ALEO_JITOSOL_SOLANA_REMOTE_ROUTER, aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-03' }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
   route('hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane', 'mainnet', 'solana/nvdax', 'aleo/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...ALEO_MAILBOX_METADATA }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
   route('hyperlane:aleo/nvdax->solana/nvdax', 'hyperlane', 'mainnet', 'aleo/nvdax', 'solana/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_nvdax_v2.aleo', 1399811149), ...ALEO_NVDAX_APP_METADATA, ...ALEO_NVDAX_SOLANA_REMOTE_ROUTER, aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-04' }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
+  ...SET_B_WARP_DEPLOYMENTS.flatMap(deployment => deployment.legs.flatMap(leg => {
+    const key = deployment.key
+    const program = `hyp_warp_token_${key}_v2.aleo`
+    const pauses = hyperlanePauseSources(program, 'pause__', `shield_arc22_${key}.aleo`)
+    return [
+      route(`hyperlane:${leg.chainId}/${key}->aleo/${key}`, 'hyperlane', 'mainnet',
+        `${leg.chainId}/${key}`, `aleo/${key}`, 'active', `${deployment.symbol}/aleo`,
+        { ...leg.metadata, ...ALEO_MAILBOX_METADATA }, leg.source,
+        leg.chainId === 'ethereum' ? hyperlaneFromEthereum(pauses) : pauses),
+      route(`hyperlane:aleo/${key}->${leg.chainId}/${key}`, 'hyperlane', 'mainnet',
+        `aleo/${key}`, `${leg.chainId}/${key}`, 'active', `${deployment.symbol}/aleo`,
+        { ...leg.metadata, ...aleoHyperlanePlaceholders(program, leg.domain), ...deployment.aleoMetadata,
+          ...newWarpRouteAleoRemoteRouter(program, leg.domain, leg.recipient, leg.gas),
+          aleoRemoteRouterReviewedAt: '2026-12-09', aleoWithdrawalReviewedAt: '2026-12-09',
+          ...(leg.chainId === 'solana'
+            ? { aleoRemoteRouterSolanaAddress: leg.metadata.warpProgramAddress! }
+            : { aleoRemoteRouterEvmAddress: leg.metadata.routerAddress! }),
+          aleoPlaceholderConfiguration: false }, leg.source,
+        leg.chainId === 'ethereum' ? hyperlaneToEthereum(pauses) : pauses),
+    ]
+  })),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'ethereum/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'solana/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
   ...pair('hyperlane', 'mainnet', 'aleo/aleo', 'base/aleo', 'metadata-required', 'ALEO/aleo', ALEO_MAILBOX_METADATA),
@@ -963,11 +999,14 @@ const routes: ProtocolBridgeRoute[] = [
  * const bridge = createBridgeClient({ registry: DEFAULT_BRIDGE_REGISTRY })
  */
 export const DEFAULT_BRIDGE_REGISTRY: BridgeRegistry = Object.freeze({
-  version: '2026-12-07.hyperlane-owner-metadata.1',
+  version: '2026-12-10.hyperlane-set-b-admin-owners.1',
   chains: Object.freeze(chains),
   assets: Object.freeze(assets),
   routes: Object.freeze(routes),
-  sources: Object.freeze([XRESERVE_SOURCE, ALEO_XRESERVE_SOURCE, HYPERLANE_SOURCE, CCTP_SOURCE, USDC_SOURCE, VERULINK_SOURCE, JITOSOL_PROGRAM_SOURCE, SOLANA_JITOSOL_METADATA.collateralConfigSource, NVDAX_PROGRAM_SOURCE, SOLANA_NVDAX_METADATA.solanaConfigSource]),
+  sources: Object.freeze([...new Set(SET_B_WARP_DEPLOYMENTS.flatMap(deployment => [
+    deployment.aleoMetadata.aleoProgramSource as string, deployment.aleoMetadata.aleoTokenOwnerSource as string,
+    ...deployment.legs.map(leg => leg.source),
+  ])), XRESERVE_SOURCE, ALEO_XRESERVE_SOURCE, HYPERLANE_SOURCE, CCTP_SOURCE, USDC_SOURCE, VERULINK_SOURCE, JITOSOL_PROGRAM_SOURCE, SOLANA_JITOSOL_METADATA.collateralConfigSource, NVDAX_PROGRAM_SOURCE, SOLANA_NVDAX_METADATA.solanaConfigSource]),
   getAssets(this: BridgeRegistry, params = {}) {
     const chains = new Map(this.chains.map((chain) => [chain.id, chain]))
     const chainId = params.chainId?.toLowerCase()

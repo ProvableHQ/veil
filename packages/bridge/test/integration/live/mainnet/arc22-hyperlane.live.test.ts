@@ -10,6 +10,7 @@ import { liveStatePath, mainnetCaseEnabled, mainnetExecutionEnabled, required } 
 const readOnly = process.env.BRIDGE_ARC22_READ_ONLY === '1'
 const addresses = {
   aleo: 'aleo1kypwp5m7qtk9mwazgcpg0tq8aal23mnrvwfvug65qgcg9xvsrqgspyjm6n',
+  hyperevm: '0x0000000000000000000000000000000000000001',
   ethereum: '0x0000000000000000000000000000000000000001',
   solana: 'D4jZ2sNktKgTrhWVMnjZb5BXP7MMh9N3y5ZLwkyKfozb',
 } as const
@@ -31,7 +32,8 @@ describe.skipIf(!readOnly)('ARC-22 live read-only quotes', () => {
       expect(quote.totalLamports).toBe(quote.igpPaymentLamports + quote.networkFeeLamports + quote.rentLamports)
       expect(quote.amountLamports).toBe(10n ** BigInt(source.decimals - 4))
     } else if (quote.kind === 'evm-hyperlane') {
-      expect(quote.tokenAddress?.toLowerCase()).toBe(source.locator!.value.toLowerCase())
+      if (source.kind === 'native') expect(quote.tokenAddress).toBeUndefined()
+      else expect(quote.tokenAddress?.toLowerCase()).toBe(source.locator!.value.toLowerCase())
       expect(quote.nativeFeeAtomic).toBeGreaterThan(0n)
     } else if (quote.kind === 'aleo-hyperlane') {
       expect(quote.paymentMicrocredits).toBeGreaterThan(0n)
@@ -41,7 +43,7 @@ describe.skipIf(!readOnly)('ARC-22 live read-only quotes', () => {
 
 const abi = parseAbi(['function decimals() view returns (uint8)', 'function wrappedToken() view returns (address)'])
 describe.skipIf(!readOnly)('ARC-22 deployed collateral', () => {
-  it.each(['bat', 'usdg'])('checks Ethereum %s collateral and decimals', async asset => {
+  it.each(['bat', 'usdg', 'paxg'])('checks Ethereum %s collateral and decimals', async asset => {
     const route = DEFAULT_BRIDGE_REGISTRY.routes.find(entry => entry.id === `hyperlane:ethereum/${asset}->aleo/${asset}`)!
     const source = DEFAULT_BRIDGE_REGISTRY.assets.find(entry => entry.id === route.sourceAssetId)!
     const rpc = createPublicClient({ transport: http(process.env.BRIDGE_LIVE_ETHEREUM_RPC_URL || 'https://ethereum-rpc.publicnode.com', { timeout: 20_000, retryCount: 0 }) })
@@ -52,7 +54,7 @@ describe.skipIf(!readOnly)('ARC-22 deployed collateral', () => {
     expect(await rpc.readContract({ address: source.locator!.value as Address, abi, functionName: 'decimals' })).toBe(source.decimals)
   }, 90_000)
 
-  it.each(['bat', 'usdg', 'zec', 'jitosol', 'nvdax'])('checks Solana %s program, mint owner, decimals, and escrow', async asset => {
+  it.each(['bat', 'usdg', 'zec', 'jitosol', 'nvdax', 'paxg', 'tslax', 'spyx', 'qqqx'])('checks Solana %s program, mint owner, decimals, and escrow', async asset => {
     const route = DEFAULT_BRIDGE_REGISTRY.routes.find(entry => entry.id === `hyperlane:solana/${asset}->aleo/${asset}`)!
     const source = DEFAULT_BRIDGE_REGISTRY.assets.find(entry => entry.id === route.sourceAssetId)!
     const meta = route.metadata!

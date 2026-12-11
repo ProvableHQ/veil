@@ -11,7 +11,7 @@ import {
 import { aleoExampleOptions } from './options.js'
 
 /**
- * Lists the fourteen directed BAT, USDG, ZEC, jitoSOL, and NVDAx routes exercised by this example.
+ * Lists the supported directed ARC-22 Hyperlane routes exercised by this example.
  * @example const solanaDeposits = ARC22_ROUTES.filter(route => route.startsWith('hyperlane:solana/'))
  */
 export const ARC22_ROUTES = [
@@ -22,6 +22,12 @@ export const ARC22_ROUTES = [
   'hyperlane:solana/zec->aleo/zec', 'hyperlane:aleo/zec->solana/zec',
   'hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane:aleo/jitosol->solana/jitosol',
   'hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane:aleo/nvdax->solana/nvdax',
+  'hyperlane:hyperevm/hype->aleo/hype', 'hyperlane:aleo/hype->hyperevm/hype',
+  'hyperlane:ethereum/paxg->aleo/paxg', 'hyperlane:aleo/paxg->ethereum/paxg',
+  'hyperlane:solana/paxg->aleo/paxg', 'hyperlane:aleo/paxg->solana/paxg',
+  'hyperlane:solana/tslax->aleo/tslax', 'hyperlane:aleo/tslax->solana/tslax',
+  'hyperlane:solana/spyx->aleo/spyx', 'hyperlane:aleo/spyx->solana/spyx',
+  'hyperlane:solana/qqqx->aleo/qqqx', 'hyperlane:aleo/qqqx->solana/qqqx',
 ] as const
 
 /**
@@ -76,14 +82,20 @@ export async function runArc22Example(options: Arc22ExampleOptions) {
   if ([source.chainId, destination.chainId].includes('solana')) {
     clients.solana = createSolanaClient({ transport: solanaHttp(process.env.BRIDGE_LIVE_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com') })
   }
+  if ([source.chainId, destination.chainId].includes('hyperevm')) {
+    clients.hyperevm = createEvmClient({ transport: evmHttp(process.env.BRIDGE_LIVE_HYPEREVM_RPC_URL || 'https://rpc.hyperliquid.xyz/evm') })
+  }
   const recovery = createBridgeClient({ environment: 'mainnet', clients: { ...clients } })
   const intent = { source: { chain: source.chainId, asset: source.key }, destination: { chain: destination.chainId, asset: destination.key },
     bridgeProtocol: 'hyperlane' as const, amount: options.amount, sender: options.sender, recipient: options.recipient }
   if (execute) {
-    if (source.chainId === 'ethereum') {
+    if (source.chainId === 'ethereum' || source.chainId === 'hyperevm') {
       const key = required('BRIDGE_EVM_PRIVATE_KEY').replace(/^0x/i, '')
       if (!/^[0-9a-f]{64}$/i.test(key)) throw new Error('Invalid EVM private key format')
-      clients.ethereum = createEvmClient({ transport: evmHttp(process.env.BRIDGE_LIVE_ETHEREUM_RPC_URL || 'https://ethereum-rpc.publicnode.com'), account: evmPrivateKey(`0x${key}`) })
+      const rpcUrl = source.chainId === 'hyperevm'
+        ? process.env.BRIDGE_LIVE_HYPEREVM_RPC_URL || 'https://rpc.hyperliquid.xyz/evm'
+        : process.env.BRIDGE_LIVE_ETHEREUM_RPC_URL || 'https://ethereum-rpc.publicnode.com'
+      clients[source.chainId] = createEvmClient({ transport: evmHttp(rpcUrl), account: evmPrivateKey(`0x${key}`) })
     } else if (source.chainId === 'solana') {
       const raw = required('BRIDGE_SOLANA_PRIVATE_KEY')
       const parsed: unknown = raw.startsWith('[') ? JSON.parse(raw) : [...getBase58Encoder().encode(raw)]
