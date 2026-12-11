@@ -194,6 +194,20 @@ describe('execute with a share plan', () => {
     expect(authority.fetch.mock.calls.every(([input]) => !String(input).includes('other_xstock'))).toBe(true)
     expect(vi.mocked(aleoHyperlane.execute).mock.calls[0]![2].plan.sourceAsset).toEqual(canonical)
   })
+  it('refuses another route that borrows an xStock program, mint, and multiplier', async () => {
+    const { clients } = bridge()
+    const nvdax = (await quote(registry, clients, { ...outbound, amount: oneShare })).plan
+    const zec = prepare(registry, { source: { chain: 'aleo', asset: 'zec' }, destination: { chain: 'solana', asset: 'zec' }, recipient: binding.sourceMint, amount: '0.8' })
+    // Keep the ZEC route and asset ids; replace only the editable descriptors and add NVDAx share data.
+    const borrowed = {
+      ...zec,
+      sourceAsset: { ...zec.sourceAsset, privacy: nvdax.sourceAsset.privacy },
+      destinationAsset: { ...zec.destinationAsset, locator: nvdax.destinationAsset.locator },
+      xstockShares: nvdax.xstockShares,
+    }
+    await expect(execute(registry, clients, { plan: borrowed, ...run })).rejects.toThrow(/does not match the xStock binding/)
+    expect(aleoHyperlane.execute).not.toHaveBeenCalled()
+  })
   it('does not contact the authority for a raw plan', async () => {
     const { clients, authority } = bridge()
     await execute(registry, clients, { plan: prepare(registry, { ...outbound, amount: '0.8' }), ...run })

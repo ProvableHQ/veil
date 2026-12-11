@@ -2,7 +2,7 @@ import type { XstockContext } from '../internal/context.js'
 import type { XstockFactor, XstockMultiplier, XstockShares } from '../types.js'
 import { parseXstockShares } from '../utils/shares.js'
 import { getXstockMultiplier } from './getXstockMultiplier.js'
-import type { XstockActionClient } from './internal.js'
+import { resolveXstock, type XstockActionClient } from './internal.js'
 
 /**
  * Names the share quantity to convert to a raw token amount.
@@ -51,8 +51,12 @@ export type XstockSharesToTokenReturnType = XstockShares & { amount: bigint }
 export async function xstockSharesToToken(client: XstockActionClient, params: XstockSharesToTokenParameters): Promise<XstockSharesToTokenReturnType> {
   // Snapshot caller-owned input before awaiting so later mutation cannot alter the amount.
   const { token, shares, xstock } = params
-  const multiplier = params.multiplier
-    ? { ...params.multiplier }
-    : await getXstockMultiplier(client, { token, forSigning: true, xstock })
-  return { amount: parseXstockShares(shares, multiplier), shares, multiplier }
+  if (params.multiplier) {
+    const multiplier = { ...params.multiplier }
+    return { amount: parseXstockShares(shares, multiplier), shares, multiplier }
+  }
+  const multiplier = await getXstockMultiplier(client, { token, forSigning: true, xstock })
+  // The read accepted this reading on the authority wiring's clock; size the amount on the same
+  // clock so a configured `now` cannot make a reading it just accepted look expired or future-dated.
+  return { amount: parseXstockShares(shares, multiplier, resolveXstock(client, xstock).context.now()), shares, multiplier }
 }

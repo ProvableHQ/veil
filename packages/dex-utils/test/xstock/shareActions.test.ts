@@ -32,6 +32,12 @@ describe('xstockSharesToToken', () => {
     const { amount: _amount, ...data } = sized
     expect(JSON.parse(JSON.stringify(data))).toEqual(data)
   })
+  it('sizes a fresh reading on the configured clock rather than the system clock', async () => {
+    // The fixture's clock stays at NOW while the system clock is the real present.
+    vi.useRealTimers()
+    const { client } = authority()
+    expect((await client.xstockSharesToToken({ token, shares: '1' })).amount).toBe(80000000n)
+  })
   it('uses a supplied multiplier without a client authority or a request', async () => {
     const { fetch } = authority()
     const sized = await xstockSharesToToken(transportClient(), { token, shares: '1', multiplier: { value: '2', decimals: 8 } })
