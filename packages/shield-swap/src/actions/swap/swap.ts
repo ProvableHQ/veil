@@ -284,6 +284,14 @@ export async function swap(client: Client, params: SwapParameters | SwapFromQuot
     if (q.xstockShares) {
       // Validate the quote's own share data before spending an authority request on it.
       assertQuote(client, q)
+      // The swap spends the token named by `q.from.id`, while the multiplier is looked up by the
+      // quote's `underlyingProgram` metadata. Require the on-chain route to agree, so a quote
+      // cannot confirm one xStock's factor and spend another.
+      const inputRoute = await resolveTokenRoute(client, { tokenId: q.from.id, program: q.program })
+      const spentProgram = inputRoute.wrapped ? inputRoute.underlyingProgram : tokenIdToProgram(inputRoute.tokenId)
+      if (spentProgram === undefined || spentProgram !== q.from.underlyingProgram) {
+        throw new Error('Quote input token does not match the program its xStock shares were sized for')
+      }
       // The chain only sees raw units, so nothing on chain can catch a stale multiplier. Confirm
       // the reviewed factor still yields the quoted debit before proving, then once more at the
       // prepared checkpoint, which core awaits before saving or broadcasting the transaction.

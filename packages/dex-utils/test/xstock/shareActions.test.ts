@@ -66,6 +66,8 @@ describe('assertXstockMultiplierIsCurrent', () => {
     // A caller-sourced factor is confirmed by token.
     expect((await client.assertXstockMultiplierIsCurrent({ shares: '1', multiplier: factor, amount: 80000000n, token })).value).toBe('1.25')
     await expect(client.assertXstockMultiplierIsCurrent({ shares: '1', multiplier: factor, amount: 80000000n })).rejects.toThrow(/requires token/)
+    // Share arithmetic accepts padded factors, so an unchanged one must not read as changed.
+    expect((await client.assertXstockMultiplierIsCurrent({ shares: '1', multiplier: { value: '01.250', decimals: 8 }, amount: 80000000n, token })).value).toBe('1.25')
   })
   it('throws a typed error carrying the latest reading when the factor changed', async () => {
     const { client, bump } = authority()
@@ -106,8 +108,22 @@ describe('recheckXstockSharesOnBroadcast', () => {
     await onProgress({ type: 'proving-started' } as any)
     expect(reads()).toBe(2)
     await onProgress(prepared)
-    expect(reads()).toBe(3)
+    // Once ahead of the caller's handler and once after it returns.
+    expect(reads()).toBe(4)
     expect(seen).toEqual(['proving-started', 'transaction-prepared'])
+  })
+  it('confirms once at the prepared checkpoint when no caller handler can delay the send', async () => {
+    const { client, reads } = authority()
+    const sized = await client.xstockSharesToToken({ token, shares: '1' })
+    const onProgress = await client.recheckXstockSharesOnBroadcast(sized)
+    await onProgress(prepared)
+    expect(reads()).toBe(3)
+  })
+  it('vetoes the send when the factor changes while the caller handler waits', async () => {
+    const { client, bump } = authority()
+    const sized = await client.xstockSharesToToken({ token, shares: '1' })
+    const onProgress = await client.recheckXstockSharesOnBroadcast({ ...sized, onProgress: () => { bump('2') } })
+    await expect(onProgress(prepared)).rejects.toBeInstanceOf(XstockMultiplierChangedError)
   })
   it('throws before returning a handler when the factor already changed', async () => {
     const { client, bump } = authority()

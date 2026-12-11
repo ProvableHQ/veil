@@ -123,20 +123,25 @@ export async function execute(
   // interaction, and again once an Aleo source finishes proving. Progress handlers run ahead of
   // the prepared checkpoint, so a vetoed transaction is never saved for rebroadcast.
   if (params.plan.xstockShares) {
-    const { plan } = params
+    // The protocol executors move the registry's deployed token, so validate the shares against
+    // the registry's assets rather than the descriptors the plan carries.
+    const { route, sourceAsset, destinationAsset } = resolveTransferRoute(registry, params.plan)
     // Verify the plan still describes its own amount before trusting any of its share data.
-    const shares = sharePlan(registry, plan.sourceAsset, plan.destinationAsset, plan.amountIn, plan.xstockShares!)
-    const { asset, token } = aleoShareAsset(registry, plan.sourceAsset, plan.destinationAsset)
-    const authority = shareAuthority(registry, clients, asset, plan.route.environment, params.xstock)
+    const shares = sharePlan(registry, sourceAsset, destinationAsset, params.plan.amountIn, params.plan.xstockShares)
+    // Detach the plan before the authority request so the amount confirmed is the amount
+    // executed, whatever the caller does to its own object while that request is pending.
+    const plan = { ...params.plan, route, sourceAsset, destinationAsset, xstockShares: shares }
+    const { asset, token } = aleoShareAsset(registry, sourceAsset, destinationAsset)
+    const authority = shareAuthority(registry, clients, asset, route.environment, params.xstock)
     const onProgress = await recheckXstockSharesOnBroadcast(authority.client, {
       ...shares,
-      amount: parseDecimalAmount(plan.amountIn, plan.sourceAsset.decimals),
+      amount: parseDecimalAmount(plan.amountIn, sourceAsset.decimals),
       token,
       xstock: authority.xstock,
       onProgress: params.onProgress,
-      check: (latest) => assertShareAssets(registry, plan.sourceAsset, plan.destinationAsset, latest),
+      check: (latest) => assertShareAssets(registry, sourceAsset, destinationAsset, latest),
     })
-    params = { ...params, onProgress }
+    params = { ...params, plan, onProgress }
   }
   // The selected route, not caller-supplied chain branching, determines which
   // protocol implementation and wallet capability may commit the funds.

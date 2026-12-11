@@ -15,16 +15,18 @@ vi.mock('@provablehq/veil-core', async (original) => ({
 const nvdax = { address: programToTokenId('nvdax'), symbol: 'NVDAx', decimals: 8, underlying_program: 'shield_arc22_nvdax.aleo' }
 const usdc = { address: programToTokenId('usdc'), symbol: 'USDCx', decimals: 6 }
 const slot = '{ tick: 0i32, tick_spacing: 60u32, sqrt_price: { hi: 1u128, lo: 0u128 }, fee_protocol: 0u8, liquidity: 1000000u128, fee_growth_global0_x_128: { hi: 0u128, lo: 0u128 }, fee_growth_global1_x_128: { hi: 0u128, lo: 0u128 }, max_liquidity_per_tick: 1u128, protocol_fees0: 0u128, protocol_fees1: 0u128, next_init_below: -60i32, next_init_above: 60i32 }'
-const execution = { tokenRecord: '{ owner: aleo1me.private, amount: 500000000u128.private, _nonce: 1group.public }', blindedIdentity: { blindingFactor: '111field', blindedAddress: 'aleo1t08epjqqv8h7jpuy2m2cxm80zy2pcy5c4f3m82hnac4sjmdrjyysvx3s2h' }, nonce: 42n }
+const execution = { tokenRecord: '{ owner: aleo1me.private, amount: 500000000u128.private, _nonce: 1group.public }', blindedIdentity: { blindingFactor: '111field', blindedAddress: 'aleo1t08epjqqv8h7jpuy2m2cxm80zy2pcy5c4f3m82hnac4sjmdrjyysvx3s2h' }, nonce: 42n, proofs: ['[proof, proof]'] as const }
 const share = { from: 'NVDAx', to: 'USDCx', amountIn: { shares: '1' } }
 
 /** Builds a mainnet DEX client over the shared authority fixture; `configured: false` omits xStock wiring. */
-function setup(options: { configured?: boolean; tokens?: unknown[] } = {}) {
+function setup(options: { configured?: boolean; tokens?: unknown[]; underlying?: string } = {}) {
   const source = authority()
   const request = vi.fn(async ({ method, params }: any) => {
     if (method === 'getLatestHeight' || method === 'getBlockNumber') return 1000n
     if (method === 'getProgram') return `program ${params.programId};\n`
     if (params.mapping === 'slots') return slot
+    // The on-chain wrapper relationship names the program whose records the swap spends.
+    if (params.mapping === 'from_wrapper_token_id') return params.key === nvdax.address ? programToTokenId(options.underlying ?? 'shield_arc22_nvdax') : null
     if (params.mapping === 'pools') return `{ token0: ${nvdax.address}, token1: ${usdc.address}, fee: 30u16, enabled: true }`
     return null
   })
@@ -139,7 +141,8 @@ describe('swap from a share quote', () => {
       // Stand in for core: proving finished, the prepared checkpoint runs before any send.
       expect(checks()).toBe(2)
       await params.onProgress({ type: 'transaction-prepared', transactionId: 'at1tx', transaction: {} })
-      expect(checks()).toBe(3)
+      // Once ahead of the caller's handler and once after it returns.
+      expect(checks()).toBe(4)
       return { transactionId: 'at1tx', transitions: [], outputs: ['777field'] } as any
     })
     const handle = await client.swap({ quote: offer, ...execution, onProgress: (event) => { seen.push(event.type) } })
@@ -191,6 +194,14 @@ describe('swap from a share quote', () => {
     const offer = await client.quote(share)
     await expect(client.swap({ quote: { ...offer, amountIn: 90000000n }, ...execution })).rejects.toThrow(/does not match its shares/)
     await expect(client.swap({ quote: { ...offer, xstockShares: { ...offer.xstockShares!, shares: '2' } }, ...execution })).rejects.toThrow(/does not match its shares/)
+    expect(executeContract).not.toHaveBeenCalled()
+  })
+  it('rejects a quote whose input token spends a different program than its shares were sized for', async () => {
+    const { client, checks } = setup({ underlying: 'shield_arc22_other' })
+    const offer = await client.quote(share)
+    await expect(client.swap({ quote: offer, ...execution })).rejects.toThrow(/does not match the program its xStock shares were sized for/)
+    // Refused before spending an authority request or proving.
+    expect(checks()).toBe(1)
     expect(executeContract).not.toHaveBeenCalled()
   })
   it('stops on a pending issuer update rather than swapping across it', async () => {

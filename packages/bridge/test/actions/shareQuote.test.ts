@@ -138,7 +138,8 @@ describe('execute with a share plan', () => {
       // Stand in for the protocol executor: proving finished, the prepared event precedes any send.
       expect(checks()).toBe(2)
       await params.onProgress({ type: 'transaction-prepared', transactionId: 'at1tx', transaction: {} })
-      expect(checks()).toBe(3)
+      // Once ahead of the caller's handler and once after it returns.
+      expect(checks()).toBe(4)
       return { transactionId: 'at1tx', receipt: { id: 'at1tx', protocol: 'hyperlane', status: 'SOURCE_SUBMITTED', protocolState: {} } } as any
     })
     await execute(registry, clients, { plan, ...run, onProgress: (event) => { seen.push(event.type) } })
@@ -171,6 +172,27 @@ describe('execute with a share plan', () => {
     const { plan } = await quote(registry, clients, { ...outbound, amount: oneShare })
     await expect(execute(registry, clients, { plan: { ...plan, amountIn: '0.9' }, ...run })).rejects.toThrow(/does not match its xStock shares/)
     expect(aleoHyperlane.execute).not.toHaveBeenCalled()
+  })
+  it('executes the amount it confirmed when the caller mutates the plan during the authority read', async () => {
+    const { clients, authority } = bridge()
+    const { plan } = await quote(registry, clients, { ...outbound, amount: oneShare })
+    const read = authority.fetch.getMockImplementation()!
+    authority.fetch.mockImplementation(async (input) => {
+      plan.amountIn = '0.9'
+      return read(input)
+    })
+    await execute(registry, clients, { plan, ...run })
+    expect(vi.mocked(aleoHyperlane.execute).mock.calls[0]![2].plan.amountIn).toBe('0.8')
+  })
+  it('checks and executes the registry assets rather than the descriptors a plan carries', async () => {
+    const { clients, authority } = bridge()
+    const { plan } = await quote(registry, clients, { ...outbound, amount: { shares: '1', multiplier: { value: '1.25', decimals: 8 } } })
+    const canonical = plan.sourceAsset
+    const altered = { ...plan, sourceAsset: { ...canonical, privacy: { ...canonical.privacy!, program: 'other_xstock.aleo' } } }
+    await execute(registry, clients, { plan: altered, ...run })
+    // The authority is asked about the registry's token, and the executor receives the registry's asset.
+    expect(authority.fetch.mock.calls.every(([input]) => !String(input).includes('other_xstock'))).toBe(true)
+    expect(vi.mocked(aleoHyperlane.execute).mock.calls[0]![2].plan.sourceAsset).toEqual(canonical)
   })
   it('does not contact the authority for a raw plan', async () => {
     const { clients, authority } = bridge()

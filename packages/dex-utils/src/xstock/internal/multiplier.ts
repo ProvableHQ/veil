@@ -63,6 +63,11 @@ export function parseMultiplier(value: unknown): XstockMultiplier {
 
 /** Compares positive decimal factors without converting them to binary floating point. */
 export function equalDecimal(a: string, b: string): boolean {
-  const normalize = (value: string) => value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value
+  // Share arithmetic accepts '01.25' and '1.250' as 1.25, so drop both kinds of padding.
+  const normalize = (value: string) => {
+    const [whole = '', fraction = ''] = value.split('.')
+    const significant = fraction.replace(/0+$/, '')
+    return `${whole.replace(/^0+(?=\d)/, '')}${significant ? `.${significant}` : ''}`
+  }
   return normalize(a) === normalize(b)
 }

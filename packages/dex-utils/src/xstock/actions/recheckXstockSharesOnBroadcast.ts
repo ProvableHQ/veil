@@ -7,7 +7,9 @@ import type { XstockActionClient } from './internal.js'
  * Names a share-sized amount to check before proving and again before broadcast.
  * Extends the assertXstockMultiplierIsCurrent parameters.
  * @property onProgress The caller's own progress handler. Defaults to none. It runs after each
- *   recheck, so it never observes a prepared transaction that was vetoed.
+ *   recheck, so it never observes a prepared transaction that was vetoed. When supplied, the
+ *   multiplier is confirmed once more after it returns from `transaction-prepared`, which costs
+ *   one further authority request per broadcast.
  * @property check Host identity check run against every fresh reading before it is accepted,
  *   for example that the reading still names the host's token. Defaults to none. Throw to veto.
  * @example
@@ -29,8 +31,8 @@ export type RecheckXstockSharesOnBroadcastParameters = AssertXstockMultiplierIsC
  * @param client Client whose transport names the Aleo network; extended with xstockActions or
  *   paired with `params.xstock`.
  * @param params The share input, the amount it sized, and the caller's progress handler.
- * @returns A progress handler that rechecks at `transaction-prepared`, then forwards every
- *   event to `params.onProgress`.
+ * @returns A progress handler that rechecks at `transaction-prepared`, forwards every event to
+ *   `params.onProgress`, and rechecks again after that handler returns from `transaction-prepared`.
  * @throws XstockMultiplierChangedError or XstockReadError from the first check; the
  *   returned handler throws the same at `transaction-prepared`.
  * @example
@@ -49,6 +51,10 @@ export async function recheckXstockSharesOnBroadcast(client: XstockActionClient,
   await confirm()
   return async (event) => {
     if (event.type === 'transaction-prepared') await confirm()
-    await onProgress?.(event)
+    if (!onProgress) return
+    await onProgress(event)
+    // The caller's handler may wait on a review or a balance scan. Core saves and broadcasts as
+    // soon as this handler returns, so confirm once more after that wait.
+    if (event.type === 'transaction-prepared') await confirm()
   }
 }
