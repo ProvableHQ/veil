@@ -385,10 +385,14 @@ export type BridgePlan = {
  * @property recipient Destination-chain recipient.
  * @property sender Source-chain sender when the plan or executing wallet resolved one.
  * @property mintMode Aleo destination transition selected by the caller.
+ * @property xstockShares Share input and multiplier that sized `amount`, present only for a
+ *   transfer given in xStock shares. Omitted by default. `recover` restores it onto the plan so
+ *   `resume` can confirm the multiplier before rebroadcasting a prepared transaction.
  * @example
  * const intent: BridgeIntent = { source: { chain: 'solana', asset: 'nvdax' }, destination: { chain: 'aleo', asset: 'nvdax' }, bridgeProtocol: 'hyperlane', amount: '0.8', recipient }
  */
 export type BridgeIntent = {
+  xstockShares?: XstockShares | undefined
   cctp?: CctpOptions | undefined
   source: BridgeEndpoint
   destination: BridgeEndpoint

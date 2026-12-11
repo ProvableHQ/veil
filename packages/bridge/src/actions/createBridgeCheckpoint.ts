@@ -1,11 +1,21 @@
 import { BridgeError } from '../errors/bridgeErrors.js'
+import type { XstockShares } from '@provablehq/dex-utils/xstock'
 import type { BridgeCheckpoint, BridgePlan, BridgeReceipt } from '../types/protocol.js'
+
+/** Copies share data, including a reading's nested pending update, away from the plan. */
+function detachShares(input: XstockShares): XstockShares {
+  const multiplier = 'pendingUpdate' in input.multiplier && input.multiplier.pendingUpdate
+    ? { ...input.multiplier, pendingUpdate: { ...input.multiplier.pendingUpdate } }
+    : { ...input.multiplier }
+  return { shares: input.shares, multiplier }
+}
 
 /**
  * Captures the information an application needs to return to a cross-chain transfer after an interruption.
  *
  * The result includes the route, assets, amount, recipient, and submitted
- * transaction identifiers. It excludes private keys, Aleo record contents, and
+ * transaction identifiers, plus the share input and multiplier of a transfer
+ * sized in xStock shares. It excludes private keys, Aleo record contents, and
  * the secret used for a private xReserve mint.
  *
  * Creating a checkpoint does not contact a network or store data on the
@@ -104,6 +114,9 @@ export function createBridgeCheckpoint(
       recipient: plan.recipient,
       ...(sender ? { sender } : {}),
       ...(plan.destinationAsset.locator?.kind === 'aleo-program' ? { mintMode: plan.mintMode } : {}),
+      // A share-sized transfer keeps its share input, so resume can confirm the multiplier
+      // before rebroadcasting a transaction that was proved under it.
+      ...(plan.xstockShares ? { xstockShares: detachShares(plan.xstockShares) } : {}),
     },
     route: { id: plan.route.id, registryVersion: plan.registryVersion },
     ...(plan.transferId ? { transferId: plan.transferId } : {}),

@@ -3,6 +3,9 @@ import { XstockMultiplierChangedError, xstockSharesToToken } from '@provablehq/d
 import { quote } from '../../src/actions/quote.js'
 import { prepare } from '../../src/actions/prepare.js'
 import { execute } from '../../src/actions/execute.js'
+import { recover } from '../../src/actions/recover.js'
+import { resume } from '../../src/actions/resume.js'
+import { createBridgeCheckpoint } from '../../src/actions/createBridgeCheckpoint.js'
 import { createBridgeClient } from '../../src/clients/createBridgeClient.js'
 import { createAleoClient } from '../../src/connections/aleo.js'
 import { DEFAULT_BRIDGE_REGISTRY } from '../../src/registry/default.js'
@@ -213,5 +216,64 @@ describe('execute with a share plan', () => {
     await execute(registry, clients, { plan: prepare(registry, { ...outbound, amount: '0.8' }), ...run })
     expect(authority.fetch).not.toHaveBeenCalled()
     expect(vi.mocked(aleoHyperlane.execute).mock.calls[0]![2].onProgress).toBeUndefined()
+  })
+})
+
+describe('resume with a share plan', () => {
+  const prepared = JSON.stringify({ type: 'execute', id: 'at1tx', fee: {} })
+  const day = 24 * 60 * 60 * 1000
+  /** Saves a proved, unsent transfer as stored JSON, then recovers it over a node that records sends. */
+  async function interrupted(amount: string | { shares: string }) {
+    const fixture = bridge()
+    const send = vi.fn(async () => 'at1tx')
+    ;(fixture.clients.aleo.publicClient as any).request = send
+    const { plan } = await quote(registry, fixture.clients, { ...outbound, amount })
+    const checkpoint = JSON.parse(JSON.stringify(createBridgeCheckpoint(plan, {
+      id: 'at1tx', protocol: 'hyperlane', status: 'SOURCE_SUBMISSION_PENDING',
+      protocolState: { routeId: plan.route.id, preparedTransaction: prepared },
+    })))
+    // Move both clocks past the saved reading's validity window, as a real interruption would.
+    const later = (current: string) => {
+      const now = NOW + 2 * day
+      fixture.authority.setNow(now)
+      vi.setSystemTime(now)
+      fixture.authority.outcome.observation = {
+        ...fixture.authority.outcome.observation, current, observedSlot: 200,
+        observedAt: now / 1000, evaluatedAt: now / 1000, validUntil: now / 1000 + 600,
+      }
+    }
+    const progress = async () => {
+      const recovered = await recover(registry, fixture.clients, fetch, { checkpoint })
+      if (recovered.next !== 'resume') throw new Error(`expected a resumable transfer, got ${recovered.next}`)
+      return recovered
+    }
+    return { ...fixture, send, checkpoint, later, progress }
+  }
+  it('carries the share input through the checkpoint and confirms it before rebroadcasting', async () => {
+    const { clients, checks, send, checkpoint, later, progress } = await interrupted(oneShare)
+    expect(checkpoint.intent.xstockShares).toMatchObject({ shares: '1', multiplier: { value: '1.25' } })
+    later('1.25')
+    const recovered = await progress()
+    expect(recovered.plan.xstockShares).toMatchObject({ shares: '1' })
+    const before = checks()
+    const result = await resume(registry, clients, { progress: recovered, skipRouteStatus: true })
+    expect(checks()).toBe(before + 1)
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ method: 'sendTransaction', params: { transaction: prepared } }))
+    expect(result).toMatchObject({ kind: 'aleo-hyperlane', transactionId: 'at1tx' })
+  })
+  it('refuses to rebroadcast when the multiplier changed during the interruption', async () => {
+    const { clients, send, later, progress } = await interrupted(oneShare)
+    later('2')
+    const error = await resume(registry, clients, { progress: await progress(), skipRouteStatus: true }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(XstockMultiplierChangedError)
+    expect(error).toMatchObject({ previous: '1.25', latest: { value: '2' } })
+    expect(send).not.toHaveBeenCalled()
+  })
+  it('rebroadcasts a raw transfer without contacting the authority', async () => {
+    const { clients, authority, send, checkpoint, progress } = await interrupted('0.8')
+    expect(checkpoint.intent.xstockShares).toBeUndefined()
+    await resume(registry, clients, { progress: await progress(), skipRouteStatus: true })
+    expect(authority.fetch).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledOnce()
   })
 })

@@ -91,7 +91,7 @@ export function bridgeActions(config: BridgeActionsConfig): BridgeActions {
     getStatus: async (params) => getStatus(config.registry, config.clients, config.fetch, params),
     complete: async (params) => complete(config.registry, config.clients, withStore(params), config.fetch),
     recover: async (params) => recover(config.registry, config.clients, config.fetch, params),
-    resume: async (params) => resume(config.registry, config.clients, params, config.fetch),
+    resume: async (params) => resume(config.registry, config.clients, { ...params, xstock: params.xstock ?? xstock }, config.fetch),
     wait: async (params) => wait(config.registry, config.clients, config.fetch, params),
     shield: async (params) => shield(config.registry, config.clients, params),
     unshield: async (params) => unshield(config.registry, config.clients, params),

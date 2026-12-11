@@ -53,8 +53,8 @@ export async function recheckXstockSharesOnBroadcast(client: XstockActionClient,
     if (event.type === 'transaction-prepared') await confirm()
     if (!onProgress) return
     await onProgress(event)
-    // The caller's handler may wait on a review or a balance scan. Core saves and broadcasts as
-    // soon as this handler returns, so confirm once more after that wait.
+    // The caller's handler may wait on a review or a balance scan, so confirm once more after
+    // that wait. A host may still run its own checkpoint between this handler and the broadcast.
     if (event.type === 'transaction-prepared') await confirm()
   }
 }

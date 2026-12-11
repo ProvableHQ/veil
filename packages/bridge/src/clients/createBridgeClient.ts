@@ -16,7 +16,7 @@ import type { CircleBridgeConfig } from './decorators/bridge.js'
  * @property key Stable client key. Defaults to `bridge`.
  * @property name Display name. Defaults to `Bridge Client`.
  * @property circle Circle-specific client configuration, such as the persistence for locally derived private USDCx mint identities. Defaults to a memory store.
- * @property xstock xStock multiplier authority (`baseUrl` and a durable `store`) used by `quote` for share amounts and by `execute` for share plans. Omitted by default; raw-unit transfers never use it.
+ * @property xstock xStock multiplier authority (`baseUrl` and a durable `store`) used by `quote` for share amounts and by `execute` and `resume` for share plans. Omitted by default; raw-unit transfers never use it.
  */
 export type BridgeClientConfig = {
   environment?: BridgeEnvironment | undefined

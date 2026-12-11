@@ -1,11 +1,12 @@
 import type { Client } from '@provablehq/veil-core'
 import {
-  parseXstockShares, verifyXstockShares, xstockSharesToToken,
+  assertXstockMultiplierIsCurrent, parseXstockShares, verifyXstockShares, xstockSharesToToken,
   type XstockContext, type XstockFactor, type XstockMultiplier, type XstockShareAmount, type XstockShares,
 } from '@provablehq/dex-utils/xstock'
 import { requireAleoClient, type BridgeChainClients } from '../../connections/resolve.js'
 import { BridgeError } from '../../errors/bridgeErrors.js'
-import type { BridgeRegistry, PrepareParameters, ProtocolBridgeAsset } from '../../types/protocol.js'
+import type { BridgePlan, BridgeRegistry, PrepareParameters, ProtocolBridgeAsset } from '../../types/protocol.js'
+import { resolveTransferRoute } from './resolveTransferRoute.js'
 import { formatDecimalAmount, parseDecimalAmount } from '../../utils/units.js'
 import { prepare } from '../prepare.js'
 
@@ -97,4 +98,25 @@ export async function sizeShareTransfer(
     amount: formatDecimalAmount(sized.amount, probe.sourceAsset.decimals),
     xstockShares: { shares, multiplier: sized.multiplier },
   }
+}
+
+/**
+ * Confirms a share plan's multiplier against the authority before a saved transaction is sent.
+ * Applies to a rebroadcast: the transaction was proved under the plan's multiplier, possibly long
+ * ago, and nothing on chain rejects a stale one. Validates against the registry's assets, contacts
+ * the authority, and commits evidence. Throws XstockMultiplierChangedError when the factor or the
+ * rounded debit changed, and XstockReadError when the authority cannot confirm it.
+ */
+export async function confirmSharePlan(
+  registry: BridgeRegistry, clients: BridgeChainClients, plan: BridgePlan, override: XstockContext | undefined,
+): Promise<void> {
+  if (!plan.xstockShares) return
+  const { route, sourceAsset, destinationAsset } = resolveTransferRoute(registry, plan)
+  // Snapshot and validate the share data before spending an authority request on it.
+  const shares = sharePlan(registry, sourceAsset, destinationAsset, plan.amountIn, plan.xstockShares)
+  const amount = parseDecimalAmount(plan.amountIn, sourceAsset.decimals)
+  const { asset, token } = aleoShareAsset(registry, sourceAsset, destinationAsset)
+  const authority = shareAuthority(registry, clients, asset, route.environment, override)
+  const latest = await assertXstockMultiplierIsCurrent(authority.client, { ...shares, amount, token, xstock: authority.xstock })
+  assertShareAssets(registry, sourceAsset, destinationAsset, latest)
 }

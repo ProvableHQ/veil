@@ -334,8 +334,10 @@ export type RecoverParameters = {
  * @property confirmationTimeoutMs Maximum source confirmation wait. Defaults to 120,000 milliseconds.
  * @property onCheckpoint Optional durable hook called immediately after a new transaction is broadcast.
  * @property skipRouteStatus Skips the on-chain pause reads that otherwise run before rebroadcast. Defaults to false. The chain still enforces the pause.
+ * @property xstock Multiplier authority wiring, consulted only when the recovered plan carries `xstockShares`. Defaults to the bridge client's `xstock` configuration, or the Aleo public client's when it was extended with xstockActions.
  */
 export type ResumeParameters = {
+  xstock?: XstockContext | undefined
   progress: Extract<BridgeProgress, { next: 'resume' }>
   skipRouteStatus?: boolean | undefined
   circle?: ResumeCircleOptions | undefined

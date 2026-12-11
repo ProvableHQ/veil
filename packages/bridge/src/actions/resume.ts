@@ -16,6 +16,7 @@ import { createBridgeCheckpoint } from './createBridgeCheckpoint.js'
 import { resolveTransferRoute } from './internal/resolveTransferRoute.js'
 import { resolveCircleOptions } from './internal/circleOptions.js'
 import { assertRouteNotPaused } from './internal/routePauseGuard.js'
+import { confirmSharePlan } from './internal/xstockShares.js'
 
 /**
  * Submits the source-chain transaction left unfinished after an interruption.
@@ -27,6 +28,9 @@ import { assertRouteNotPaused } from './internal/routePauseGuard.js'
  * cannot create a second transfer. Verulink approval-only EVM recovery refuses
  * automatic resubmission until the wallet's source transaction is reconciled.
  *
+ * A transfer sized in xStock shares has its multiplier confirmed against the
+ * authority first, which contacts that authority and commits evidence.
+ *
  * The action may request authorization from the source wallet. A submitted
  * transaction can commit funds and incur a network fee.
  *
@@ -36,6 +40,7 @@ import { assertRouteNotPaused } from './internal/routePauseGuard.js'
  * @param fetcher Optional provider HTTP implementation. Defaults to global fetch.
  * @returns The submitted transaction identifier and the updated state of the in-progress transfer.
  * @throws BridgeError When no source transaction remains to be submitted, required wallet access is unavailable, or submission fails.
+ * @throws XstockMultiplierChangedError When a share-sized transfer's multiplier or rounded debit changed since it was prepared; nothing is sent, so discard the checkpoint and quote again. XstockReadError when the authority cannot confirm it.
  * @example const execution = await resume(registry, clients, { progress })
  */
 export async function resume(
@@ -52,6 +57,9 @@ export async function resume(
   // A route paused since the checkpoint was written would reject the
   // rebroadcast on chain, so refuse before touching the wallet or node.
   if (!params.skipRouteStatus) await assertRouteNotPaused(registry, clients, plan.route.id)
+  // A share-sized transfer was proved under a multiplier the chain never sees, and an
+  // interruption can outlast an issuer update. Confirm it before sending anything.
+  await confirmSharePlan(registry, clients, plan, params.xstock)
   if (plan.protocol === 'cctp') return cctp.execute(registry, clients, fetcher, { ...params, plan, resume: receipt })
   const circleOptions = resolveCircleOptions(params)
   const route = resolveTransferRoute(registry, plan)
