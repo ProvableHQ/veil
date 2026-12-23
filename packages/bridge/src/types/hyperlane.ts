@@ -15,7 +15,7 @@ export type HyperlaneOptions = { addressEncoding: HyperlaneAddressEncoding }
 
 /**
  * Supplies private inputs for a Hyperlane destination claim.
- * @property secretNonce Optional caller-managed scalar. Omission requests `hyperlane-claim-secret` from the issuing wallet; local accounts must supply it.
+ * @property secretNonce Optional caller-managed scalar. Omission requests `route-bound-commitment-secret` from the issuing wallet; local accounts must supply it.
  * @property merkleProof Optional recipient exclusion proof literal. Omission requests wallet derivation at input four; local accounts must supply a literal.
  * @example const options: HyperlaneClaimOptions = { secretNonce: '123scalar', merkleProof: '[...]' }
  */

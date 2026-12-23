@@ -80,7 +80,7 @@ do not quote them again or reuse their encoding for a new deposit.
 `hyperlanePrivateClaimGrants({ registry, plan: quote.plan })` returns the exact
 secret and proof grants to include when connecting the issuing Aleo wallet.
 Existing USDCx grants do not authorize these claim inputs. Grants authorize
-`hyperlane-claim-secret` at input 3 and `program-freezelist-exclusion-proof` at
+`route-bound-commitment-secret` at input 3 and `program-freezelist-exclusion-proof` at
 input 4 of the reviewed program's `claim_private` function.
 
 ## Execute, claim, and recover
@@ -100,7 +100,7 @@ with that progress and the issuing Aleo wallet. The claim uses:
 | 0 | Commitment as `[low_u128, high_u128]`, each half interpreted little-endian |
 | 1 | Planned destination amount in base units, private `u128` |
 | 2 | Intended Aleo recipient, private `address` |
-| 3 | Wallet-derived `hyperlane-claim-secret`, private `scalar` |
+| 3 | Wallet-derived `route-bound-commitment-secret`, private `scalar` |
 | 4 | Recipient freezelist exclusion proofs |
 
 The SDK rereads `claimable` before wallet authorization; a source transaction

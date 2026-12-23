@@ -13,6 +13,7 @@ import { parseDecimalAmount } from '../../utils/units.js'
 import { createBridgeCheckpoint } from '../../actions/createBridgeCheckpoint.js'
 import type { ReadHyperlaneClaimableAmountParameters, ScanHyperlaneAddressEncodingsParameters, HyperlaneAddressEncodingScanResult } from '../../types/hyperlane.js'
 
+const CLAIM_SECRET_ALGORITHM = 'route-bound-commitment-secret'
 const PROGRAM = /^[a-zA-Z][a-zA-Z0-9_]*\.aleo$/
 
 /**
@@ -197,7 +198,7 @@ export async function scanHyperlaneAddressEncodings(
  * Builds wallet grants for the exact private claim secret and recipient proof slots.
  * Reads only the supplied registry and plan; no wallet or chain is contacted.
  * @param options Supplies the reviewed route and private inbound transfer plan.
- * @returns Grants for `hyperlane-claim-secret` at input three and recipient proofs at input four.
+ * @returns Grants for `route-bound-commitment-secret` at input three and recipient proofs at input four.
  * @throws BridgeError When the private plan or reviewed deployment is invalid.
  * @example const grants = hyperlanePrivateClaimGrants({ registry, plan })
  */
@@ -205,7 +206,7 @@ export function hyperlanePrivateClaimGrants(options: { registry: BridgeRegistry;
   validatePrivateClaimPlan(options.registry, options.plan)
   const { program, freezelistProgram } = privateMintMetadata(resolveTransferRoute(options.registry, options.plan).route)
   return [
-    { algorithm: 'hyperlane-claim-secret', program, function: 'claim_private', inputPosition: 3 },
+    { algorithm: CLAIM_SECRET_ALGORITHM, program, function: 'claim_private', inputPosition: 3 },
     { algorithm: 'program-freezelist-exclusion-proof', program, function: 'claim_private', inputPosition: 4, argConstraints: { freezelistProgram: [freezelistProgram] } },
   ]
 }
@@ -379,7 +380,7 @@ export async function completePrivateClaim(
   const amount = parseDecimalAmount(plan.amountIn, destinationAsset.decimals)
   const inputs: TransactionInput[] = [
     `[${lo}u128, ${hi}u128]`, `${amount}u128`, plan.recipient,
-    secret ?? { type: 'derived', algorithm: 'hyperlane-claim-secret', args: {
+    secret ?? { type: 'derived', algorithm: CLAIM_SECRET_ALGORITHM, args: {
       commitment: { type: 'string', value: commitmentHex }, recipient: { type: 'address', value: plan.recipient },
     } },
     proof ?? { type: 'derived', algorithm: 'program-freezelist-exclusion-proof', args: {

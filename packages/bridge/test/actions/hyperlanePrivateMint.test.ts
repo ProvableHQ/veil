@@ -85,7 +85,7 @@ describe('Hyperlane private delivery', () => {
 
   it('binds separate wallet grants to the claim slots', () => {
     expect(hyperlanePrivateClaimGrants({ registry, plan })).toEqual([
-      { algorithm: 'hyperlane-claim-secret', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', inputPosition: 3 },
+      { algorithm: 'route-bound-commitment-secret', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', inputPosition: 3 },
       { algorithm: 'program-freezelist-exclusion-proof', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', inputPosition: 4, argConstraints: { freezelistProgram: ['shield_arc22_freezelist.aleo'] } },
     ])
   })
@@ -144,7 +144,7 @@ describe('Hyperlane private delivery', () => {
       program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', privateFee: false,
       inputs: [
         '[21345817372864405881847059188222722561u128, 42696867846335054569745073772176806417u128]', '100u128', RECIPIENT,
-        { type: 'derived', algorithm: 'hyperlane-claim-secret', args: {
+        { type: 'derived', algorithm: 'route-bound-commitment-secret', args: {
           commitment: { type: 'string', value: COMMITMENT_HEX }, recipient: { type: 'address', value: RECIPIENT },
         } },
         { type: 'derived', algorithm: 'program-freezelist-exclusion-proof', args: {
@@ -154,7 +154,7 @@ describe('Hyperlane private delivery', () => {
     }))
     expect(result.receipt).toMatchObject({ status: 'DESTINATION_CONFIRMING', destinationTxId: 'at1claim' })
     expect(checkpoint.mock.calls[0]![0].intent.hyperlane).toEqual(intent.hyperlane)
-    expect(JSON.stringify(checkpoint.mock.calls)).not.toMatch(/hyperlane-claim-secret|secretNonce|merkleProof/)
+    expect(JSON.stringify(checkpoint.mock.calls)).not.toMatch(/route-bound-commitment-secret|secretNonce|merkleProof/)
     expect((await getStatus(registry, clients, fetch, { plan, receipt: result.receipt })).status).toBe('COMPLETED')
   })
 
