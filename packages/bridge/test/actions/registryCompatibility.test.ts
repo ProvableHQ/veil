@@ -11,7 +11,9 @@ import { createBridgeClient } from '../../src/clients/createBridgeClient.js'
 import { buildXReserveBurnCall } from '../../src/builders/buildXReserveBurnCall.js'
 import type { BridgeCheckpoint, BridgeRegistry } from '../../src/types/protocol.js'
 import { isRegistryVersionCompatible } from '../../src/registry/compatibility.js'
-import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, OWNER_METADATA_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, OWNER_METADATA_ROUTE_HASHES, SET_B_ADMIN_OWNER_ROUTE_HASHES } from '../../src/registry/previousRoutes.js'
+
+const MIGRATED_USDT_ROUTES = new Set(['hyperlane:ethereum/usdt->aleo/usdt', 'hyperlane:aleo/usdt->ethereum/usdt'])
 
 // Captured from main at 044fdcdede0adc53ef4d49836707bbbf9f12cd82,
 // before Arc/CCTP were added. Do not regenerate from the current registry.
@@ -28,12 +30,28 @@ const oldPlan = () => prepare(legacy, {
   amount: '2.5', recipient,
 })
 
+describe('USDT v3 ARC-22 migration', () => {
+  it.each(Object.keys(SET_B_ADMIN_OWNER_ROUTE_HASHES))('checks December 10 compatibility for %s', routeId => {
+    expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-10.hyperlane-set-b-admin-owners.1', routeId)).toBe(!MIGRATED_USDT_ROUTES.has(routeId))
+  })
+
+  it('rejects a legacy USDT v2 withdrawal plan before building', () => {
+    const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+      source: { chain: 'aleo', asset: 'usdt' }, destination: { chain: 'ethereum', asset: 'usdt' },
+      amount: '1', recipient,
+    })
+    expect(() => buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, {
+      plan: { ...plan, registryVersion: '2026-12-10.hyperlane-set-b-admin-owners.1' }, mode: 'signer', gasPaymentMicrocredits: 1n,
+    })).toThrow(/registry/i)
+  })
+})
+
 describe.each([
   ['admin owner migration', '2026-12-10.hyperlane-set-b-onchain-owners.1'],
   ['published owner metadata', '2026-12-09.hyperlane-set-b.1'],
 ])('set B %s', (_label, previousVersion) => {
   const changed = DEFAULT_BRIDGE_REGISTRY.routes.filter(route => /^hyperlane:aleo\/(hype|paxg|tslax|spyx|qqqx)->/.test(route.id))
-  const changedIds = new Set(changed.map(route => route.id))
+  const changedIds = new Set([...changed.map(route => route.id), ...MIGRATED_USDT_ROUTES])
 
   it.each(DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id))('checks prior owner compatibility for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, previousVersion, routeId)).toBe(!changedIds.has(routeId))
@@ -53,7 +71,7 @@ describe.each([
 })
 
 describe('remaining set B registry upgrade', () => {
-  it.each(Object.keys(OWNER_METADATA_ROUTE_HASHES))('preserves December 7 checkpoints for %s', routeId => {
+  it.each(Object.keys(OWNER_METADATA_ROUTE_HASHES).filter(id => !MIGRATED_USDT_ROUTES.has(id)))('preserves December 7 checkpoints for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-07.hyperlane-owner-metadata.1', routeId)).toBe(true)
   })
 
@@ -72,7 +90,7 @@ describe('remaining set B registry upgrade', () => {
 })
 
 describe('warp owner metadata update', () => {
-  const changedRoutes = ['hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane:aleo/nvdax->solana/nvdax']
+  const changedRoutes = ['hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane:aleo/nvdax->solana/nvdax', ...MIGRATED_USDT_ROUTES]
 
   it.each(Object.keys(NVDAX_ROUTE_HASHES).filter(id => !changedRoutes.includes(id)))(
     'accepts the unchanged December 4 route %s', routeId => {
@@ -100,7 +118,7 @@ describe('warp owner metadata update', () => {
 })
 
 describe('NVDAx registry upgrade', () => {
-  it.each(Object.keys(JITOSOL_ROUTE_HASHES).filter(id => id !== 'hyperlane:aleo/jitosol->solana/jitosol'))('preserves the preceding deployment for %s', routeId => {
+  it.each(Object.keys(JITOSOL_ROUTE_HASHES).filter(id => id !== 'hyperlane:aleo/jitosol->solana/jitosol' && !MIGRATED_USDT_ROUTES.has(id)))('preserves the preceding deployment for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-12-03.hyperlane-jitosol.1', routeId)).toBe(true)
   })
 
@@ -137,7 +155,7 @@ describe('NVDAx registry upgrade', () => {
 })
 
 describe('jitoSOL registry upgrade', () => {
-  it.each(Object.keys(NOVEMBER_ROUTE_HASHES))('preserves the November deployment for %s', routeId => {
+  it.each(Object.keys(NOVEMBER_ROUTE_HASHES).filter(id => !MIGRATED_USDT_ROUTES.has(id)))('preserves the November deployment for %s', routeId => {
     expect(isRegistryVersionCompatible(DEFAULT_BRIDGE_REGISTRY, '2026-11-04.verulink-bsc.1', routeId)).toBe(true)
   })
 
@@ -176,6 +194,10 @@ describe.each([
     const source = legacy.assets.find(asset => asset.id === route.sourceAssetId)!
     const destination = legacy.assets.find(asset => asset.id === route.destinationAssetId)!
     const plan = { ...oldPlan(), protocol: route.protocol, route, sourceAsset: source, destinationAsset: destination }
+    if (targetRegistry === DEFAULT_BRIDGE_REGISTRY && MIGRATED_USDT_ROUTES.has(id)) {
+      expect(() => resolveTransferRoute(targetRegistry, plan)).toThrow(/registry/i)
+      return
+    }
     expect(resolveTransferRoute(targetRegistry, plan).route.id).toBe(id)
   })
 
@@ -286,7 +308,7 @@ describe('BAT, USDG, and ZEC registry upgrade', () => {
 
 
 describe('actual pre-PR registry recovery coverage', () => {
-  it.each(previous.routes.filter(route => route.availability === 'active').map(route => [route.id] as const))(
+  it.each(previous.routes.filter(route => route.availability === 'active' && !MIGRATED_USDT_ROUTES.has(route.id)).map(route => [route.id] as const))(
     'accepts every previously executable route: %s', id => {
       const route = previous.routes.find(entry => entry.id === id)!
       const sourceAsset = previous.assets.find(asset => asset.id === route.sourceAssetId)!

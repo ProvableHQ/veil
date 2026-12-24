@@ -1,6 +1,26 @@
 import { sha256, stringToHex } from 'viem'
-import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, OWNER_METADATA_ROUTE_HASHES, SET_B_INITIAL_ROUTE_HASHES, SET_B_ONCHAIN_ROUTE_HASHES, SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
+import { JITOSOL_ROUTE_HASHES, NOVEMBER_ROUTE_HASHES, NVDAX_ROUTE_HASHES, OWNER_METADATA_ROUTE_HASHES, SET_B_ADMIN_OWNER_ROUTE_HASHES, SET_B_INITIAL_ROUTE_HASHES, SET_B_ONCHAIN_ROUTE_HASHES, SEPTEMBER_ROUTE_HASHES } from './previousRoutes.js'
 import type { BridgeRegistry, ProtocolBridgeAsset, ProtocolBridgeChain } from '../types/protocol.js'
+
+const ADDITIVE_PRIVATE_HYPERLANE_KEYS = new Set([
+  'privateMintEncoding',
+  'privateMintAbi',
+  'privateMintProgram',
+  'privateMintMapping',
+  'privateMintFreezelistProgram',
+  'privateMintCommit',
+  'aleoPrivateTransferAbi',
+  'aleoPrivateTransferCommit',
+  'aleoPrivateTransferFeeMapping',
+  'aleoPrivateTransferFeeKey',
+  'aleoPrivateTransferExecutionVerified',
+  'aleoPrivateTransferTokenProgram',
+  'aleoPrivateTransferFreezelistProgram',
+  'aleoPrivateTransferPauseMapping',
+  'aleoPrivateTransferPauseKey',
+])
+const SOLANA_SOL_DESTINATION_ROUTER =
+  'hyp_warp_token_sol_v2.aleo/aleo1aa0zt0vg9uwknekpqeefkvad55swp7833wc5crp2prv0lm4djuxs5r7k6v'
 
 // SHA-256 of canonical route, asset, and chain data from main commit
 // 044fdcdede0adc53ef4d49836707bbbf9f12cd82 (2026-08-31.solana-deposits.1).
@@ -95,7 +115,16 @@ function routeFingerprint(
   }
   // Pause flag locations are read-only probes added after the pinned snapshots
   // and never change what a transaction submits, so they stay out of the hash.
-  const { pauseSources: _pauseSources, ...comparableRoute } = route
+  // Additive private Hyperlane activation metadata does not change public
+  // transfer wire bytes, so strip only those keys when validating prior snapshots.
+  const { pauseSources: _pauseSources, metadata: rawMetadata, ...restRoute } = route
+  const normalizedMetadata = rawMetadata
+    ? Object.fromEntries(Object.entries(rawMetadata).filter(([key, value]) =>
+      !ADDITIVE_PRIVATE_HYPERLANE_KEYS.has(key)
+      && !(route.id === 'hyperlane:solana/sol->aleo/sol' && key === 'destinationRouter' && value === SOLANA_SOL_DESTINATION_ROUTER),
+    ))
+    : undefined
+  const comparableRoute = normalizedMetadata === undefined ? restRoute : { ...restRoute, metadata: normalizedMetadata }
   // Sort object keys recursively so serialization order cannot affect compatibility.
   const canonical = JSON.stringify({ route: comparableRoute, sourceAsset: asset(sourceAsset), destinationAsset: asset(destinationAsset),
     sourceChain: chain(sourceChain), destinationChain: chain(destinationChain),
@@ -116,6 +145,13 @@ function routeFingerprint(
  */
 export function isRegistryVersionCompatible(registry: BridgeRegistry, version: string, routeId: string): boolean {
   if (version === registry.version) return true
+  if (registry.version === '2026-12-23.hyperlane-private-mainnet.1') {
+    if (version === '2026-12-10.hyperlane-set-b-admin-owners.1') {
+      const expected = SET_B_ADMIN_OWNER_ROUTE_HASHES[routeId]
+      return expected !== undefined && routeFingerprint(registry, routeId, false) === expected
+    }
+    return isRegistryVersionCompatible({ ...registry, version: '2026-12-10.hyperlane-set-b-admin-owners.1' }, version, routeId)
+  }
   if (registry.version === '2026-12-10.hyperlane-set-b-admin-owners.1') {
     if (version === '2026-12-10.hyperlane-set-b-onchain-owners.1') {
       const expected = SET_B_ONCHAIN_ROUTE_HASHES[routeId]

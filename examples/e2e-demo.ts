@@ -24,7 +24,7 @@ import {
 import { aleoAgentTools } from '../packages/core/src/agent/index.js'
 import { loadNetwork, type AleoSdk } from '../packages/provable-sdk/src/index.js'
 import { ApiClient, shieldSwapAlgorithmGrants, getXstockTokenKey, parseXstockShares, formatXstockShares, type XstockMultiplier } from '../packages/shield-swap/src/index.js'
-import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshieldFreezelistProofGrant, DEFAULT_BRIDGE_REGISTRY } from '../packages/bridge/src/index.js'
+import { createAleoClient as createBridgeAleoClient, createBridgeClient, unshieldFreezelistProofGrant, calculateHyperlanePrivateTransferAmount, hyperlaneCommitmentToLimbs, readHyperlaneClaimableAmount, DEFAULT_BRIDGE_REGISTRY } from '../packages/bridge/src/index.js'
 
 const API_URL = 'https://edge.provable.com/api/v2'
 
@@ -61,6 +61,58 @@ describe.runIf(process.env.VEIL_INTEGRATION === '1')('Public Shield Swap market 
 // Wallet-only helpers are deterministic; actual proof resolution happens in
 // a connected wallet after the matching connect-time grant is approved.
 describe('Wallet freezelist proof setup', () => {
+  it('deducts the included private outbound Hyperlane fee from gross token funding', () => {
+    // The private execution path spends gross tokens and tracks net destination
+    // delivery. It uses a separate eleven-input call; public builders remain unchanged.
+    const amounts = calculateHyperlanePrivateTransferAmount({ amountAtomic: 10_000n, feeBps: 25 })
+    expect(amounts).toEqual({ grossAmountAtomic: 10_000n, protocolFeeAtomic: 25n, netAmountAtomic: 9975n })
+  })
+  it('encodes a wallet-issued Hyperlane commitment for the private claim ABI', () => {
+    // The first half is the low limb; each half is little-endian. A reviewed
+    // private route and separate claim grants are required before execution.
+    // Persist complete() checkpoints to recover claim ids and reuse proved
+    // transaction bytes if the submission response is lost.
+    const addressEncoding = { commitmentHex: `01${'00'.repeat(15)}02${'00'.repeat(15)}` }
+    expect(hyperlaneCommitmentToLimbs(addressEncoding)).toEqual([1n, 2n])
+  })
+  it('requires reviewed private routes before querying Aleo for a Hyperlane encoding', async () => {
+    // Unconfigured routes and public-only ALEO routes reject private claim reads
+    // before touching a network client.
+    const unconfigured = {
+      ...DEFAULT_BRIDGE_REGISTRY,
+      routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === 'hyperlane:ethereum/eth->aleo/eth'
+        ? { ...route, metadata: Object.fromEntries(Object.entries(route.metadata ?? {}).filter(([key]) => !key.startsWith('privateMint'))) }
+        : route),
+    }
+    await expect(readHyperlaneClaimableAmount(unconfigured, {}, {
+      routeId: 'hyperlane:ethereum/eth->aleo/eth', addressEncoding: { commitmentHex: '11'.repeat(32) },
+    })).rejects.toThrow(/reviewed private claim metadata/)
+    await expect(readHyperlaneClaimableAmount(DEFAULT_BRIDGE_REGISTRY, {}, {
+      routeId: 'hyperlane:ethereum/aleo->aleo/aleo', addressEncoding: { commitmentHex: '11'.repeat(32) },
+    })).rejects.toThrow(/reviewed private claim metadata/)
+  })
+  it('reads the reviewed mainnet ETH private claim mapping from DEFAULT_BRIDGE_REGISTRY', async () => {
+    const addressEncoding = { commitmentHex: `01${'00'.repeat(15)}02${'00'.repeat(15)}` }
+    const aleo = createBridgeAleoClient({
+      publicClient: createPublicClient({
+        transport: custom({
+          request: async ({ method, params }) => {
+            expect(method).toBe('getMappingValue')
+            expect(params).toEqual({
+              programId: 'hyp_warp_token_eth_v2.aleo',
+              mapping: 'claimable',
+              key: '[1u128, 2u128]',
+            })
+            return '1000u128'
+          },
+        }),
+      }),
+    })
+    expect(await readHyperlaneClaimableAmount(DEFAULT_BRIDGE_REGISTRY, { aleo }, {
+      routeId: 'hyperlane:ethereum/eth->aleo/eth',
+      addressEncoding,
+    })).toBe(1000n)
+  })
   it('includes constrained freezelist grants for automatic Shield Swap proofs', () => {
     const grants = shieldSwapAlgorithmGrants()
     expect(grants).toContainEqual(expect.objectContaining({

@@ -48,7 +48,7 @@ const ASSETS: Record<AleoHyperlaneAsset, AssetConfiguration> = {
   USDT: {
     source: { chain: 'aleo', asset: 'usdt' },
     destination: { chain: 'ethereum', asset: 'usdt' },
-    balanceProgram: 'arc20_usdt.aleo',
+    balanceProgram: 'shield_arc22_usdt.aleo',
     amount: '3',
     recipientEnvironmentVariable: 'ETHEREUM_RECIPIENT',
   },
