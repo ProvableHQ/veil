@@ -50,9 +50,9 @@ const assets: ProtocolBridgeAsset[] = [
   { id: 'aleo/wbtc', key: 'wbtc', chainId: 'aleo', symbol: 'WBTC', name: 'Hyperlane WBTC', decimals: 8, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_wbtc_v2.aleo', tokenId: 'aleo1240fsvz2dhmj0cdtt8mc0yc8um9fmu236rqcl2qnlj9703hd2vpsdwyrtf' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc20', program: 'arc20_wbtc.aleo' } },
   { id: 'aleo/usdt', key: 'usdt', chainId: 'aleo', symbol: 'USDT', name: 'Hyperlane USDT', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdt_v2.aleo', tokenId: 'aleo18yynfz0lrfx0tund540vy2z7gju7ekgqsueg5jgu28mpm2z42ufq7qua8y' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc20', program: 'arc20_usdt.aleo' } },
   { id: 'aleo/sol', key: 'sol', chainId: 'aleo', symbol: 'SOL', name: 'Hyperlane SOL', decimals: 9, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_sol_v2.aleo', tokenId: 'aleo1aa0zt0vg9uwknekpqeefkvad55swp7833wc5crp2prv0lm4djuxs5r7k6v' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc20', program: 'arc20_sol.aleo' } },
-  { id: 'aleo/bat', key: 'bat', chainId: 'aleo', symbol: 'BAT', name: 'Hyperlane BAT', decimals: 18, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_bat_v2.aleo', tokenId: 'aleo1n6kjmle3t0prrwjgpwc87zytasmjdeud5rrwuuawk57ex85qr5fqcv8xzg' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_bat.aleo' } },
-  { id: 'aleo/usdg', key: 'usdg', chainId: 'aleo', symbol: 'USDG', name: 'Hyperlane USDG', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdg_v2.aleo', tokenId: 'aleo1s4r80dv7pcggdnzsavjv45r54zjydl2jn64dejerpk6pgnfj5cysj7zzuu' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_usdg.aleo' } },
-  { id: 'aleo/zec', key: 'zec', chainId: 'aleo', symbol: 'ZEC', name: 'Hyperlane ZEC', decimals: 8, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_zec_v2.aleo', tokenId: 'aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_zec.aleo' } },
+  { id: 'aleo/bat', key: 'bat', chainId: 'aleo', symbol: 'BAT', name: 'Hyperlane BAT', decimals: 18, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_bat_v2.aleo', tokenId: 'aleo1n6kjmle3t0prrwjgpwc87zytasmjdeud5rrwuuawk57ex85qr5fqcv8xzg' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_bat.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
+  { id: 'aleo/usdg', key: 'usdg', chainId: 'aleo', symbol: 'USDG', name: 'Hyperlane USDG', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdg_v2.aleo', tokenId: 'aleo1s4r80dv7pcggdnzsavjv45r54zjydl2jn64dejerpk6pgnfj5cysj7zzuu' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_usdg.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
+  { id: 'aleo/zec', key: 'zec', chainId: 'aleo', symbol: 'ZEC', name: 'Hyperlane ZEC', decimals: 8, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_zec_v2.aleo', tokenId: 'aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_zec.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
   { id: 'aleo/jitosol', key: 'jitosol', chainId: 'aleo', symbol: 'jitoSOL', name: 'Hyperlane Jito Staked SOL', decimals: 9, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_jitosol_v2.aleo', tokenId: 'aleo1ddzfn6efsuud7lrskycw9mvyzus04jyfu2pqhe0h9jpur8c7dv9sg8e8dt' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_jitosol.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
   { id: 'aleo/nvdax', key: 'nvdax', chainId: 'aleo', symbol: 'NVDAx', name: 'Hyperlane NVIDIA xStock', decimals: 8, kind: 'token', locator: { kind: 'aleo-program', value: 'hyp_warp_token_nvdax_v2.aleo', tokenId: 'aleo1ytv745rchfc3q7w3rk2hmuqkg8n8zautwfgwz4xnamwcryc9dcrqx6e272' }, addressValidationRegex: ALEO_ADDRESS, privacy: { kind: 'arc22', program: 'shield_arc22_nvdax.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } },
   { id: 'aleo/usad', key: 'usad', chainId: 'aleo', symbol: 'USAD', name: 'USAD', decimals: 6, kind: 'token', locator: { kind: 'aleo-program', value: 'usad_stablecoin.aleo' }, addressValidationRegex: ALEO_ADDRESS },
@@ -863,6 +863,36 @@ function pair(
   ]
 }
 
+const SHIELD_ARC22_FREEZELIST_PROGRAM = 'shield_arc22_freezelist.aleo'
+// Pins the reviewed Shield Core commit enabling mainnet non-ALEO private Hyperlane routes.
+const MAINNET_PRIVATE_HYPERLANE_COMMIT = 'b3eab7ee724d931ce1d4355b6f9a12670179e9b7'
+
+function mainnetPrivateMintMetadata(warpProgram: string, destinationRouter?: string) {
+  return {
+    ...(destinationRouter === undefined ? {} : { destinationRouter }),
+    privateMintEncoding: 'address_commitment_v1',
+    privateMintAbi: 'claim_private_v1',
+    privateMintProgram: warpProgram,
+    privateMintMapping: 'claimable',
+    privateMintFreezelistProgram: SHIELD_ARC22_FREEZELIST_PROGRAM,
+    privateMintCommit: MAINNET_PRIVATE_HYPERLANE_COMMIT,
+  } as const
+}
+
+function mainnetPrivateOutboundMetadata(tokenProgram: string) {
+  return {
+    aleoPrivateTransferAbi: 'transfer_remote_private_v1',
+    aleoPrivateTransferCommit: MAINNET_PRIVATE_HYPERLANE_COMMIT,
+    aleoPrivateTransferFeeMapping: 'private_transfer_fee_bps__',
+    aleoPrivateTransferFeeKey: 'false',
+    aleoPrivateTransferExecutionVerified: true,
+    aleoPrivateTransferTokenProgram: tokenProgram,
+    aleoPrivateTransferFreezelistProgram: SHIELD_ARC22_FREEZELIST_PROGRAM,
+    aleoPrivateTransferPauseMapping: 'bridge_pause',
+    aleoPrivateTransferPauseKey: 'true',
+  } as const
+}
+
 const routes: ProtocolBridgeRoute[] = [
   ...pair('xreserve', 'mainnet', 'ethereum/usdc', 'aleo/usdcx', 'active', 'xreserve-usdcx-aleo', {
     xReserveContract: '0x8888888199b2Df864bf678259607d6D5EBb4e3Ce',
@@ -924,41 +954,43 @@ const routes: ProtocolBridgeRoute[] = [
     wrapperProgram: 'shielded_usdcx_wrapper.aleo',
     attestationBaseUrl: 'https://xreserve-api-testnet.circle.com/v1/attestations',
   }, 'active', xReservePauseSources('sepolia', '0x008888878f94C0d87defdf0B07f46B93C1934442', 'aleo-testnet', 'test_usdcx_bridge_v2.aleo', 'test_usdcx_stablecoin.aleo')),
-  route('hyperlane:ethereum/eth->aleo/eth', 'hyperlane', 'mainnet', 'ethereum/eth', 'aleo/eth', 'active', 'ETH/aleo', { ...ETH_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA }, undefined, hyperlaneFromEthereum(ETH_PAUSE_SOURCES)),
-  route('hyperlane:aleo/eth->ethereum/eth', 'hyperlane', 'mainnet', 'aleo/eth', 'ethereum/eth', 'active', 'ETH/aleo', { ...ETH_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_eth_v2.aleo', 1), ...ALEO_ETH_APP_METADATA, ...ALEO_ETH_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION }, undefined, hyperlaneToEthereum(ETH_PAUSE_SOURCES)),
-  route('hyperlane:ethereum/wbtc->aleo/wbtc', 'hyperlane', 'mainnet', 'ethereum/wbtc', 'aleo/wbtc', 'active', 'WBTC/aleo', { ...WBTC_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA }, undefined, hyperlaneFromEthereum(WBTC_PAUSE_SOURCES)),
-  route('hyperlane:aleo/wbtc->ethereum/wbtc', 'hyperlane', 'mainnet', 'aleo/wbtc', 'ethereum/wbtc', 'active', 'WBTC/aleo', { ...WBTC_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_wbtc_v2.aleo', 1), ...ALEO_WBTC_APP_METADATA, ...ALEO_WBTC_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION }, undefined, hyperlaneToEthereum(WBTC_PAUSE_SOURCES)),
-  route('hyperlane:ethereum/usdt->aleo/usdt', 'hyperlane', 'mainnet', 'ethereum/usdt', 'aleo/usdt', 'active', 'USDT/aleo', { ...USDT_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA }, undefined, hyperlaneFromEthereum(USDT_PAUSE_SOURCES)),
-  route('hyperlane:aleo/usdt->ethereum/usdt', 'hyperlane', 'mainnet', 'aleo/usdt', 'ethereum/usdt', 'active', 'USDT/aleo', { ...USDT_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdt_v2.aleo', 1), ...ALEO_USDT_APP_METADATA, ...ALEO_USDT_ETHEREUM_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION }, undefined, hyperlaneToEthereum(USDT_PAUSE_SOURCES)),
-  route('hyperlane:ethereum/bat->aleo/bat', 'hyperlane', 'mainnet', 'ethereum/bat', 'aleo/bat', 'active', 'BAT/aleo', { ...BAT_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA }, BAT_HYPERLANE_CONFIG_SOURCE, hyperlaneFromEthereum(BAT_PAUSE_SOURCES)),
-  route('hyperlane:aleo/bat->ethereum/bat', 'hyperlane', 'mainnet', 'aleo/bat', 'ethereum/bat', 'active', 'BAT/aleo', { ...BAT_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_bat_v2.aleo', 1), ...ALEO_BAT_APP_METADATA, ...ALEO_BAT_ETHEREUM_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: BAT_HYPERLANE_CONFIG_SOURCE }, BAT_HYPERLANE_CONFIG_SOURCE, hyperlaneToEthereum(BAT_PAUSE_SOURCES)),
-  route('hyperlane:ethereum/usdg->aleo/usdg', 'hyperlane', 'mainnet', 'ethereum/usdg', 'aleo/usdg', 'active', 'USDG/aleo', { ...USDG_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA }, USDG_HYPERLANE_CONFIG_SOURCE, hyperlaneFromEthereum(USDG_PAUSE_SOURCES)),
-  route('hyperlane:aleo/usdg->ethereum/usdg', 'hyperlane', 'mainnet', 'aleo/usdg', 'ethereum/usdg', 'active', 'USDG/aleo', { ...USDG_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdg_v2.aleo', 1), ...ALEO_USDG_APP_METADATA, ...ALEO_USDG_ETHEREUM_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: USDG_HYPERLANE_CONFIG_SOURCE }, USDG_HYPERLANE_CONFIG_SOURCE, hyperlaneToEthereum(USDG_PAUSE_SOURCES)),
-  route('hyperlane:solana/sol->aleo/sol', 'hyperlane', 'mainnet', 'solana/sol', 'aleo/sol', 'active', 'SOL/aleo', { ...SOLANA_SOL_DEPOSIT_METADATA, ...ALEO_MAILBOX_METADATA }, undefined, SOL_PAUSE_SOURCES),
-  route('hyperlane:aleo/sol->solana/sol', 'hyperlane', 'mainnet', 'aleo/sol', 'solana/sol', 'active', 'SOL/aleo', { ...aleoHyperlanePlaceholders('hyp_warp_token_sol_v2.aleo', 1399811149), ...ALEO_SOL_APP_METADATA, ...ALEO_SOL_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION }, undefined, SOL_PAUSE_SOURCES),
-  route('hyperlane:solana/bat->aleo/bat', 'hyperlane', 'mainnet', 'solana/bat', 'aleo/bat', 'active', 'BAT/aleo', { ...SOLANA_BAT_METADATA, ...ALEO_MAILBOX_METADATA }, BAT_HYPERLANE_CONFIG_SOURCE, BAT_PAUSE_SOURCES),
-  route('hyperlane:aleo/bat->solana/bat', 'hyperlane', 'mainnet', 'aleo/bat', 'solana/bat', 'active', 'BAT/aleo', { ...SOLANA_BAT_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_bat_v2.aleo', 1399811149), ...ALEO_BAT_APP_METADATA, ...ALEO_BAT_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: BAT_HYPERLANE_CONFIG_SOURCE }, BAT_HYPERLANE_CONFIG_SOURCE, BAT_PAUSE_SOURCES),
-  route('hyperlane:solana/usdg->aleo/usdg', 'hyperlane', 'mainnet', 'solana/usdg', 'aleo/usdg', 'active', 'USDG/aleo', { ...SOLANA_USDG_METADATA, ...ALEO_MAILBOX_METADATA }, USDG_HYPERLANE_CONFIG_SOURCE, USDG_PAUSE_SOURCES),
-  route('hyperlane:aleo/usdg->solana/usdg', 'hyperlane', 'mainnet', 'aleo/usdg', 'solana/usdg', 'active', 'USDG/aleo', { ...SOLANA_USDG_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdg_v2.aleo', 1399811149), ...ALEO_USDG_APP_METADATA, ...ALEO_USDG_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: USDG_HYPERLANE_CONFIG_SOURCE }, USDG_HYPERLANE_CONFIG_SOURCE, USDG_PAUSE_SOURCES),
-  route('hyperlane:solana/zec->aleo/zec', 'hyperlane', 'mainnet', 'solana/zec', 'aleo/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...ALEO_MAILBOX_METADATA }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
-  route('hyperlane:aleo/zec->solana/zec', 'hyperlane', 'mainnet', 'aleo/zec', 'solana/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_zec_v2.aleo', 1399811149), ...ALEO_ZEC_APP_METADATA, ...ALEO_ZEC_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, hyperlaneConfigSource: ZEC_HYPERLANE_CONFIG_SOURCE }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
-  route('hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane', 'mainnet', 'solana/jitosol', 'aleo/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...ALEO_MAILBOX_METADATA }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
-  route('hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane', 'mainnet', 'aleo/jitosol', 'solana/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_jitosol_v2.aleo', 1399811149), ...ALEO_JITOSOL_APP_METADATA, ...ALEO_JITOSOL_SOLANA_REMOTE_ROUTER, aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-03' }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
-  route('hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane', 'mainnet', 'solana/nvdax', 'aleo/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...ALEO_MAILBOX_METADATA }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
-  route('hyperlane:aleo/nvdax->solana/nvdax', 'hyperlane', 'mainnet', 'aleo/nvdax', 'solana/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_nvdax_v2.aleo', 1399811149), ...ALEO_NVDAX_APP_METADATA, ...ALEO_NVDAX_SOLANA_REMOTE_ROUTER, aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-04' }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
+  route('hyperlane:ethereum/eth->aleo/eth', 'hyperlane', 'mainnet', 'ethereum/eth', 'aleo/eth', 'active', 'ETH/aleo', { ...ETH_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_eth_v2.aleo') }, undefined, hyperlaneFromEthereum(ETH_PAUSE_SOURCES)),
+  route('hyperlane:aleo/eth->ethereum/eth', 'hyperlane', 'mainnet', 'aleo/eth', 'ethereum/eth', 'active', 'ETH/aleo', { ...ETH_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_eth_v2.aleo', 1), ...ALEO_ETH_APP_METADATA, ...ALEO_ETH_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION, ...mainnetPrivateOutboundMetadata('arc20_eth.aleo') }, undefined, hyperlaneToEthereum(ETH_PAUSE_SOURCES)),
+  route('hyperlane:ethereum/wbtc->aleo/wbtc', 'hyperlane', 'mainnet', 'ethereum/wbtc', 'aleo/wbtc', 'active', 'WBTC/aleo', { ...WBTC_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_wbtc_v2.aleo') }, undefined, hyperlaneFromEthereum(WBTC_PAUSE_SOURCES)),
+  route('hyperlane:aleo/wbtc->ethereum/wbtc', 'hyperlane', 'mainnet', 'aleo/wbtc', 'ethereum/wbtc', 'active', 'WBTC/aleo', { ...WBTC_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_wbtc_v2.aleo', 1), ...ALEO_WBTC_APP_METADATA, ...ALEO_WBTC_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION, ...mainnetPrivateOutboundMetadata('arc20_wbtc.aleo') }, undefined, hyperlaneToEthereum(WBTC_PAUSE_SOURCES)),
+  route('hyperlane:ethereum/usdt->aleo/usdt', 'hyperlane', 'mainnet', 'ethereum/usdt', 'aleo/usdt', 'active', 'USDT/aleo', { ...USDT_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_usdt_v2.aleo') }, undefined, hyperlaneFromEthereum(USDT_PAUSE_SOURCES)),
+  route('hyperlane:aleo/usdt->ethereum/usdt', 'hyperlane', 'mainnet', 'aleo/usdt', 'ethereum/usdt', 'active', 'USDT/aleo', { ...USDT_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdt_v2.aleo', 1), ...ALEO_USDT_APP_METADATA, ...ALEO_USDT_ETHEREUM_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION, ...mainnetPrivateOutboundMetadata('arc20_usdt.aleo') }, undefined, hyperlaneToEthereum(USDT_PAUSE_SOURCES)),
+  route('hyperlane:ethereum/bat->aleo/bat', 'hyperlane', 'mainnet', 'ethereum/bat', 'aleo/bat', 'active', 'BAT/aleo', { ...BAT_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_bat_v2.aleo') }, BAT_HYPERLANE_CONFIG_SOURCE, hyperlaneFromEthereum(BAT_PAUSE_SOURCES)),
+  route('hyperlane:aleo/bat->ethereum/bat', 'hyperlane', 'mainnet', 'aleo/bat', 'ethereum/bat', 'active', 'BAT/aleo', { ...BAT_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_bat_v2.aleo', 1), ...ALEO_BAT_APP_METADATA, ...ALEO_BAT_ETHEREUM_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, ...mainnetPrivateOutboundMetadata('shield_arc22_bat.aleo'), hyperlaneConfigSource: BAT_HYPERLANE_CONFIG_SOURCE }, BAT_HYPERLANE_CONFIG_SOURCE, hyperlaneToEthereum(BAT_PAUSE_SOURCES)),
+  route('hyperlane:ethereum/usdg->aleo/usdg', 'hyperlane', 'mainnet', 'ethereum/usdg', 'aleo/usdg', 'active', 'USDG/aleo', { ...USDG_HYPERLANE_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_usdg_v2.aleo') }, USDG_HYPERLANE_CONFIG_SOURCE, hyperlaneFromEthereum(USDG_PAUSE_SOURCES)),
+  route('hyperlane:aleo/usdg->ethereum/usdg', 'hyperlane', 'mainnet', 'aleo/usdg', 'ethereum/usdg', 'active', 'USDG/aleo', { ...USDG_HYPERLANE_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdg_v2.aleo', 1), ...ALEO_USDG_APP_METADATA, ...ALEO_USDG_ETHEREUM_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, ...mainnetPrivateOutboundMetadata('shield_arc22_usdg.aleo'), hyperlaneConfigSource: USDG_HYPERLANE_CONFIG_SOURCE }, USDG_HYPERLANE_CONFIG_SOURCE, hyperlaneToEthereum(USDG_PAUSE_SOURCES)),
+  route('hyperlane:solana/sol->aleo/sol', 'hyperlane', 'mainnet', 'solana/sol', 'aleo/sol', 'active', 'SOL/aleo', { ...SOLANA_SOL_DEPOSIT_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_sol_v2.aleo', 'hyp_warp_token_sol_v2.aleo/aleo1aa0zt0vg9uwknekpqeefkvad55swp7833wc5crp2prv0lm4djuxs5r7k6v') }, undefined, SOL_PAUSE_SOURCES),
+  route('hyperlane:aleo/sol->solana/sol', 'hyperlane', 'mainnet', 'aleo/sol', 'solana/sol', 'active', 'SOL/aleo', { ...aleoHyperlanePlaceholders('hyp_warp_token_sol_v2.aleo', 1399811149), ...ALEO_SOL_APP_METADATA, ...ALEO_SOL_REMOTE_ROUTER, ...ALEO_WITHDRAWAL_ACTIVATION, ...mainnetPrivateOutboundMetadata('arc20_sol.aleo') }, undefined, SOL_PAUSE_SOURCES),
+  route('hyperlane:solana/bat->aleo/bat', 'hyperlane', 'mainnet', 'solana/bat', 'aleo/bat', 'active', 'BAT/aleo', { ...SOLANA_BAT_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_bat_v2.aleo') }, BAT_HYPERLANE_CONFIG_SOURCE, BAT_PAUSE_SOURCES),
+  route('hyperlane:aleo/bat->solana/bat', 'hyperlane', 'mainnet', 'aleo/bat', 'solana/bat', 'active', 'BAT/aleo', { ...SOLANA_BAT_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_bat_v2.aleo', 1399811149), ...ALEO_BAT_APP_METADATA, ...ALEO_BAT_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, ...mainnetPrivateOutboundMetadata('shield_arc22_bat.aleo'), hyperlaneConfigSource: BAT_HYPERLANE_CONFIG_SOURCE }, BAT_HYPERLANE_CONFIG_SOURCE, BAT_PAUSE_SOURCES),
+  route('hyperlane:solana/usdg->aleo/usdg', 'hyperlane', 'mainnet', 'solana/usdg', 'aleo/usdg', 'active', 'USDG/aleo', { ...SOLANA_USDG_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_usdg_v2.aleo') }, USDG_HYPERLANE_CONFIG_SOURCE, USDG_PAUSE_SOURCES),
+  route('hyperlane:aleo/usdg->solana/usdg', 'hyperlane', 'mainnet', 'aleo/usdg', 'solana/usdg', 'active', 'USDG/aleo', { ...SOLANA_USDG_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_usdg_v2.aleo', 1399811149), ...ALEO_USDG_APP_METADATA, ...ALEO_USDG_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, ...mainnetPrivateOutboundMetadata('shield_arc22_usdg.aleo'), hyperlaneConfigSource: USDG_HYPERLANE_CONFIG_SOURCE }, USDG_HYPERLANE_CONFIG_SOURCE, USDG_PAUSE_SOURCES),
+  route('hyperlane:solana/zec->aleo/zec', 'hyperlane', 'mainnet', 'solana/zec', 'aleo/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_zec_v2.aleo') }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
+  route('hyperlane:aleo/zec->solana/zec', 'hyperlane', 'mainnet', 'aleo/zec', 'solana/zec', 'active', 'ZEC/aleo', { ...SOLANA_ZEC_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_zec_v2.aleo', 1399811149), ...ALEO_ZEC_APP_METADATA, ...ALEO_ZEC_SOLANA_REMOTE_ROUTER, ...NEW_WARP_ROUTE_ALEO_ACTIVATION, ...mainnetPrivateOutboundMetadata('shield_arc22_zec.aleo'), hyperlaneConfigSource: ZEC_HYPERLANE_CONFIG_SOURCE }, ZEC_HYPERLANE_CONFIG_SOURCE, ZEC_PAUSE_SOURCES),
+  route('hyperlane:solana/jitosol->aleo/jitosol', 'hyperlane', 'mainnet', 'solana/jitosol', 'aleo/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_jitosol_v2.aleo') }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
+  route('hyperlane:aleo/jitosol->solana/jitosol', 'hyperlane', 'mainnet', 'aleo/jitosol', 'solana/jitosol', 'active', 'jitoSOL/aleo', { ...SOLANA_JITOSOL_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_jitosol_v2.aleo', 1399811149), ...ALEO_JITOSOL_APP_METADATA, ...ALEO_JITOSOL_SOLANA_REMOTE_ROUTER, ...mainnetPrivateOutboundMetadata('shield_arc22_jitosol.aleo'), aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-03' }, JITOSOL_PROGRAM_SOURCE, JITOSOL_PAUSE_SOURCES),
+  route('hyperlane:solana/nvdax->aleo/nvdax', 'hyperlane', 'mainnet', 'solana/nvdax', 'aleo/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata('hyp_warp_token_nvdax_v2.aleo') }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
+  route('hyperlane:aleo/nvdax->solana/nvdax', 'hyperlane', 'mainnet', 'aleo/nvdax', 'solana/nvdax', 'active', 'NVDAx/aleo', { ...SOLANA_NVDAX_METADATA, ...aleoHyperlanePlaceholders('hyp_warp_token_nvdax_v2.aleo', 1399811149), ...ALEO_NVDAX_APP_METADATA, ...ALEO_NVDAX_SOLANA_REMOTE_ROUTER, ...mainnetPrivateOutboundMetadata('shield_arc22_nvdax.aleo'), aleoPlaceholderConfiguration: false, aleoWithdrawalReviewedAt: '2026-12-04' }, NVDAX_PROGRAM_SOURCE, NVDAX_PAUSE_SOURCES),
   ...SET_B_WARP_DEPLOYMENTS.flatMap(deployment => deployment.legs.flatMap(leg => {
     const key = deployment.key
     const program = `hyp_warp_token_${key}_v2.aleo`
-    const pauses = hyperlanePauseSources(program, 'pause__', `shield_arc22_${key}.aleo`)
+    const tokenProgram = `shield_arc22_${key}.aleo`
+    const pauses = hyperlanePauseSources(program, 'pause__', tokenProgram)
     return [
       route(`hyperlane:${leg.chainId}/${key}->aleo/${key}`, 'hyperlane', 'mainnet',
         `${leg.chainId}/${key}`, `aleo/${key}`, 'active', `${deployment.symbol}/aleo`,
-        { ...leg.metadata, ...ALEO_MAILBOX_METADATA }, leg.source,
+        { ...leg.metadata, ...ALEO_MAILBOX_METADATA, ...mainnetPrivateMintMetadata(program) }, leg.source,
         leg.chainId === 'ethereum' ? hyperlaneFromEthereum(pauses) : pauses),
       route(`hyperlane:aleo/${key}->${leg.chainId}/${key}`, 'hyperlane', 'mainnet',
         `aleo/${key}`, `${leg.chainId}/${key}`, 'active', `${deployment.symbol}/aleo`,
         { ...leg.metadata, ...aleoHyperlanePlaceholders(program, leg.domain), ...deployment.aleoMetadata,
           ...newWarpRouteAleoRemoteRouter(program, leg.domain, leg.recipient, leg.gas),
+          ...mainnetPrivateOutboundMetadata(tokenProgram),
           aleoRemoteRouterReviewedAt: '2026-12-09', aleoWithdrawalReviewedAt: '2026-12-09',
           ...(leg.chainId === 'solana'
             ? { aleoRemoteRouterSolanaAddress: leg.metadata.warpProgramAddress! }
@@ -987,19 +1019,19 @@ const routes: ProtocolBridgeRoute[] = [
 ]
 
 /**
- * Supplies the initial reviewed protocol-route snapshot.
+ * Supplies the reviewed protocol-route snapshot.
  *
- * xReserve contract identifiers are populated from Circle's published
- * mainnet and testnet tables. Incomplete Hyperlane routes remain
- * `metadata-required` until every execution identifier is pinned from a
- * reviewed deployment snapshot. Reading this registry does not contact any
- * chain or bridge provider.
+ * Active mainnet non-ALEO Hyperlane routes include private inbound claim and
+ * private outbound transfer metadata alongside public route identifiers. Native
+ * ALEO and incomplete Hyperlane routes remain `metadata-required` and
+ * public-only until reviewed deployment identifiers are pinned. Reading this
+ * registry does not contact any chain or bridge provider.
  *
  * @example
  * const bridge = createBridgeClient({ registry: DEFAULT_BRIDGE_REGISTRY })
  */
 export const DEFAULT_BRIDGE_REGISTRY: BridgeRegistry = Object.freeze({
-  version: '2026-12-10.hyperlane-set-b-admin-owners.1',
+  version: '2026-12-23.hyperlane-private-mainnet.1',
   chains: Object.freeze(chains),
   assets: Object.freeze(assets),
   routes: Object.freeze(routes),

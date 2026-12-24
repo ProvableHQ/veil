@@ -8,6 +8,7 @@ import { recover } from '../../src/actions/recover.js'
 import { resume } from '../../src/actions/resume.js'
 import { createBridgeCheckpoint } from '../../src/actions/createBridgeCheckpoint.js'
 import { DEFAULT_BRIDGE_REGISTRY } from '../../src/registry/default.js'
+import { hyperlanePrivateTransferGrants } from '../../src/protocols/hyperlane/privateTransferCall.js'
 import { hyperlanePrivateClaimGrants, readHyperlaneClaimableAmount, scanHyperlaneAddressEncodings } from '../../src/protocols/hyperlane/privateMint.js'
 import { hyperlaneCommitmentToLimbs } from '../../src/utils/hyperlane.js'
 import { deriveXReservePrivateMintAddressCommitment } from '../../src/utils/xreserve.js'
@@ -58,7 +59,10 @@ describe('Hyperlane private delivery', () => {
   })
 
   it('requires reviewed deployment metadata without changing existing public routes', () => {
-    expect(() => prepare(DEFAULT_BRIDGE_REGISTRY, intent)).toThrow(/reviewed private claim metadata/)
+    const unreviewed = { ...DEFAULT_BRIDGE_REGISTRY, routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === ROUTE
+      ? { ...route, metadata: Object.fromEntries(Object.entries(route.metadata ?? {}).filter(([key]) => !key.startsWith('privateMint'))) } : route) }
+    expect(() => prepare(unreviewed, intent)).toThrow(/reviewed private claim metadata/)
+    expect(() => prepare(DEFAULT_BRIDGE_REGISTRY, intent)).not.toThrow()
     expect(() => prepare(DEFAULT_BRIDGE_REGISTRY, { ...intent, hyperlane: undefined })).not.toThrow()
     expect(() => prepare(registry, { ...intent, hyperlane: undefined, mintMode: 'private' })).toThrow(/commitmentHex/)
     expect(() => prepare(registry, { ...intent, mintMode: 'public' })).toThrow(/private inbound/)
@@ -88,6 +92,44 @@ describe('Hyperlane private delivery', () => {
       { algorithm: 'route-bound-commitment-secret', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', inputPosition: 3 },
       { algorithm: 'program-freezelist-exclusion-proof', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', inputPosition: 4, argConstraints: { freezelistProgram: ['shield_arc22_freezelist.aleo'] } },
     ])
+  })
+
+  it('builds private claim and outbound grants for every active mainnet non-ALEO Hyperlane route', () => {
+    const active = DEFAULT_BRIDGE_REGISTRY.routes.filter(route => route.protocol === 'hyperlane' && route.environment === 'mainnet' && route.availability === 'active')
+    const inbound = active.filter(route => route.destinationAssetId.startsWith('aleo/'))
+    const outbound = active.filter(route => route.sourceAssetId.startsWith('aleo/'))
+    expect([inbound.length, outbound.length]).toEqual([17, 17])
+
+    for (const route of inbound) {
+      const source = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.sourceAssetId)!
+      const destination = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.destinationAssetId)!
+      const mainnetPlan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+        source: { chain: source.chainId, asset: source.key },
+        destination: { chain: destination.chainId, asset: destination.key },
+        amount: '1', recipient: RECIPIENT, bridgeProtocol: 'hyperlane',
+        hyperlane: { addressEncoding: { commitmentHex: COMMITMENT_HEX } },
+      })
+      const grants = hyperlanePrivateClaimGrants({ registry: DEFAULT_BRIDGE_REGISTRY, plan: mainnetPlan })
+      expect(grants, route.id).toEqual([
+        { algorithm: 'route-bound-commitment-secret', program: destination.locator!.value, function: 'claim_private', inputPosition: 3 },
+        { algorithm: 'program-freezelist-exclusion-proof', program: destination.locator!.value, function: 'claim_private', inputPosition: 4, argConstraints: { freezelistProgram: ['shield_arc22_freezelist.aleo'] } },
+      ])
+    }
+
+    for (const route of outbound) {
+      const source = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.sourceAssetId)!
+      const destination = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.destinationAssetId)!
+      const mainnetPlan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+        source: { chain: source.chainId, asset: source.key },
+        destination: { chain: destination.chainId, asset: destination.key },
+        amount: '1',
+        recipient: destination.chainId === 'solana' ? '11111111111111111111111111111111' : '0x0000000000000000000000000000000000000001',
+        bridgeProtocol: 'hyperlane',
+      })
+      expect(hyperlanePrivateTransferGrants({ registry: DEFAULT_BRIDGE_REGISTRY, plan: mainnetPlan }), route.id).toEqual([
+        { algorithm: 'program-freezelist-exclusion-proof', program: source.locator!.value, function: 'transfer_remote_private', inputPosition: 9, argConstraints: { freezelistProgram: ['shield_arc22_freezelist.aleo'] } },
+      ])
+    }
   })
 
   it.each(['0u128', '1u128', '100u128'])('rejects reused encoding balance %s before fresh quote or execution', async balance => {
@@ -364,7 +406,10 @@ describe('Hyperlane mapping recovery and counter discovery', () => {
   it('rejects unreviewed routes before invoking the derivation callback', async () => {
     const { clients, request } = fixture()
     const derive = vi.fn(() => plan.hyperlane!.addressEncoding)
-    await expect(scanHyperlaneAddressEncodings(DEFAULT_BRIDGE_REGISTRY, clients, { routeId: ROUTE, deriveAddressEncoding: derive })).rejects.toThrow(/reviewed/)
+    const unreviewed = { ...DEFAULT_BRIDGE_REGISTRY, routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === ROUTE
+      ? { ...route, metadata: Object.fromEntries(Object.entries(route.metadata ?? {}).filter(([key]) => !key.startsWith('privateMint'))) } : route) }
+    await expect(scanHyperlaneAddressEncodings(unreviewed, clients, { routeId: ROUTE, deriveAddressEncoding: derive })).rejects.toThrow(/reviewed/)
+    await expect(scanHyperlaneAddressEncodings(DEFAULT_BRIDGE_REGISTRY, clients, { routeId: 'hyperlane:ethereum/aleo->aleo/aleo', deriveAddressEncoding: derive })).rejects.toThrow(/reviewed/)
     expect(derive).not.toHaveBeenCalled()
     expect(request).not.toHaveBeenCalled()
   })

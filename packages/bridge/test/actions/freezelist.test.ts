@@ -131,13 +131,17 @@ describe('wallet-derived bridge freezelist proofs', () => {
       .toBe('[existing-proof]')
   })
 
-  it('requires caller-supplied metadata for other ARC-22 deployments', () => {
+  it('uses reviewed Shield ARC-22 freezelist metadata for BAT and still requires explicit metadata when absent', () => {
     const bat = { chain: 'aleo', asset: 'bat' }
-    expect(() => bridgeFreezelistProofRequest({ registry: DEFAULT_BRIDGE_REGISTRY, asset: bat }))
+    expect(bridgeFreezelistProofRequest({ registry: DEFAULT_BRIDGE_REGISTRY, asset: bat }).args.freezelistProgram.value)
+      .toBe('shield_arc22_freezelist.aleo')
+    const stripped = { ...DEFAULT_BRIDGE_REGISTRY, assets: DEFAULT_BRIDGE_REGISTRY.assets.map(entry => entry.id === 'aleo/bat'
+      ? { ...entry, privacy: { kind: entry.privacy!.kind, program: entry.privacy!.program } } : entry) }
+    expect(() => bridgeFreezelistProofRequest({ registry: stripped, asset: bat }))
       .toThrow(/freezelist.*metadata/i)
-    const registry = { ...DEFAULT_BRIDGE_REGISTRY, assets: DEFAULT_BRIDGE_REGISTRY.assets.map(entry => entry.id === 'aleo/bat'
+    const custom = { ...DEFAULT_BRIDGE_REGISTRY, assets: DEFAULT_BRIDGE_REGISTRY.assets.map(entry => entry.id === 'aleo/bat'
       ? { ...entry, privacy: { ...entry.privacy!, freezelistProgram: 'reviewed_bat_freezelist.aleo' } } : entry) }
-    expect(bridgeFreezelistProofRequest({ registry, asset: bat }).args.freezelistProgram.value)
+    expect(bridgeFreezelistProofRequest({ registry: custom, asset: bat }).args.freezelistProgram.value)
       .toBe('reviewed_bat_freezelist.aleo')
   })
 

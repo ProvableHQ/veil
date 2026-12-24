@@ -4,8 +4,42 @@ import { validateBridgeRegistry } from '../../src/registry/validate.js'
 import { BridgeError } from '../../src/errors/bridgeErrors.js'
 
 describe('DEFAULT_BRIDGE_REGISTRY', () => {
-  it('uses a distinct version for the remaining set B routes', () => {
-    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-10.hyperlane-set-b-admin-owners.1')
+  it('uses a distinct version for mainnet private Hyperlane routes', () => {
+    expect(DEFAULT_BRIDGE_REGISTRY.version).toBe('2026-12-23.hyperlane-private-mainnet.1')
+  })
+
+  it('enables private Hyperlane metadata for every active mainnet non-ALEO route and keeps ALEO public-only', () => {
+    const hyperlane = DEFAULT_BRIDGE_REGISTRY.routes.filter((route) => route.protocol === 'hyperlane' && route.environment === 'mainnet')
+    const activeNonAleo = hyperlane.filter((route) => route.availability === 'active')
+    expect(activeNonAleo).toHaveLength(34)
+    for (const route of activeNonAleo) {
+      expect(route.sourceAssetId).not.toBe('aleo/aleo')
+      expect(route.destinationAssetId).not.toBe('aleo/aleo')
+      if (route.destinationAssetId.startsWith('aleo/')) {
+        expect(route.metadata, route.id).toMatchObject({
+          privateMintEncoding: 'address_commitment_v1',
+          privateMintAbi: 'claim_private_v1',
+          privateMintMapping: 'claimable',
+          privateMintFreezelistProgram: 'shield_arc22_freezelist.aleo',
+        })
+      } else {
+        expect(route.metadata, route.id).toMatchObject({
+          aleoPrivateTransferAbi: 'transfer_remote_private_v1',
+          aleoPrivateTransferFeeMapping: 'private_transfer_fee_bps__',
+          aleoPrivateTransferFeeKey: 'false',
+          aleoPrivateTransferExecutionVerified: true,
+          aleoPrivateTransferFreezelistProgram: 'shield_arc22_freezelist.aleo',
+          aleoPrivateTransferPauseMapping: 'bridge_pause',
+          aleoPrivateTransferPauseKey: 'true',
+        })
+      }
+    }
+    const aleoRoutes = hyperlane.filter((route) => route.sourceAssetId === 'aleo/aleo' || route.destinationAssetId === 'aleo/aleo')
+    expect(aleoRoutes).toHaveLength(8)
+    for (const route of aleoRoutes) {
+      expect(route.metadata?.privateMintEncoding, route.id).toBeUndefined()
+      expect(route.metadata?.aleoPrivateTransferAbi, route.id).toBeUndefined()
+    }
   })
 
   it.each([
@@ -104,9 +138,9 @@ describe('DEFAULT_BRIDGE_REGISTRY', () => {
 
   it('registers BAT, USDG, and ZEC against their pinned Aleo and collateral deployments', () => {
     expect(DEFAULT_BRIDGE_REGISTRY.assets).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'aleo/bat', decimals: 18, locator: { kind: 'aleo-program', value: 'hyp_warp_token_bat_v2.aleo', tokenId: 'aleo1n6kjmle3t0prrwjgpwc87zytasmjdeud5rrwuuawk57ex85qr5fqcv8xzg' }, privacy: { kind: 'arc22', program: 'shield_arc22_bat.aleo' } }),
-      expect.objectContaining({ id: 'aleo/usdg', decimals: 6, locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdg_v2.aleo', tokenId: 'aleo1s4r80dv7pcggdnzsavjv45r54zjydl2jn64dejerpk6pgnfj5cysj7zzuu' }, privacy: { kind: 'arc22', program: 'shield_arc22_usdg.aleo' } }),
-      expect.objectContaining({ id: 'aleo/zec', decimals: 8, locator: { kind: 'aleo-program', value: 'hyp_warp_token_zec_v2.aleo', tokenId: 'aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd' }, privacy: { kind: 'arc22', program: 'shield_arc22_zec.aleo' } }),
+      expect.objectContaining({ id: 'aleo/bat', decimals: 18, locator: { kind: 'aleo-program', value: 'hyp_warp_token_bat_v2.aleo', tokenId: 'aleo1n6kjmle3t0prrwjgpwc87zytasmjdeud5rrwuuawk57ex85qr5fqcv8xzg' }, privacy: { kind: 'arc22', program: 'shield_arc22_bat.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } }),
+      expect.objectContaining({ id: 'aleo/usdg', decimals: 6, locator: { kind: 'aleo-program', value: 'hyp_warp_token_usdg_v2.aleo', tokenId: 'aleo1s4r80dv7pcggdnzsavjv45r54zjydl2jn64dejerpk6pgnfj5cysj7zzuu' }, privacy: { kind: 'arc22', program: 'shield_arc22_usdg.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } }),
+      expect.objectContaining({ id: 'aleo/zec', decimals: 8, locator: { kind: 'aleo-program', value: 'hyp_warp_token_zec_v2.aleo', tokenId: 'aleo1m3z3en2msfdk62yje9ty7fqydxeakgx0ec6ze672q86p2yxq0sqqyjr9jd' }, privacy: { kind: 'arc22', program: 'shield_arc22_zec.aleo', freezelistProgram: 'shield_arc22_freezelist.aleo' } }),
       expect.objectContaining({ id: 'ethereum/bat', locator: { kind: 'evm-contract', value: '0x0D8775F648430679A709E98d2b0Cb6250d2887EF' } }),
       expect.objectContaining({ id: 'ethereum/usdg', locator: { kind: 'evm-contract', value: '0xe343167631d89B6Ffc58B88d6b7fB0228795491D' } }),
       expect.objectContaining({ id: 'solana/bat', decimals: 8, locator: { kind: 'solana-mint', value: 'EPeUFDgHRxs9xxEPVaL6kfGQvCon7jmAWKVUHuux1Tpz' } }),

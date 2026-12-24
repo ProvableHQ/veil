@@ -163,7 +163,9 @@ describe('private transfer on-chain fee quote', () => {
 
   it('requires explicit reviewed private ABI and fee metadata before any reads', async () => {
     const { plan, client, request } = fixture()
-    await expect(quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, client, { plan })).rejects.toThrow(/reviewed ABI/)
+    const unreviewed = { ...DEFAULT_BRIDGE_REGISTRY, routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === ROUTE
+      ? { ...route, metadata: Object.fromEntries(Object.entries(route.metadata ?? {}).filter(([key]) => !key.startsWith('aleoPrivateTransfer'))) } : route) }
+    await expect(quoteAleoHyperlanePrivateTransfer(unreviewed, client, { plan })).rejects.toThrow(/reviewed ABI/)
     expect(request).not.toHaveBeenCalled()
   })
 

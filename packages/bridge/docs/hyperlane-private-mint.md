@@ -6,20 +6,22 @@ delivery, the recipient authorizes `claim_private` to receive a private token
 record. The source `transferRemote(destination, recipient, amount)` ABI stays
 unchanged for both EVM and Solana routes.
 
-Public delivery remains the default. The bundled production registry remains
-public-only: a private destination MUST be verified and explicitly enabled in
-an injected `BridgeRegistry`. An address encoding alone does not establish that
-a destination supports claims. Aleo-origin withdrawals use their existing APIs.
+Public delivery remains the default. `DEFAULT_BRIDGE_REGISTRY` enables private
+inbound claim and private outbound transfer metadata for all active mainnet
+non-ALEO Hyperlane token routes, while native ALEO routes remain public-only.
+An address encoding alone does not establish that an unreviewed destination
+supports claims. Aleo-origin public withdrawals retain their existing APIs.
 
 ## Register a reviewed private destination
 
-The canonical ABI reference is [shield-core PR #604](https://github.com/ProvableHQ/shield-core/pull/604),
-branch `feat/address-encoding-hyperlane`, inspected at commit
-`ba0ae75fea7a39b1cbde04736d51a43dc8a1ae44`. Its
-[claim specification](https://github.com/ProvableHQ/shield-core/blob/ba0ae75fea7a39b1cbde04736d51a43dc8a1ae44/docs/hyperlane-private-mint.md)
-distinguishes protocol support from verified deployment support. At that commit,
-the wallet's dapp claim fulfillment is registered for testnet
-`test_hyp_warp_token_eth_v2.aleo`; managed production routes remain public-only.
+The canonical ABI reference is [shield-core PR #604](https://github.com/ProvableHQ/shield-core/pull/604)
+and its mainnet route registration update in
+[shield-monorepo PR #282](https://github.com/ProvableHQ/shield-monorepo/pull/282),
+pinned at commit `b3eab7ee724d931ce1d4355b6f9a12670179e9b7`. `DEFAULT_BRIDGE_REGISTRY`
+registers all 17 active mainnet non-ALEO Hyperlane pairs for both `claim_private`
+and `transfer_remote_private`, while keeping native ALEO routes public-only.
+Custom or testnet deployments MUST supply the reviewed metadata explicitly in an
+injected `BridgeRegistry`.
 
 Verify the deployed source router, enrolled destination router, network/domain,
 claim ABI, recipient freezelist, claimable mapping, mailbox, and pause flags.
@@ -249,8 +251,9 @@ injected route must explicitly provide:
 
 Only an absent entry in that reviewed mapping means zero. Failed reads,
 malformed u16 values, and rates of 10000 bps or more reject the quote. Each call
-reads the rate again; mutable fee values are not cached. The bundled registry
-has no private-outbound ABI activation metadata.
+reads the rate again; mutable fee values are not cached. `DEFAULT_BRIDGE_REGISTRY`
+enables these private-outbound metadata fields on every active mainnet non-ALEO
+Hyperlane route and leaves native ALEO routes public-only.
 
 ```ts
 const privateQuote = await hyperlane.aleo.quotePrivateTransfer(publicClient, {
@@ -322,7 +325,7 @@ The SDK reads the source warp's `app_metadata[true]` and
 outbound pause flag. Live app metadata, enrollment, and hooks must match the
 reviewed registry. A mismatch requires refreshing the reviewed registry and
 obtaining another quote; execution does not adopt unreviewed deployment data.
-The bundled catalog does not implicitly enable private execution.
+Unreviewed or native ALEO routes reject private outbound execution.
 
 Connect the issuing Aleo wallet with
 `hyperlanePrivateTransferGrants({ registry, plan })` to authorize the signer
