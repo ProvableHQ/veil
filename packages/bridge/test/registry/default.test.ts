@@ -190,7 +190,7 @@ describe('DEFAULT_BRIDGE_REGISTRY', () => {
     expect(routes.map((route) => route.metadata?.aleoRouterProgram)).toEqual([
       'hyp_warp_token_eth_v2.aleo',
       'hyp_warp_token_wbtc_v2.aleo',
-      'hyp_warp_token_usdt_v2.aleo',
+      'hyp_warp_token_usdt_v3.aleo',
       'hyp_warp_token_sol_v2.aleo',
     ])
   })
@@ -262,10 +262,10 @@ describe('DEFAULT_BRIDGE_REGISTRY', () => {
     expect(route).toMatchObject({ availability: 'active' })
     expect(route.metadata).toMatchObject({
       aleoAppMetadataVerified: true,
-      aleoProgramSource: 'https://explorer.provable.com/program/hyp_warp_token_usdt_v2.aleo',
-      aleoProgramEdition: 1,
-      aleoTokenOwner: 'aleo1l3gwacmjruxryy9c7c4fn0acyzprf29hucrvthw7f63lpyhd5y9srydq8z',
-      aleoTokenId: '8295938150000417034830036849466229528602563851235385582732969109393809606969field',
+      aleoProgramSource: 'https://explorer.provable.com/program/hyp_warp_token_usdt_v3.aleo',
+      aleoProgramEdition: 0,
+      aleoTokenOwner: 'aleo1uq6qflrmqpmzj4wexqfvfsahdsenfvhzpeffhv08hwqmraxzt59sw3krpa',
+      aleoTokenId: '291271808523241830038895555606968818070777308163168944418747769605774944178field',
       aleoLocalDecimals: 6,
       aleoRemoteDecimals: 18,
       aleoScale: '1000000000000',

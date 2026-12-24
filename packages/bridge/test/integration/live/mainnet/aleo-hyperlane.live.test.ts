@@ -20,7 +20,7 @@ const enabled = mainnetCaseEnabled('aleo-hyperlane')
 const BALANCE_PROGRAMS: Readonly<Record<string, string>> = {
   eth: 'arc20_eth.aleo',
   sol: 'arc20_sol.aleo',
-  usdt: 'arc20_usdt.aleo',
+  usdt: 'shield_arc22_usdt.aleo',
   wbtc: 'arc20_wbtc.aleo',
 }
 

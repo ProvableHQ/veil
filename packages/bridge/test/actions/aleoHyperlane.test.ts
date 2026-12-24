@@ -13,7 +13,7 @@ import warpMetadata from '../fixtures/warp-route-app-metadata.json'
 const ROUTES = [
   ['hyperlane:aleo/eth->ethereum/eth', 'hyp_warp_token_eth_v2.aleo', '0x0000000000000000000000000000000000000001', false],
   ['hyperlane:aleo/wbtc->ethereum/wbtc', 'hyp_warp_token_wbtc_v2.aleo', '0x0000000000000000000000000000000000000001', false],
-  ['hyperlane:aleo/usdt->ethereum/usdt', 'hyp_warp_token_usdt_v2.aleo', '0x0000000000000000000000000000000000000001', false],
+  ['hyperlane:aleo/usdt->ethereum/usdt', 'hyp_warp_token_usdt_v3.aleo', '0x0000000000000000000000000000000000000001', false],
   ['hyperlane:aleo/sol->solana/sol', 'hyp_warp_token_sol_v2.aleo', '11111111111111111111111111111111', false],
   ['hyperlane:aleo/usad->ethereum/usad', 'hyp_warp_token_usad_v2.aleo', '0x0000000000000000000000000000000000000001', true],
   ['hyperlane:aleo/bat->ethereum/bat', 'hyp_warp_token_bat_v2.aleo', '0x0000000000000000000000000000000000000001', false],
@@ -116,7 +116,7 @@ describe('Aleo Hyperlane transfer_remote', () => {
       mode: 'signer',
     })
     expect(call.function).toBe('transfer_remote_as_signer')
-    expect(call.inputs[0]).toBe('{ token_type: 1u8, token_owner: aleo1l3gwacmjruxryy9c7c4fn0acyzprf29hucrvthw7f63lpyhd5y9srydq8z, ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, token_id: 8295938150000417034830036849466229528602563851235385582732969109393809606969field, local_decimals: 6u8, remote_decimals: 18u8 }')
+    expect(call.inputs[0]).toBe('{ token_type: 1u8, token_owner: aleo1uq6qflrmqpmzj4wexqfvfsahdsenfvhzpeffhv08hwqmraxzt59sw3krpa, ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc, token_id: 291271808523241830038895555606968818070777308163168944418747769605774944178field, local_decimals: 6u8, remote_decimals: 18u8 }')
     expect(call.inputs[2]).toBe('{ domain: 1u32, recipient: [0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 60u8, 32u8, 100u8, 215u8, 142u8, 69u8, 120u8, 232u8, 249u8, 54u8, 227u8, 219u8, 66u8, 174u8, 240u8, 68u8, 227u8, 63u8, 191u8, 49u8], gas: 68000u128 }')
     expect(call.placeholderFields).toEqual(['aleoAllowanceAmount0'])
   })

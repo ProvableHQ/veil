@@ -49,7 +49,7 @@ const ALEO_PROGRAMS = [
   { id: 'hyp_mailbox.aleo', bridge: 'hyperlane' },
   { id: 'hyp_warp_token_eth_v2.aleo', bridge: 'hyperlane' },
   { id: 'hyp_warp_token_wbtc_v2.aleo', bridge: 'hyperlane' },
-  { id: 'hyp_warp_token_usdt_v2.aleo', bridge: 'hyperlane' },
+  { id: 'hyp_warp_token_usdt_v3.aleo', bridge: 'hyperlane' },
   { id: 'hyp_warp_token_sol_v2.aleo', bridge: 'hyperlane' },
 ]
 
