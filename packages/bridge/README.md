@@ -17,9 +17,11 @@ Deprecated options stay supported until the next major release.
 ## Upgrading existing bridge integrations
 
 Existing method signatures remain supported. Plans and checkpoints saved with
-registries `2026-08-31.solana-deposits.1` and `2026-09-30.hyperlane-bat-usdg-zec.1` work with this release when the route,
+registries `2026-08-31.solana-deposits.1`, `2026-09-30.hyperlane-bat-usdg-zec.1`, and
+`2026-11-04.verulink-bsc.1` work with this release when the route,
 assets, and protocol-specific chain details match the reviewed previous
-snapshot. Recovery validates that match before reading a network or signing.
+snapshot. The `2026-12-07.hyperlane-owner-metadata.1` snapshot is also supported
+for unchanged routes. Recovery validates that match before reading a network or signing.
 It does not repeat a submitted source transaction. Unknown versions or changed
 deployments still require an explicit migration; do not rewrite a checkpoint's
 registry version to bypass validation.
@@ -93,6 +95,16 @@ retain their interfaces. See [private outbound fees](docs/hyperlane-private-mint
 | Aleo SOL | Solana | SOL | Hyperlane |
 | Solana BAT, USDG, or ZEC | Aleo | BAT, USDG, or ZEC | Hyperlane |
 | Aleo BAT, USDG, or ZEC | Solana | BAT, USDG, or ZEC | Hyperlane |
+| Solana jitoSOL | Aleo | jitoSOL | Hyperlane |
+| Aleo jitoSOL | Solana | jitoSOL | Hyperlane |
+| Solana NVDAx | Aleo | NVDAx | Hyperlane |
+| Aleo NVDAx | Solana | NVDAx | Hyperlane |
+| HyperEVM HYPE | Aleo | HYPE | Hyperlane |
+| Aleo HYPE | HyperEVM | HYPE | Hyperlane |
+| Ethereum or Solana PAXG | Aleo | PAXG | Hyperlane |
+| Aleo PAXG | Ethereum or Solana | PAXG | Hyperlane |
+| Solana TSLAx, SPYx, or QQQx | Aleo | TSLAx, SPYx, or QQQx | Hyperlane |
+| Aleo TSLAx, SPYx, or QQQx | Solana | TSLAx, SPYx, or QQQx | Hyperlane |
 | Ethereum USDC | Aleo | USDCx | Circle xReserve |
 | Arc USDC | Aleo | USDCx | Circle xReserve |
 | Ethereum, Base, or Arbitrum USDC | Arc | USDC | Circle CCTP V2 |
@@ -107,6 +119,27 @@ BAT, USDG, and ZEC use SPL-collateral warp routes on Solana. BAT and ZEC use
 the classic SPL Token program; USDG uses Token-2022. The SDK can build and
 submit both Solana-to-Aleo and Aleo-to-Solana transfers and tracks delivery by
 the recipient's associated token account.
+
+jitoSOL is registered as active in both directions with 9 decimals on each
+chain, classic SPL collateral on Solana, and `shield_arc22_jitosol.aleo` on
+Aleo. Registry availability identifies a complete SDK deployment; on-chain
+pauses still control whether mints and burns can proceed. Existing pause checks
+apply to both directions. See the [deployment snapshot](./docs/jitosol.md) for
+pinned accounts and the [ARC-22 example](./examples/README.md#bat-usdg-zec-jitosol-and-nvdax-live-quotes-transfers-and-recovery).
+
+NVDAx is active in both directions with 8 decimals on each chain, Token-2022
+collateral on Solana, and `shield_arc22_nvdax.aleo` on Aleo. Transfers use public
+Aleo balances; shield/unshield uses the shared `shield_arc22_freezelist.aleo`.
+Existing amount parameters use raw mint units. For explicit xStock shares, configure `createBridgeClient({ xstock: { baseUrl, store } })` and pass shares as the quote amount: `bridge.quote({ source, destination, recipient, amount: { shares: '1' } })`. It applies the multiplier once and returns the usual quote, whose raw plan records the share input as `xstockShares`; `execute` re-checks that multiplier before signing and throws `XstockMultiplierChangedError` if it changed. See [share conversion](../dex-utils/README.md#xstock).
+See the [NVDAx deployment snapshot](./docs/nvdax.md) for reviewed accounts,
+mint extensions, gas configuration, and runnable quote commands.
+
+HYPE, PAXG, TSLAx, SPYx, and QQQx have complete SDK metadata for both directions.
+HYPE connects HyperEVM to Aleo; PAXG connects Ethereum/Solana to Aleo; the
+three xStocks connect Solana to Aleo. PAXG uses 18 decimals on Aleo/Ethereum
+and 6 on Solana. Each route's Aleo owner is its `hyp_admin_warp_<asset>_v2.aleo`
+admin program, matching the published on-chain metadata.
+See the [deployment and activation notes](./docs/set-b.md).
 
 `SolanaHyperlaneRouteMetadata` retains its native SOL fields, including the
 required `nativeCollateralPda`. SPL integrations use `SolanaHyperlaneSplRouteMetadata`;

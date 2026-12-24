@@ -1,5 +1,100 @@
 # @provablehq/shield-swap-cli
 
+## 0.18.0
+
+### Minor Changes
+
+- c3b32d1: Add `@provablehq/dex-utils`, a home for exchange- and issuer-specific Veil actions, with xStock multipliers and exact share conversion at `@provablehq/dex-utils/xstock`: `xstockActions`, `getXstockMultiplier`, `checkXstockMultiplier`, `formatXstockShares`, and `parseXstockShares`, backed by authoritative protocol v1 bindings and ordered multiplier observations. Existing transaction and decimal input units stay raw.
+
+  Shield Swap reads a DEX token's multiplier by symbol, token id, or program with `getXstockShareMultiplier`, accepts `amountIn: { shares }` on `quote`, and re-checks the quote's multiplier in `swap({ quote })` before proving and before broadcast. The bridge accepts `amount: { shares }` on `quote`, carries `xstockShares` on plans and checkpoints, and re-checks in `execute` and before `resume` rebroadcasts a prepared transfer. Both take the authority as `xstock: { baseUrl, store }` configuration. The CLI adds `shares`, `swap --amount-shares`, and `balances --shares`, with SQLite evidence storage and legacy JSON migration; these require Node 22.13+, and raw-unit commands keep their existing runtime support.
+
+  Core saves a prepared spend to the record-inventory journal after the caller's `transaction-prepared` checkpoint returns, so an interrupted checkpoint leaves nothing for recovery to rebroadcast.
+
+### Patch Changes
+
+- Updated dependencies [c3b32d1]
+  - @provablehq/shield-swap-sdk@0.18.0
+  - @provablehq/veil-core@0.18.0
+  - @provablehq/veil-aleo-sdk@0.18.0
+
+## 0.17.2
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.2
+- @provablehq/veil-aleo-sdk@0.17.2
+- @provablehq/shield-swap-sdk@0.17.2
+
+## 0.17.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @provablehq/veil-aleo-sdk@0.17.1
+  - @provablehq/shield-swap-sdk@0.17.1
+  - @provablehq/veil-core@0.17.1
+
+## 0.17.0
+
+### Minor Changes
+
+- 5cddf07: Store and find the `shield-swap` account through the account keystore of
+  `@provablehq/veil-aleo-sdk/node`, instead of keeping the private key in
+  `state.json`.
+
+  Every command that signs now resolves the key in one order: `ALEO_PRIVATE_KEY`,
+  `ALEO_PRIVATE_KEY_FILE` (with `SHIELD_SWAP_PRIVATE_KEY` and
+  `SHIELD_SWAP_PRIVATE_KEY_FILE` as aliases), the account file at
+  `~/.aleo/accounts/<name>.json`, then a key still held by an existing
+  `state.json`. The resolved key must derive the address recorded in `state.json`.
+  The account name comes from `--name`, then `ALEO_ACCOUNT`, then the name
+  recorded in `state.json`, then `default`.
+
+  New command `shield-swap account <create|import|show|protect|export|migrate>`
+  manages the account file: plaintext, encrypted, macOS Keychain or address-only
+  storage, import from a key file, the key variables, a recovery phrase or a
+  hidden prompt, and `migrate` to move a key out of an existing `state.json`. It
+  exits 0 when done, 1 on failure, 2 when a person is needed and 64 on a usage
+  error, and prints `{"name","address","storage","path"}` or
+  `{"error":{"code","message"}}` with `--json`.
+
+  `setup --new` now stores the generated account in the account file,
+  `setup --private-key-file` imports into it, and `setup` accepts `--name`.
+  `loadSession` and `ensureKeyMaterial` from `@provablehq/shield-swap-cli/session`
+  accept a `name` option, and `ShieldSwapState` gains `account`. `inventory`
+  still takes its key from the variable named by `privateKeyEnv` when that
+  variable is set, and otherwise uses the same lookup.
+
+  Changed behaviour:
+
+  - New `state.json` files hold `address` and `account` and no `privateKey`. An
+    existing `state.json` with a `privateKey` keeps working and prints one line
+    pointing at `shield-swap account migrate`. An earlier version of the command
+    reports no session for a state file written by this one.
+  - A key supplied through the environment is used for the run and is no longer
+    copied to disk. A setup that relied on the copy needs the variable on every
+    run, or `shield-swap account import` once.
+  - The key variable now takes precedence over the key file variable, and a
+    variable that is set but empty, or two variables holding different keys, stop
+    the command.
+  - `saveState` creates its temporary file at mode 0600 instead of tightening it
+    after the write.
+
+- df04833: Add exact-amount, exact-liquidity, and amount-driven rebalance helpers and matching planners. Extend rebalancePosition with token caps, minimums, fixed funding and refunds, and execution-time liquidity sizing while preserving existing exact-quote calls. Add the rebalance CLI command with plan-only defaults.
+
+  Preserve submission of complete rebalance plans merged with their original funding-budget parameters, including through the exact-amount helper. Keep the general executor's explicit liquidity target precedence over funding budgets.
+
+- d375343: Add `shield-swap version` with `--version` and `-v` aliases, plus `shield-swap update` for global npm installations. Support read-only update checks and JSON output, and provide manual update guidance for project installs and source checkouts.
+
+### Patch Changes
+
+- Updated dependencies [f8a86d8]
+- Updated dependencies [df04833]
+- Updated dependencies [a26030e]
+  - @provablehq/veil-aleo-sdk@0.17.0
+  - @provablehq/shield-swap-sdk@0.17.0
+  - @provablehq/veil-core@0.17.0
+
 ## 0.16.2
 
 ### Patch Changes

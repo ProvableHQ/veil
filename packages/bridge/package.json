@@ -1,6 +1,6 @@
 {
   "name": "@provablehq/aleo-bridge-sdk",
-  "version": "0.16.2",
+  "version": "0.18.0",
   "description": "Protocol bridge client for Circle xReserve and Hyperlane routes connected to Aleo.",
   "license": "MIT",
   "repository": {
@@ -72,7 +72,8 @@
   "dependencies": {
     "@provablehq/veil-core": "workspace:*",
     "bs58": "^6.0.0",
-    "viem": "^2.21.0"
+    "viem": "^2.21.0",
+    "@provablehq/dex-utils": "workspace:*"
   },
   "peerDependencies": {
     "@provablehq/sdk": "^0.13.0",
@@ -102,7 +103,7 @@
     "@dynamic-labs-wallet/node-evm": "1.1.24",
     "@dynamic-labs-wallet/node-svm": "1.1.24",
     "@privy-io/node": "0.35.0",
-    "@provablehq/sdk": "^0.13.0",
+    "@provablehq/sdk": "^0.13.2",
     "@provablehq/veil-aleo-sdk": "workspace:*",
     "@solana/kit": "^8.0.0",
     "tsx": "^4.21.0"

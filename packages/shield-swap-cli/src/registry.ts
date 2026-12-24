@@ -21,10 +21,13 @@ export type Command = {
 }
 
 /**
- * Every subcommand, in the order the README recommends running them.
+ * Lists every subcommand in the order the README recommends running them.
  *
  * The single place a subcommand is declared: adding a key here is what makes it
  * reachable, listed in `--help`, and covered by the registry test.
+ * Reading the registry does not load a command or contact a network; load() imports the selected module.
+ * @example
+ * const commandNames = Object.keys(COMMANDS)
  */
 export const COMMANDS: Record<string, Command> = {
   account: {
@@ -42,6 +45,10 @@ export const COMMANDS: Record<string, Command> = {
   pools: {
     summary: 'List pools with their on-chain depth and whether they are tradeable.',
     load: () => import('./commands/pools.js'),
+  },
+  shares: {
+    summary: 'Convert xStock shares and raw amounts using authoritative multiplier evidence.',
+    load: () => import('./commands/shares.js'),
   },
   balances: {
     summary: 'Private and public holdings per token.',
@@ -87,12 +94,23 @@ export const COMMANDS: Record<string, Command> = {
     summary: 'The whole liquidity lifecycle in one run — mint through burn.',
     load: () => import('./commands/liquidity-e2e.js'),
   },
+  version: {
+    summary: 'Print the installed CLI version.',
+    load: () => import('./commands/version.js'),
+  },
+  update: {
+    summary: 'Update a global npm install, or check for a new release.',
+    load: () => import('./commands/update.js'),
+  },
 }
 
 /**
  * Builds the top-level usage block, with the summaries aligned in a column.
+ * Computes the text without loading commands or contacting a network.
  *
  * @returns The block printed for `shield-swap`, `--help`, and an unknown command.
+ * @example
+ * const help = usage()
  */
 export function usage(): string {
   const width = Math.max(...Object.keys(COMMANDS).map((name) => name.length))
@@ -105,12 +123,18 @@ ${lines.join('\n')}
 
 Run \`shield-swap <command> --help\` for a command's own flags.
 
-Common to every command below setup:
+Amounts use raw token units unless a flag explicitly names shares.
+
+Trading command options:
   --network <testnet|mainnet>   default testnet; mainnet is never implicit
   --execute                     actually submit; without it, plans and stops
   --json                        one machine-readable object, nothing else
   --no-color                    plain output; NO_COLOR and a non-TTY do this too
   -h, --help                    this text, or a command's own when it follows one
+
+Version: shield-swap version (also --version or -v).
+Update: shield-swap update; use --check to check without installing.
+Both accept --json and need no account or network selection.
 
 setup takes --network and its own options, but neither --execute nor --json:
 it is check-then-act throughout and reports progress as text. account takes

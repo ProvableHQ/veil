@@ -1,5 +1,38 @@
 # @provablehq/veil-aleo-react-hooks
 
+## 0.18.0
+
+### Patch Changes
+
+- Updated dependencies [c3b32d1]
+  - @provablehq/veil-core@0.18.0
+  - @provablehq/veil-aleo-wallet-adapter@0.18.0
+
+## 0.17.2
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.2
+- @provablehq/veil-aleo-wallet-adapter@0.17.2
+
+## 0.17.1
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.1
+- @provablehq/veil-aleo-wallet-adapter@0.17.1
+
+## 0.17.0
+
+### Patch Changes
+
+- fa90fb9: Update the wallet adapters to core 1.3.1, React 1.5.1, Shield 1.6.0, and
+  Leo/Puzzle/Fox 1.1.5. Align their companion packages with `@provablehq/aleo-types`
+  1.3.0 and `@provablehq/aleo-wallet-standard` 1.6.0.
+- Updated dependencies [fa90fb9]
+  - @provablehq/veil-aleo-wallet-adapter@0.17.0
+  - @provablehq/veil-core@0.17.0
+
 ## 0.16.2
 
 ### Patch Changes

@@ -253,3 +253,15 @@ export type {
   ExecuteAleoHyperlanePrivateTransferParameters,
   AleoHyperlanePrivateTransferExecution,
 } from './types/hyperlanePrivateTransfer.js'
+
+// Shares convert only at explicit UI boundaries; transaction amounts remain raw.
+export {
+  xstockActions, getXstockMultiplier, checkXstockMultiplier, createXstockContext,
+  xstockSharesToToken, assertXstockMultiplierIsCurrent, recheckXstockSharesOnBroadcast,
+  formatXstockShares, parseXstockShares, verifyXstockShares, assertXstockMultiplierUsable,
+  emptyXstockEvidenceState, xstockSourceKey, XstockReadError, XstockMultiplierChangedError,
+} from '@provablehq/dex-utils/xstock'
+export type {
+  XstockActions, XstockActionsConfig, XstockContext, XstockMultiplier, XstockFactor, XstockShares, XstockShareAmount,
+  XstockEvidenceStore, XstockEvidenceState, XstockEvidence, XstockSource, XstockReadFailure,
+} from '@provablehq/dex-utils/xstock'

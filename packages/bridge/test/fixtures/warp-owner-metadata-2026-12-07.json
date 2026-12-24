@@ -1,0 +1,11 @@
+{
+  "reviewedAt": "2026-12-07",
+  "jitosol": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_jitosol_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo1m239fgeg7frrz6w3q5c7lygf57g5usq7262k6rkzqh5fsj5mpu8sat26le,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 5164705329748376016855377778341281224580418758819550543636912245638719685739field,\n  local_decimals: 9u8,\n  remote_decimals: 9u8\n}"
+  },
+  "nvdax": {
+    "source": "https://api.explorer.provable.com/v2/mainnet/program/hyp_warp_token_nvdax_v2.aleo/mapping/app_metadata/true",
+    "appMetadata": "{\n  token_type: 1u8,\n  token_owner: aleo13edp6ke6nycqevfyxp0xg2xa3wuvmsxwntjtw4r2uhuhx0fskuxqjz5h2q,\n  ism: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  hook: aleo1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq3ljyzc,\n  token_id: 2908268754145698160297223024617194637106227245492748258148106909519046170914field,\n  local_decimals: 8u8,\n  remote_decimals: 8u8\n}"
+  }
+}

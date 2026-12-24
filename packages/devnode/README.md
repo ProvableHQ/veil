@@ -21,6 +21,10 @@ bundle a node. The binary MUST be installed and resolvable on `PATH` (override
 its location per call with `devnodePath`). Every function throws with an
 install-and-PATH hint if it cannot find or run the binary.
 
+The binary MUST be `aleo-devnode` 0.5.0 or later. The default consensus-heights
+list carries 23 entries for snarkVM 5.0.0, and an older binary expects 22 and
+exits at startup.
+
 ## Usage
 
 `startDevnode` spawns the node and resolves once its REST API answers, so the

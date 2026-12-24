@@ -4,6 +4,8 @@ import { getSlot } from '../reads/getSlot.js'
 import { getTradeControls } from '../reads/getTradeControls.js'
 import { resolveDexImports } from '../../utils/imports.js'
 import { resolveTokenRoute, tokenIdToProgram } from '../../utils/routing.js'
+import { verifyXstockShares } from '@provablehq/dex-utils/xstock'
+import { assertTokenMultiplier } from '../../utils/xstock.js'
 import type { SwapQuote } from './quote.js'
 
 /** Carries a quote through internal execution without adding public swap parameters. */
@@ -81,6 +83,15 @@ export function assertQuote(client: Client, q: SwapQuote): void {
     current = hop.tokenOutId
   }
   if (current !== q.to.id) throw new Error('Quote route does not reach the output token')
+  if (q.xstockShares !== undefined) {
+    // A share quote must still describe its own raw amount; freshness is checked against the
+    // authority at execution, not here.
+    if (!q.xstockShares || typeof q.xstockShares.shares !== 'string') throw new Error('Invalid quote share input')
+    assertTokenMultiplier(q.from, q.network, q.xstockShares.multiplier)
+    if (!verifyXstockShares({ ...q.xstockShares, amount: q.amountIn })) {
+      throw new Error('Quote input amount does not match its shares and multiplier')
+    }
+  }
 }
 
 /** Checks only quoted pools on chain, then resolves program sources for execution. */

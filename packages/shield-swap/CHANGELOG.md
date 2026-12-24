@@ -1,5 +1,45 @@
 # @provablehq/shield-swap-sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- c3b32d1: Add `@provablehq/dex-utils`, a home for exchange- and issuer-specific Veil actions, with xStock multipliers and exact share conversion at `@provablehq/dex-utils/xstock`: `xstockActions`, `getXstockMultiplier`, `checkXstockMultiplier`, `formatXstockShares`, and `parseXstockShares`, backed by authoritative protocol v1 bindings and ordered multiplier observations. Existing transaction and decimal input units stay raw.
+
+  Shield Swap reads a DEX token's multiplier by symbol, token id, or program with `getXstockShareMultiplier`, accepts `amountIn: { shares }` on `quote`, and re-checks the quote's multiplier in `swap({ quote })` before proving and before broadcast. The bridge accepts `amount: { shares }` on `quote`, carries `xstockShares` on plans and checkpoints, and re-checks in `execute` and before `resume` rebroadcasts a prepared transfer. Both take the authority as `xstock: { baseUrl, store }` configuration. The CLI adds `shares`, `swap --amount-shares`, and `balances --shares`, with SQLite evidence storage and legacy JSON migration; these require Node 22.13+, and raw-unit commands keep their existing runtime support.
+
+  Core saves a prepared spend to the record-inventory journal after the caller's `transaction-prepared` checkpoint returns, so an interrupted checkpoint leaves nothing for recovery to rebroadcast.
+
+### Patch Changes
+
+- Updated dependencies [c3b32d1]
+  - @provablehq/dex-utils@0.18.0
+  - @provablehq/veil-core@0.18.0
+
+## 0.17.2
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.2
+
+## 0.17.1
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.1
+
+## 0.17.0
+
+### Minor Changes
+
+- df04833: Add exact-amount, exact-liquidity, and amount-driven rebalance helpers and matching planners. Extend rebalancePosition with token caps, minimums, fixed funding and refunds, and execution-time liquidity sizing while preserving existing exact-quote calls. Add the rebalance CLI command with plan-only defaults.
+
+  Preserve submission of complete rebalance plans merged with their original funding-budget parameters, including through the exact-amount helper. Keep the general executor's explicit liquidity target precedence over funding budgets.
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.0
+
 ## 0.16.2
 
 ### Patch Changes

@@ -19,14 +19,17 @@ export type GetBalancesParameters = {
 }
 
 /**
- * A single token's public, private, and combined balance.
+ * Reports one token's raw public, private, and combined atomic balance.
  *
  * @property symbol Token symbol from the registry (e.g. `ETHx`).
- * @property decimals Token decimals — apply them to render a human amount.
+ * @property decimals Raw token decimals. Displayed xStock shares additionally require an authoritative multiplier.
  * @property public Public balance (raw base units) from the AMM token
  *   program's on-chain `balances` mapping.
  * @property private Private balance (raw base units) summed from the user's records.
  * @property total `public + private`.
+ *
+ * @example
+ * const entry: BalanceEntry = { symbol: 'NVDAx', decimals: 8, public: 0n, private: 100000000n, total: 100000000n }
  */
 export type BalanceEntry = {
   symbol: string

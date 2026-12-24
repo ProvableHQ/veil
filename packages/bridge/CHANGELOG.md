@@ -1,5 +1,43 @@
 # @provablehq/aleo-bridge-sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- 136413c: Add HYPE, PAXG, TSLAx, SPYx, and QQQx Hyperlane routes with their admin-program Aleo owners, pinned deployment snapshots, ARC-22 privacy metadata, and checkpoint compatibility. Extend the runnable example for HyperEVM HYPE, Ethereum/Solana PAXG, and Solana xStocks.
+- c3b32d1: Add `@provablehq/dex-utils`, a home for exchange- and issuer-specific Veil actions, with xStock multipliers and exact share conversion at `@provablehq/dex-utils/xstock`: `xstockActions`, `getXstockMultiplier`, `checkXstockMultiplier`, `formatXstockShares`, and `parseXstockShares`, backed by authoritative protocol v1 bindings and ordered multiplier observations. Existing transaction and decimal input units stay raw.
+
+  Shield Swap reads a DEX token's multiplier by symbol, token id, or program with `getXstockShareMultiplier`, accepts `amountIn: { shares }` on `quote`, and re-checks the quote's multiplier in `swap({ quote })` before proving and before broadcast. The bridge accepts `amount: { shares }` on `quote`, carries `xstockShares` on plans and checkpoints, and re-checks in `execute` and before `resume` rebroadcasts a prepared transfer. Both take the authority as `xstock: { baseUrl, store }` configuration. The CLI adds `shares`, `swap --amount-shares`, and `balances --shares`, with SQLite evidence storage and legacy JSON migration; these require Node 22.13+, and raw-unit commands keep their existing runtime support.
+
+  Core saves a prepared spend to the record-inventory journal after the caller's `transaction-prepared` checkpoint returns, so an interrupted checkpoint leaves nothing for recovery to rebroadcast.
+
+### Patch Changes
+
+- Updated dependencies [c3b32d1]
+  - @provablehq/dex-utils@0.18.0
+  - @provablehq/veil-core@0.18.0
+
+## 0.17.2
+
+### Patch Changes
+
+- f105e0d: Update jitoSOL and NVDAx Aleo warp owners from the current on-chain app metadata. Reject saved outbound plans and prepared transactions with stale owner metadata while preserving unchanged routes.
+  - @provablehq/veil-core@0.17.2
+
+## 0.17.1
+
+### Patch Changes
+
+- 4c9b129: Register active jitoSOL Hyperlane routes in both directions between Solana and Aleo, with pinned SPL collateral and ARC-22 privacy metadata, on-chain pause checks, and recovery compatibility for existing registry snapshots.
+- 5818825: Add NVDAx Hyperlane transfers between Solana and Aleo using reviewed Token-2022 collateral, 8-decimal amounts, ARC-22 privacy metadata, and on-chain pause checks. Extend the runnable example and retain recovery compatibility for existing jitoSOL and older checkpoints.
+  - @provablehq/veil-core@0.17.1
+
+## 0.17.0
+
+### Patch Changes
+
+- @provablehq/veil-core@0.17.0
+
 ## 0.16.2
 
 ### Patch Changes
