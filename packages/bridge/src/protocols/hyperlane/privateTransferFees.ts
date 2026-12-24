@@ -1,7 +1,7 @@
 import { readContract, type Client } from '@provablehq/veil-core'
 import { resolveTransferRoute } from '../../actions/internal/resolveTransferRoute.js'
 import { BridgeError } from '../../errors/bridgeErrors.js'
-import type { BridgeRegistry, BridgePlan } from '../../types/protocol.js'
+import type { BridgeRegistry, BridgePlan, ProtocolBridgeAsset, ProtocolBridgeRoute } from '../../types/protocol.js'
 import type {
   AleoHyperlanePrivateTransferQuote,
   HyperlanePrivateTransferAmount,
@@ -11,6 +11,7 @@ import type {
 import { formatDecimalAmount } from '../../utils/units.js'
 import { buildTransferRemoteCall } from './aleo.js'
 
+const MAX_U256 = (1n << 256n) - 1n
 const MAX_U128 = (1n << 128n) - 1n
 const MAX_U64 = (1n << 64n) - 1n
 const ZERO_ADDRESS = `aleo1${'q'.repeat(52)}3ljyzc`
@@ -93,12 +94,63 @@ function uint(value: unknown, width: 8 | 128, label: string): bigint {
   return result
 }
 
+/** Validates local, Hyperlane wire (`aleoRemoteDecimals`), and destination token decimals. @internal */
+export function resolvePrivateTransferDecimals(
+  route: ProtocolBridgeRoute,
+  sourceAsset: ProtocolBridgeAsset,
+  destinationAsset: ProtocolBridgeAsset,
+): { localDecimals: number; wireDecimals: number; destinationDecimals: number } {
+  const m = route.metadata
+  const localDecimals = m?.aleoLocalDecimals ?? sourceAsset.decimals
+  const wireDecimals = m?.aleoRemoteDecimals ?? destinationAsset.decimals
+  const destinationDecimals = destinationAsset.decimals
+  const validByte = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 255
+  if (!validByte(localDecimals) || !validByte(wireDecimals) || !validByte(destinationDecimals)
+    || localDecimals !== sourceAsset.decimals
+    || Math.abs(wireDecimals - localDecimals) > 18
+    || Math.abs(destinationDecimals - wireDecimals) > 18) {
+    throw new BridgeError('Private transfer decimals do not match the reviewed assets or exceed the supported difference of 18')
+  }
+  return { localDecimals, wireDecimals, destinationDecimals }
+}
+
+/** Converts net local base units through Hyperlane wire precision into destination token base units. @internal */
+export function convertPrivateTransferToDestinationAmount(params: {
+  netAmountAtomic: bigint
+  localDecimals: number
+  wireDecimals: number
+  destinationDecimals: number
+}): { wireAmountAtomic: bigint; destinationAmountAtomic: bigint } {
+  const { netAmountAtomic, localDecimals, wireDecimals, destinationDecimals } = params
+  if (typeof netAmountAtomic !== 'bigint' || netAmountAtomic <= 0n || netAmountAtomic > MAX_U128) {
+    throw new BridgeError('Net private transfer amount must fit a positive u128')
+  }
+  if (Math.abs(wireDecimals - localDecimals) > 18 || Math.abs(destinationDecimals - wireDecimals) > 18) {
+    throw new BridgeError('Private transfer decimals exceed the supported difference of 18')
+  }
+  const scale = (amount: bigint, fromDecimals: number, toDecimals: number): bigint =>
+    toDecimals >= fromDecimals
+      ? amount * 10n ** BigInt(toDecimals - fromDecimals)
+      : amount / 10n ** BigInt(fromDecimals - toDecimals)
+  const wireAmountAtomic = scale(netAmountAtomic, localDecimals, wireDecimals)
+  if (wireAmountAtomic <= 0n || wireAmountAtomic > MAX_U256) {
+    throw new BridgeError('Net private transfer amount does not fit positive wire units')
+  }
+  const destinationAmountAtomic = scale(wireAmountAtomic, wireDecimals, destinationDecimals)
+  if (destinationAmountAtomic <= 0n || destinationAmountAtomic > MAX_U256) {
+    throw new BridgeError('Net private transfer amount does not fit positive destination units')
+  }
+  return { wireAmountAtomic, destinationAmountAtomic }
+}
+
 /** Binds gross amounts, recipient, programs, and reviewed public inputs without contacting a network. @internal */
 export function privateTransferFingerprint(registry: BridgeRegistry, plan: BridgePlan): string {
   const { route, sourceAsset, destinationAsset } = resolveTransferRoute(registry, plan)
   const call = buildTransferRemoteCall(registry, { plan: { ...plan, sourceAsset, destinationAsset }, gasPaymentMicrocredits: 1n })
   const m = route.metadata
-  return JSON.stringify([registry.version, route.id, sourceAsset.id, destinationAsset.id, call.program,
+  return JSON.stringify([registry.version, route.id, sourceAsset.id, destinationAsset.id,
+    sourceAsset.decimals, destinationAsset.decimals, call.program,
     call.amountAtomic.toString(), ...call.inputs.slice(0, 6), m?.aleoPrivateTransferCommit,
     m?.aleoPrivateTransferFeeMapping, m?.aleoPrivateTransferFeeKey, m?.aleoPrivateTransferTokenProgram,
     m?.aleoPrivateTransferFreezelistProgram, m?.aleoMailboxProgram,
@@ -131,18 +183,13 @@ export async function quoteAleoHyperlanePrivateTransfer(
     || (m.aleoPrivateTransferFeeKey !== 'true' && m.aleoPrivateTransferFeeKey !== 'false')) {
     throw new BridgeError('Hyperlane private transfer quote requires reviewed ABI and fee mapping metadata')
   }
-  const local = m.aleoLocalDecimals ?? sourceAsset.decimals
-  const remote = m.aleoRemoteDecimals ?? destinationAsset.decimals
-  if (typeof local !== 'number' || !Number.isSafeInteger(local) || local < 0 || local > 255
-    || typeof remote !== 'number' || !Number.isSafeInteger(remote) || remote < 0 || remote > 255
-    || local !== sourceAsset.decimals || remote !== destinationAsset.decimals || Math.abs(remote - local) > 18) {
-    throw new BridgeError('Private transfer decimals do not match the reviewed assets or exceed the supported difference of 18')
-  }
+  const decimals = resolvePrivateTransferDecimals(route, sourceAsset, destinationAsset)
   // Canonical registry assets prevent saved decimal fields from changing token amounts.
   const call = buildTransferRemoteCall(registry, { plan: { ...params.plan, sourceAsset, destinationAsset }, gasPaymentMicrocredits: 1n })
   if (call.usesPlaceholderConfiguration) throw new BridgeError('Private transfer fees cannot be quoted from placeholder route metadata')
-  // Validate the gross amount before the first live fee read.
+  // Validate the gross amount and decimal conversion bounds before the first live fee read.
   calculateHyperlanePrivateTransferAmount({ amountAtomic: call.amountAtomic, feeBps: 0 })
+  convertPrivateTransferToDestinationAmount({ netAmountAtomic: call.amountAtomic, ...decimals })
   const program = call.program
   const hookManager = m.aleoHookManagerProgram
   const defaultHook = m.aleoMailboxDefaultHook
@@ -161,10 +208,7 @@ export async function quoteAleoHyperlanePrivateTransfer(
   const gasLimit = BigInt(gasLiteral) || 50_000n
   const feeBps = await readHyperlanePrivateTransferFeeBps(client, { program, mapping: m.aleoPrivateTransferFeeMapping, key: m.aleoPrivateTransferFeeKey })
   const amounts = calculateHyperlanePrivateTransferAmount({ amountAtomic: call.amountAtomic, feeBps })
-  const destinationAmountAtomic = remote >= local
-    ? amounts.netAmountAtomic * 10n ** BigInt(remote - local)
-    : amounts.netAmountAtomic / 10n ** BigInt(local - remote)
-  if (destinationAmountAtomic <= 0n || destinationAmountAtomic >= 1n << 256n) throw new BridgeError('Net private transfer amount does not fit positive destination units')
+  const { destinationAmountAtomic } = convertPrivateTransferToDestinationAmount({ netAmountAtomic: amounts.netAmountAtomic, ...decimals })
   const payments = new Map<string, bigint>()
   for (const hook of new Set(hooks)) {
     const hookType = uint(await readContract(client, { programId: hookManager, mapping: 'hooks', key: hook }), 8, 'hook type')
@@ -193,6 +237,6 @@ export async function quoteAleoHyperlanePrivateTransfer(
   return { ...planHyperlanePrivateTransferFees({ amountAtomic: call.amountAtomic, feeBps, dispatchCreditsMicrocredits }),
     transferFingerprint: privateTransferFingerprint(registry, params.plan),
     routeId: route.id, program, amountIn: params.plan.amountIn,
-    amountOut: formatDecimalAmount(destinationAmountAtomic, remote), destinationAmountAtomic, hookPayments,
+    amountOut: formatDecimalAmount(destinationAmountAtomic, decimals.destinationDecimals), destinationAmountAtomic, hookPayments,
   }
 }

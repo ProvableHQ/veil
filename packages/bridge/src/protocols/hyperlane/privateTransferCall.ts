@@ -4,8 +4,14 @@ import { BridgeError } from '../../errors/bridgeErrors.js'
 import type { AleoHyperlanePrivateTransferCall, AleoHyperlanePrivateTransferQuote, BuildAleoHyperlanePrivateTransferParameters } from '../../types/hyperlanePrivateTransfer.js'
 import type { BridgePlan, BridgeRegistry } from '../../types/protocol.js'
 import { validateBridgeFreezelistProof } from '../../utils/freezelist.js'
+import { formatDecimalAmount } from '../../utils/units.js'
 import { buildTransferRemoteCall } from './aleo.js'
-import { calculateHyperlanePrivateTransferAmount, privateTransferFingerprint } from './privateTransferFees.js'
+import {
+  calculateHyperlanePrivateTransferAmount,
+  convertPrivateTransferToDestinationAmount,
+  privateTransferFingerprint,
+  resolvePrivateTransferDecimals,
+} from './privateTransferFees.js'
 
 const PROGRAM = /^[a-zA-Z][a-zA-Z0-9_]*\.aleo$/
 const ZERO = `aleo1${'q'.repeat(52)}3ljyzc`
@@ -71,10 +77,12 @@ function recordInput(input: TransactionInput | undefined, program: string, field
 /** Validates quote arithmetic and binds all spend-affecting public inputs to the original plan. @internal */
 export function assertPrivateTransferQuote(registry: BridgeRegistry, plan: BridgePlan, quote: AleoHyperlanePrivateTransferQuote): void {
   const { route, base, sourceAsset, destinationAsset } = privateTransferProfile(registry, plan)
+  const decimals = resolvePrivateTransferDecimals(route, sourceAsset, destinationAsset)
   const amounts = calculateHyperlanePrivateTransferAmount({ amountAtomic: base.amountAtomic, feeBps: quote.feeBps })
-  const destination = destinationAsset.decimals >= sourceAsset.decimals
-    ? amounts.netAmountAtomic * 10n ** BigInt(destinationAsset.decimals - sourceAsset.decimals)
-    : amounts.netAmountAtomic / 10n ** BigInt(sourceAsset.decimals - destinationAsset.decimals)
+  const { destinationAmountAtomic: destination } = convertPrivateTransferToDestinationAmount({
+    netAmountAtomic: amounts.netAmountAtomic,
+    ...decimals,
+  })
   const m = route.metadata!
   const hooks = [m.aleoHook === ZERO ? m.aleoMailboxDefaultHook : m.aleoHook, m.aleoMailboxRequiredHook]
   const invalidQuote = () => new BridgeError(
@@ -92,7 +100,7 @@ export function assertPrivateTransferQuote(registry: BridgeRegistry, plan: Bridg
     || quote.protocolFeeAtomic !== amounts.protocolFeeAtomic
     || quote.netAmountAtomic !== amounts.netAmountAtomic
     || quote.destinationAmountAtomic !== destination
-    || destination <= 0n) {
+    || quote.amountOut !== formatDecimalAmount(destination, decimals.destinationDecimals)) {
     throw invalidQuote()
   }
   // Each dispatch invokes both hooks, including a repeated hook address.

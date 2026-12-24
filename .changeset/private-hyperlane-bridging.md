@@ -9,5 +9,8 @@ and recovery that retain encrypted claim transactions for rebroadcast until
 acceptance or rejection. Reject reused encodings before new deposits and keep
 automatic dispatch funding distinct from a private execution-fee record.
 
-Include a testnet ETH mint, claim, withdrawal, and recovery example. Existing
-public Hyperlane routes and the default registry remain unchanged.
+Include a testnet ETH mint, claim, withdrawal, and recovery example. Enable
+private Hyperlane metadata across all 17 active mainnet non-ALEO pairs in
+`DEFAULT_BRIDGE_REGISTRY` (migrating mainnet USDT to
+`hyp_warp_token_usdt_v3.aleo` and `shield_arc22_usdt.aleo`), while preserving
+existing public Hyperlane routes and keeping native ALEO routes public-only.

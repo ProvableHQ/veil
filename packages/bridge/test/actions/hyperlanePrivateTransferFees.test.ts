@@ -3,12 +3,14 @@ import type { Client } from '@provablehq/veil-core'
 import { prepare } from '../../src/actions/prepare.js'
 import { DEFAULT_BRIDGE_REGISTRY } from '../../src/registry/default.js'
 import {
+  buildAleoHyperlanePrivateTransferCall,
   calculateHyperlanePrivateTransferAmount,
   readHyperlanePrivateTransferFeeBps,
   planHyperlanePrivateTransferFees,
   quoteAleoHyperlanePrivateTransfer,
   hyperlane,
 } from '../../src/index.js'
+import { assertPrivateTransferQuote } from '../../src/protocols/hyperlane/privateTransferCall.js'
 
 const ROUTE = 'hyperlane:aleo/eth->ethereum/eth'
 const FEE_MAPPING = 'private_transfer_fee_bps__'
@@ -188,6 +190,197 @@ describe('private transfer on-chain fee quote', () => {
   it('validates a standalone fee slot before querying a client', async () => {
     const { client, request } = fixture()
     await expect(readHyperlanePrivateTransferFeeBps(client, { program: 'bad', mapping: FEE_MAPPING, key: 'false' })).rejects.toThrow(/mapping/)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('quotes and builds calls for all 17 active mainnet private outbound routes including scaled routes', async () => {
+    const outboundRoutes = DEFAULT_BRIDGE_REGISTRY.routes.filter(route =>
+      route.protocol === 'hyperlane' && route.environment === 'mainnet' && route.availability === 'active'
+      && route.sourceAssetId.startsWith('aleo/'))
+    expect(outboundRoutes).toHaveLength(17)
+
+    const quotesByRoute = new Map<string, Awaited<ReturnType<typeof quoteAleoHyperlanePrivateTransfer>>>()
+    for (const route of outboundRoutes) {
+      const source = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.sourceAssetId)!
+      const destination = DEFAULT_BRIDGE_REGISTRY.assets.find(asset => asset.id === route.destinationAssetId)!
+      const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+        source: { chain: source.chainId, asset: source.key },
+        destination: { chain: destination.chainId, asset: destination.key },
+        amount: '1',
+        recipient: destination.chainId === 'solana'
+          ? '11111111111111111111111111111111'
+          : '0x0000000000000000000000000000000000000001',
+        bridgeProtocol: 'hyperlane',
+      })
+      const requiredHook = route.metadata!.aleoMailboxRequiredHook as string
+      const request = vi.fn(async ({ params }: { params: { mapping: string; key: string } }): Promise<unknown> => {
+        if (params.mapping === FEE_MAPPING) return '25u16'
+        if (params.mapping === 'hooks') return params.key === requiredHook ? '3u8' : '4u8'
+        if (params.mapping === 'destination_gas_configs') return GAS
+        throw new Error(`Unexpected mapping ${params.mapping}`)
+      })
+      const quote = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, { request } as unknown as Client, { plan })
+      const call = buildAleoHyperlanePrivateTransferCall(DEFAULT_BRIDGE_REGISTRY, { plan, quote })
+      expect(call.function, route.id).toBe('transfer_remote_private')
+      expect(call.inputs, route.id).toHaveLength(11)
+      expect(quote.amountOut, route.id).toBe('0.9975')
+      quotesByRoute.set(route.id, quote)
+    }
+
+    // Explicitly verify all three scaled routes keep wire precision separate from destination token units.
+    expect(quotesByRoute.get('hyperlane:aleo/usdt->ethereum/usdt')).toMatchObject({
+      grossAmountAtomic: 1_000_000n,
+      protocolFeeAtomic: 2_500n,
+      netAmountAtomic: 997_500n,
+      destinationAmountAtomic: 997_500n,
+      amountOut: '0.9975',
+    })
+    expect(quotesByRoute.get('hyperlane:aleo/bat->solana/bat')).toMatchObject({
+      grossAmountAtomic: 10n ** 18n,
+      protocolFeeAtomic: 2_500_000_000_000_000n,
+      netAmountAtomic: 997_500_000_000_000_000n,
+      destinationAmountAtomic: 99_750_000n,
+      amountOut: '0.9975',
+    })
+    expect(quotesByRoute.get('hyperlane:aleo/paxg->solana/paxg')).toMatchObject({
+      grossAmountAtomic: 10n ** 18n,
+      protocolFeeAtomic: 2_500_000_000_000_000n,
+      netAmountAtomic: 997_500_000_000_000_000n,
+      destinationAmountAtomic: 997_500n,
+      amountOut: '0.9975',
+    })
+  })
+
+  it('handles fee rounding, downward truncation, and sub-unit rejection across scaled routes', async () => {
+    const mockClient = (rate: string) => ({
+      request: vi.fn(async ({ params }: { params: { mapping: string; key: string } }): Promise<unknown> => {
+        if (params.mapping === FEE_MAPPING) return rate
+        if (params.mapping === 'hooks') return params.key === REQUIRED_HOOK ? '3u8' : '4u8'
+        if (params.mapping === 'destination_gas_configs') return GAS
+        throw new Error(`Unexpected mapping ${params.mapping}`)
+      }),
+    }) as unknown as Client
+
+    const makePlan = (asset: 'usdt' | 'bat' | 'paxg', chain: 'ethereum' | 'solana', amount: string) => prepare(DEFAULT_BRIDGE_REGISTRY, {
+      source: { chain: 'aleo', asset },
+      destination: { chain, asset },
+      amount,
+      recipient: chain === 'solana' ? '11111111111111111111111111111111' : '0x0000000000000000000000000000000000000001',
+      bridgeProtocol: 'hyperlane',
+    })
+
+    // USDT -> Ethereum (6 local -> 18 wire -> 6 dest): 1 atomic unit at 25 bps rounds fee down to 0, net 1 destination unit.
+    const tinyUsdt = makePlan('usdt', 'ethereum', '0.000001')
+    const usdtQuote = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('25u16'), { plan: tinyUsdt })
+    expect(usdtQuote).toMatchObject({ grossAmountAtomic: 1n, protocolFeeAtomic: 0n, netAmountAtomic: 1n, destinationAmountAtomic: 1n, amountOut: '0.000001' })
+    expect(() => assertPrivateTransferQuote(DEFAULT_BRIDGE_REGISTRY, tinyUsdt, usdtQuote)).not.toThrow()
+
+    // BAT -> Solana (18 local -> 18 wire -> 8 dest): 1 destination unit passes at 0 bps, fails below 1 destination unit at 25 bps,
+    // and 2 destination units at 25 bps truncates down to 1 destination unit.
+    const oneBatUnit = makePlan('bat', 'solana', '0.00000001')
+    const batZeroFee = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('0u16'), { plan: oneBatUnit })
+    expect(batZeroFee).toMatchObject({ grossAmountAtomic: 10n ** 10n, protocolFeeAtomic: 0n, netAmountAtomic: 10n ** 10n, destinationAmountAtomic: 1n, amountOut: '0.00000001' })
+    await expect(quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('25u16'), { plan: oneBatUnit })).rejects.toThrow(/positive destination units/)
+
+    const twoBatUnits = makePlan('bat', 'solana', '0.00000002')
+    const batTruncated = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('25u16'), { plan: twoBatUnits })
+    expect(batTruncated).toMatchObject({
+      grossAmountAtomic: 20_000_000_000n,
+      protocolFeeAtomic: 50_000_000n,
+      netAmountAtomic: 19_950_000_000n,
+      destinationAmountAtomic: 1n,
+      amountOut: '0.00000001',
+    })
+    expect(() => assertPrivateTransferQuote(DEFAULT_BRIDGE_REGISTRY, twoBatUnits, batTruncated)).not.toThrow()
+    expect(() => assertPrivateTransferQuote(DEFAULT_BRIDGE_REGISTRY, twoBatUnits, { ...batTruncated, amountOut: '0.00000002' })).toThrow(/quote/)
+
+    // PAXG -> Solana (18 local -> 18 wire -> 6 dest): same boundary checks at 10^12 scaling.
+    const onePaxgUnit = makePlan('paxg', 'solana', '0.000001')
+    const paxgZeroFee = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('0u16'), { plan: onePaxgUnit })
+    expect(paxgZeroFee).toMatchObject({ grossAmountAtomic: 10n ** 12n, destinationAmountAtomic: 1n, amountOut: '0.000001' })
+    await expect(quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('25u16'), { plan: onePaxgUnit })).rejects.toThrow(/positive destination units/)
+
+    const twoPaxgUnits = makePlan('paxg', 'solana', '0.000002')
+    const paxgTruncated = await quoteAleoHyperlanePrivateTransfer(DEFAULT_BRIDGE_REGISTRY, mockClient('25u16'), { plan: twoPaxgUnits })
+    expect(paxgTruncated).toMatchObject({
+      grossAmountAtomic: 2_000_000_000_000n,
+      protocolFeeAtomic: 5_000_000_000n,
+      netAmountAtomic: 1_995_000_000_000n,
+      destinationAmountAtomic: 1n,
+      amountOut: '0.000001',
+    })
+    expect(() => assertPrivateTransferQuote(DEFAULT_BRIDGE_REGISTRY, twoPaxgUnits, paxgTruncated)).not.toThrow()
+  })
+
+  it('applies identical two-step local -> wire -> destination conversion in quoting and call validation', async () => {
+    const { registry, plan, client } = fixture()
+    // Simulate a lower wire precision (18 local -> 6 wire -> 18 destination) so wire truncation is observable.
+    const lowWireRegistry = {
+      ...registry,
+      routes: registry.routes.map(route => route.id === ROUTE
+        ? { ...route, metadata: { ...route.metadata, aleoRemoteDecimals: 6 } }
+        : route),
+    }
+    const lowWirePlan = prepare(lowWireRegistry, {
+      source: { chain: 'aleo', asset: 'eth' },
+      destination: { chain: 'ethereum', asset: 'eth' },
+      amount: '0.000002',
+      recipient: '0x0000000000000000000000000000000000000001',
+    })
+    const quote = await quoteAleoHyperlanePrivateTransfer(lowWireRegistry, client, { plan: lowWirePlan })
+    // 2e12 gross - 5e9 fee = 1.995e12 net -> wire (6 dec) truncates to 1 -> dest (18 dec) = 1e12.
+    expect(quote).toMatchObject({
+      netAmountAtomic: 1_995_000_000_000n,
+      destinationAmountAtomic: 1_000_000_000_000n,
+      amountOut: '0.000001',
+    })
+    expect(() => assertPrivateTransferQuote(lowWireRegistry, lowWirePlan, quote)).not.toThrow()
+    expect(() => assertPrivateTransferQuote(lowWireRegistry, lowWirePlan, {
+      ...quote,
+      destinationAmountAtomic: 1_995_000_000_000n,
+      amountOut: '0.000001995',
+    })).toThrow(/quote/)
+  })
+
+  it('scales up when destination token has more decimals than Aleo local token (e.g. 6 -> 18 -> 18)', async () => {
+    const usdtRoute = 'hyperlane:aleo/usdt->ethereum/usdt'
+    const upscaledRegistry = {
+      ...DEFAULT_BRIDGE_REGISTRY,
+      assets: DEFAULT_BRIDGE_REGISTRY.assets.map(asset => asset.id === 'ethereum/usdt' ? { ...asset, decimals: 18 } : asset),
+    }
+    const plan = prepare(upscaledRegistry, {
+      source: { chain: 'aleo', asset: 'usdt' },
+      destination: { chain: 'ethereum', asset: 'usdt' },
+      amount: '1',
+      recipient: '0x0000000000000000000000000000000000000001',
+    })
+    const requiredHook = upscaledRegistry.routes.find(r => r.id === usdtRoute)!.metadata!.aleoMailboxRequiredHook as string
+    const client = {
+      request: vi.fn(async ({ params }: { params: { mapping: string; key: string } }): Promise<unknown> => {
+        if (params.mapping === FEE_MAPPING) return '25u16'
+        if (params.mapping === 'hooks') return params.key === requiredHook ? '3u8' : '4u8'
+        if (params.mapping === 'destination_gas_configs') return GAS
+        throw new Error(`Unexpected mapping ${params.mapping}`)
+      }),
+    } as unknown as Client
+    const quote = await quoteAleoHyperlanePrivateTransfer(upscaledRegistry, client, { plan })
+    expect(quote).toMatchObject({
+      grossAmountAtomic: 1_000_000n,
+      protocolFeeAtomic: 2_500n,
+      netAmountAtomic: 997_500n,
+      destinationAmountAtomic: 997_500_000_000_000_000n,
+      amountOut: '0.9975',
+    })
+    expect(() => assertPrivateTransferQuote(upscaledRegistry, plan, quote)).not.toThrow()
+  })
+
+  it.each([
+    ['mismatched local decimals', { aleoLocalDecimals: 6 }],
+    ['wire-local diff > 18', { aleoRemoteDecimals: 37 }],
+    ['destination-wire diff > 18', { aleoRemoteDecimals: 37, aleoLocalDecimals: 18 }],
+  ])('rejects invalid decimal configuration (%s) before any network read', async (_label, metadata) => {
+    const { registry, plan, client, request } = fixture({ metadata })
+    await expect(quoteAleoHyperlanePrivateTransfer(registry, client, { plan })).rejects.toThrow(/decimals/)
     expect(request).not.toHaveBeenCalled()
   })
 })

@@ -18,10 +18,11 @@ The canonical ABI reference is [shield-core PR #604](https://github.com/Provable
 and its mainnet route registration update in
 [shield-monorepo PR #282](https://github.com/ProvableHQ/shield-monorepo/pull/282),
 pinned at commit `b3eab7ee724d931ce1d4355b6f9a12670179e9b7`. `DEFAULT_BRIDGE_REGISTRY`
-registers all 17 active mainnet non-ALEO Hyperlane pairs for both `claim_private`
-and `transfer_remote_private`, while keeping native ALEO routes public-only.
-Custom or testnet deployments MUST supply the reviewed metadata explicitly in an
-injected `BridgeRegistry`.
+registers all 17 active mainnet non-ALEO Hyperlane pairs (34 directional routes)
+for both `claim_private` and `transfer_remote_private`, while keeping native
+ALEO routes public-only. Veil does not bundle a default USDT BSC pair (unlike
+Shield's 18-pair catalog); custom or testnet deployments MUST supply the
+reviewed metadata explicitly in an injected `BridgeRegistry`.
 
 Verify the deployed source router, enrolled destination router, network/domain,
 claim ABI, recipient freezelist, claimable mapping, mailbox, and pause flags.
@@ -107,11 +108,16 @@ with that progress and the issuing Aleo wallet. The claim uses:
 
 The SDK rereads `claimable` before wallet authorization; a source transaction
 receipt or Hyperlane message id is not required when the mapping shows funds.
-Accepted claims complete the transfer. Rejected claims return to destination
-authorization so the same identity can be retried. A missing or insufficient
-balance does not prove a claim succeeded. External or partial claims require
-the caller to retain their transaction evidence; the SDK does not infer
-completion from an empty mapping.
+Completion requires BOTH an accepted Aleo `execute` transaction whose
+`claim_private` transition matches the reviewed warp program and public
+commitment limbs AND a zero remaining `claimable` balance. An unrelated
+accepted transaction never reports completion and falls back to the current
+`claimable` balance. A verified partial claim that leaves a positive `claimable`
+balance remains recoverable (`DESTINATION_ACTION_REQUIRED` / `next: 'complete'`)
+so `complete` can claim the remaining balance without replaying the finalized
+transaction. Rejected claims return to destination authorization so the same
+identity can be retried. A missing or zero balance without a verified accepted
+`claim_private` transaction never proves completion.
 
 Local accounts pass `hyperlane: { secretNonce, merkleProof }` to `complete`, with
 a scalar and recipient proof literal. The SDK verifies that the scalar and
@@ -232,8 +238,13 @@ net_amount = gross_amount - protocol_fee
 The calculation splits quotient and remainder to match the bounded u128
 contract arithmetic. Rates must be between 0 and 9999 bps. The fee is included
 in the gross token record spend; do not add it to that record requirement.
-`amountOut` and `destinationAmountAtomic` report the net destination amount,
-including downward truncation when converting to fewer remote decimals.
+`amountOut` and `destinationAmountAtomic` report the net destination amount in
+destination token units after converting from local Aleo precision through the
+Hyperlane warp route's wire precision (`aleoRemoteDecimals`) to
+`destinationAsset.decimals` (for example, USDT `6 -> 18 -> 6`, BAT
+`18 -> 18 -> 8`, and PAXG `18 -> 18 -> 6`), including downward truncation when
+converting to fewer decimals and rejecting net amounts below one destination
+unit.
 
 The newer local testnet example at
 [aleo-dev-toolkit commit c8b413b](https://github.com/ProvableHQ/aleo-dev-toolkit/blob/c8b413bef975e736d9c9f52d4f4ce6113f8846ae/examples/react-app/src/lib/hyperlaneAleoTestnet.ts)

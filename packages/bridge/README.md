@@ -62,8 +62,12 @@ The encoding stays fixed through quoting, execution, and recovery. After
 the warp route's `claimable` mapping shows funds, `complete` submits the recipient-authorized Aleo claim.
 Recovery and bounded counter scans use that mapping without Circle API calls or
 a source transaction/message id.
-The bundled production routes remain public-only until their private claim
-deployments are verified. See [private Hyperlane setup and recovery](docs/hyperlane-private-mint.md)
+`DEFAULT_BRIDGE_REGISTRY` enables private inbound claim and private outbound
+transfer metadata for all 17 active mainnet non-ALEO Hyperlane pairs (34
+directional routes) while keeping native ALEO routes public-only. Veil does not
+bundle a default USDT BSC pair (unlike Shield's 18-pair catalog); custom or
+testnet deployments must supply reviewed metadata in an injected registry.
+See [private Hyperlane setup and recovery](docs/hyperlane-private-mint.md)
 and the [example](examples/private-hyperlane.ts).
 
 Private outbound fee accounting is available separately through

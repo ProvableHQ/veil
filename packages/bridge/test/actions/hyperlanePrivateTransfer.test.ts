@@ -357,4 +357,53 @@ describe('private outbound recovery', () => {
     await expect(resume(f.registry, f.clients, { progress, skipRouteStatus: true })).rejects.toThrow(/net delivery|public inputs/)
     expect(f.request.mock.calls.some(args => args[0].method === 'sendTransaction')).toBe(false)
   })
+
+  it('executes and verifies net destination delivery in destination base units for scaled USDT->Ethereum route', async () => {
+    const routeId = 'hyperlane:aleo/usdt->ethereum/usdt'
+    const plan = prepare(DEFAULT_BRIDGE_REGISTRY, {
+      source: { chain: 'aleo', asset: 'usdt' },
+      destination: { chain: 'ethereum', asset: 'usdt' },
+      amount: '1',
+      recipient: '0x0000000000000000000000000000000000000001',
+    })
+    const base = buildAleoHyperlaneTransferRemoteCall(DEFAULT_BRIDGE_REGISTRY, { plan, gasPaymentMicrocredits: 1n })
+    const requiredHook = DEFAULT_BRIDGE_REGISTRY.routes.find(r => r.id === routeId)!.metadata!.aleoMailboxRequiredHook as string
+    const state = { balanceHex: '0x' + (100n).toString(16).padStart(64, '0') }
+    const request = vi.fn(async ({ method, params }: { method: string; params: Record<string, unknown> }): Promise<unknown> => {
+      if (method === 'getMappingValue') {
+        if (params.mapping === 'private_transfer_fee_bps__') return '25u16'
+        if (params.mapping === 'hooks') return params.key === requiredHook ? '3u8' : '4u8'
+        if (params.mapping === 'destination_gas_configs') return '{ gas_overhead: 159337u128, exchange_rate: 402u128, gas_price: 1000000000u128 }'
+        if (params.mapping === 'app_metadata') return base.inputs[0]
+        if (params.mapping === 'remote_routers') return base.inputs[2]
+        if (params.mapping === 'mailbox') return base.inputs[1]
+        if (params.mapping === 'bridge_pause') return '[false, false]'
+      }
+      if (method === 'getConfirmedTransaction') return { status: 'accepted' }
+      throw new Error(`Unexpected ${method}`)
+    })
+    const publicClient = { request, transport: { config: { network: 'mainnet' } } } as unknown as Client
+    const quote = await hyperlane.aleo.quotePrivateTransfer(publicClient, { registry: DEFAULT_BRIDGE_REGISTRY, plan })
+    expect(quote.destinationAmountAtomic).toBe(997_500n)
+    expect(quote.amountOut).toBe('0.9975')
+    const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>(async params => {
+      await params.onProgress?.({ type: 'transaction-submitted', transactionId: TX })
+      return TX
+    })
+    const clients = {
+      aleo: { family: 'aleo' as const, publicClient, walletClient: { executeTransaction, account: { type: 'rpc', address: OWNER } as never } },
+      ethereum: { family: 'evm' as const, publicClient: { call: async () => state.balanceHex } as never },
+    }
+    const result = await execute(DEFAULT_BRIDGE_REGISTRY, clients, {
+      plan,
+      hyperlanePrivateTransfer: { quote },
+      skipRouteStatus: true,
+    })
+    expect(result.receipt.protocolState.expectedDestinationIncreaseAtomic).toBe('997500')
+    const confirming = await getStatus(DEFAULT_BRIDGE_REGISTRY, clients, fetch, { plan, receipt: result.receipt })
+    expect(confirming.status).toBe('DELIVERY_PENDING')
+    state.balanceHex = '0x' + (100n + 997_500n).toString(16).padStart(64, '0')
+    const delivered = await getStatus(DEFAULT_BRIDGE_REGISTRY, clients, fetch, { plan, receipt: confirming })
+    expect(delivered.status).toBe('COMPLETED')
+  })
 })

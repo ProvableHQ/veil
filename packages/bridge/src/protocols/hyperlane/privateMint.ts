@@ -1,6 +1,6 @@
 import {
-  classifyBroadcastError, DuplicateTransactionError, readContract, transactionStatus,
-  type AlgorithmGrant, type Transaction, type TransactionInput,
+  classifyBroadcastError, DuplicateTransactionError, getConfirmedTransaction, readContract, transactionStatus,
+  type AlgorithmGrant, type Client, type Transaction, type TransactionInput,
 } from '@provablehq/veil-core'
 import { resolveTransferRoute } from '../../actions/internal/resolveTransferRoute.js'
 import { requireAleoClient, requireAleoClientWithWallet, type BridgeChainClients } from '../../connections/resolve.js'
@@ -211,6 +211,29 @@ export function hyperlanePrivateClaimGrants(options: { registry: BridgeRegistry;
   ]
 }
 
+/** Checks that a prepared or confirmed execution matches the reviewed warp, claim function, and public commitment. */
+function isMatchingPrivateClaimExecution(
+  transaction: Transaction | undefined,
+  expected: { id: string; program: string; commitmentLimbs: readonly [bigint, bigint]; requireCiphertextInputs?: boolean },
+): boolean {
+  const [lo, hi] = expected.commitmentLimbs
+  const transitions = transaction?.execution?.transitions
+  const claims = Array.isArray(transitions)
+    ? transitions.filter(t => t.program === expected.program && t.function === 'claim_private')
+    : []
+  const inputs = claims[0]?.inputs
+  return transaction?.type === 'execute'
+    && Boolean(transaction.id)
+    && transaction.id === expected.id
+    && claims.length === 1
+    && inputs?.length === 5
+    && inputs[0]?.type === 'public'
+    && typeof inputs[0].value === 'string'
+    && inputs[0].value.replace(/\s/g, '') === `[${lo}u128,${hi}u128]`
+    && inputs.slice(1).every(input => input?.type === 'private'
+      && (!expected.requireCiphertextInputs || (typeof input.value === 'string' && input.value.startsWith('ciphertext1'))))
+}
+
 /** Validates saved claim bytes against their transaction id, reviewed program, and public commitment. */
 function preparedPrivateClaim(registry: BridgeRegistry, plan: BridgePlan, receipt: BridgeReceipt): Transaction | undefined {
   const serialized = receipt.protocolState.preparedDestinationTransaction
@@ -223,43 +246,109 @@ function preparedPrivateClaim(registry: BridgeRegistry, plan: BridgePlan, receip
     throw new BridgeError('Prepared Hyperlane claim contains an invalid serialized transaction')
   }
   const { program } = privateMintMetadata(resolveTransferRoute(registry, plan).route)
-  const [lo, hi] = hyperlaneCommitmentToLimbs(plan.hyperlane!.addressEncoding)
-  const transitions = transaction?.execution?.transitions
-  const claims = Array.isArray(transitions) ? transitions.filter(t => t.program === program && t.function === 'claim_private') : []
-  const inputs = claims[0]?.inputs
-  if (transaction?.type !== 'execute' || !transaction.id || transaction.id !== receipt.id
+  const commitmentLimbs = hyperlaneCommitmentToLimbs(plan.hyperlane!.addressEncoding)
+  if (!transaction?.id || transaction.id !== receipt.id
     || (receipt.destinationTxId !== undefined && receipt.destinationTxId !== transaction.id)
-    || claims.length !== 1 || inputs?.length !== 5 || inputs[0]?.type !== 'public'
-    || inputs[0].value?.replace(/\s/g, '') !== `[${lo}u128,${hi}u128]`
-    || inputs.slice(1).some(input => input.type !== 'private' || !input.value?.startsWith('ciphertext1'))) {
+    || !isMatchingPrivateClaimExecution(transaction, {
+      id: transaction.id, program, commitmentLimbs, requireCiphertextInputs: true,
+    })) {
     throw new BridgeError('Prepared Hyperlane claim does not match its transaction id or reviewed claim inputs')
   }
   return transaction
 }
 
+/** Fetches and verifies a confirmed execution against the reviewed claim program and public commitment. */
+async function verifyAcceptedPrivateClaim(
+  publicClient: Client,
+  expected: { id: string; program: string; commitmentLimbs: readonly [bigint, bigint] },
+): Promise<boolean> {
+  const confirmed = await getConfirmedTransaction(publicClient, { id: expected.id })
+  if (!confirmed || typeof confirmed !== 'object'
+    || confirmed.status !== 'accepted'
+    || confirmed.type !== 'execute') {
+    return false
+  }
+  const transaction = confirmed.transaction as unknown as Transaction | undefined
+  return isMatchingPrivateClaimExecution(transaction, expected)
+}
+
+/** Evaluates claimable balance into delivery-pending or destination-action-required state. */
+function evaluateClaimableBalance(
+  rest: Omit<BridgeReceipt, 'nextAction'>,
+  original: BridgeReceipt,
+  claimable: bigint | null,
+  plannedAmount: bigint,
+): BridgeReceipt {
+  const isPartial = typeof rest.protocolState.remainingClaimableAtomic === 'string'
+  if (claimable === null && ['SOURCE_APPROVAL_PENDING', 'SOURCE_SUBMISSION_PENDING', 'SOURCE_CONFIRMING'].includes(original.status)) {
+    return original
+  }
+  if (isPartial && claimable !== null && claimable > 0n) {
+    return {
+      ...rest,
+      protocolState: { ...rest.protocolState, remainingClaimableAtomic: claimable.toString() },
+      status: 'DESTINATION_ACTION_REQUIRED',
+    }
+  }
+  const { remainingClaimableAtomic: _remaining, ...protocolState } = rest.protocolState
+  if (claimable === null || claimable < plannedAmount) {
+    return original.status === 'DELIVERY_PENDING'
+      && rest.destinationTxId === original.destinationTxId
+      && rest.protocolState.preparedDestinationTransaction === original.protocolState.preparedDestinationTransaction
+      && rest.protocolState.remainingClaimableAtomic === undefined
+      ? original
+      : { ...rest, protocolState, status: 'DELIVERY_PENDING' }
+  }
+  return { ...rest, protocolState, status: 'DESTINATION_ACTION_REQUIRED' }
+}
+
 /**
  * Checks destination claim confirmation or exposes a fresh wallet authorization boundary.
- * Reads Aleo claimable balance or transaction state without requesting a signature.
+ * Reads Aleo claimable balance and confirmed claim execution without requesting a signature.
  * @param registry Supplies the reviewed private claim deployment.
  * @param clients Supplies Aleo network access for the plan's destination.
  * @param plan Supplies the original recipient commitment and planned claim amount.
  * @param receipt Supplies the last observed delivery or claim transaction state.
- * @returns Updated delivery, authorization, or accepted-claim state; rejected claims remain retryable.
+ * @returns Updated delivery, authorization, or accepted-claim state; rejected, unrelated, and partial claims remain recoverable.
  * @throws BridgeError When deployment metadata, saved identifiers, or chain values are invalid.
  * @example const next = await privateClaimStatus(registry, clients, plan, receipt)
  */
 export async function privateClaimStatus(registry: BridgeRegistry, clients: BridgeChainClients, plan: BridgePlan, receipt: BridgeReceipt): Promise<BridgeReceipt> {
   validatePrivateClaimPlan(registry, plan)
-  const { destinationChain, destinationAsset } = resolveTransferRoute(registry, plan)
+  const { route, destinationChain, destinationAsset } = resolveTransferRoute(registry, plan)
+  const { program } = privateMintMetadata(route)
+  const commitmentLimbs = hyperlaneCommitmentToLimbs(plan.hyperlane!.addressEncoding)
   const client = requireAleoClient(registry, clients, destinationChain.id)
   const prepared = preparedPrivateClaim(registry, plan, receipt)
+  const amount = parseDecimalAmount(plan.amountIn, destinationAsset.decimals)
   let { nextAction: _nextAction, ...rest } = receipt
   if (receipt.status === 'DESTINATION_CONFIRMING' || prepared) {
     const transactionId = receipt.destinationTxId ?? prepared?.id
     if (!transactionId) throw new BridgeError('Hyperlane claim receipt is missing its destination transaction id')
     const result = await transactionStatus(client.publicClient, { transactionId })
     const { preparedDestinationTransaction: _prepared, ...protocolState } = rest.protocolState
-    if (result.status === 'accepted') return { ...rest, protocolState, destinationTxId: transactionId, status: 'COMPLETED' }
+    if (result.status === 'accepted') {
+      const matched = await verifyAcceptedPrivateClaim(client.publicClient, { id: transactionId, program, commitmentLimbs })
+      const claimable = await readHyperlaneClaimableAmount(registry, clients, { routeId: plan.route.id, addressEncoding: plan.hyperlane!.addressEncoding })
+      if (matched && claimable === 0n) {
+        const { remainingClaimableAtomic: _remaining, ...completedState } = protocolState
+        return { ...rest, protocolState: completedState, destinationTxId: transactionId, status: 'COMPLETED' }
+      }
+      // A matched partial claim leaves positive claimable funds; keep recovery
+      // actionable for the remaining balance without retaining the finalized tx.
+      if (matched && claimable !== null && claimable > 0n) {
+        return {
+          ...rest,
+          protocolState: { ...protocolState, remainingClaimableAtomic: claimable.toString() },
+          destinationTxId: undefined,
+          status: 'DESTINATION_ACTION_REQUIRED',
+        }
+      }
+      // An unrelated accepted transaction (or absent mapping) never proves
+      // completion; clear the invalid claim id and evaluate claimable balance.
+      rest = { ...rest, protocolState, destinationTxId: undefined }
+      return evaluateClaimableBalance(rest, receipt, claimable, amount)
+    }
     // Unknown prepared claims may only rebroadcast their saved bytes. Pending
     // claims and unknown submissions without bytes cannot authorize another claim.
     if (result.status === 'not_found' && prepared) return { ...rest, status: 'DESTINATION_ACTION_REQUIRED' }
@@ -269,13 +358,8 @@ export async function privateClaimStatus(registry: BridgeRegistry, clients: Brid
     rest = { ...rest, protocolState, destinationTxId: undefined }
   }
   // The destination balance is authoritative even when source history or a message id is unavailable.
-  const amount = parseDecimalAmount(plan.amountIn, destinationAsset.decimals)
   const claimable = await readHyperlaneClaimableAmount(registry, clients, { routeId: plan.route.id, addressEncoding: plan.hyperlane!.addressEncoding })
-  if (claimable === null && ['SOURCE_APPROVAL_PENDING', 'SOURCE_SUBMISSION_PENDING', 'SOURCE_CONFIRMING'].includes(receipt.status)) return receipt
-  if (claimable === null || claimable < amount) {
-    return receipt.status === 'DELIVERY_PENDING' ? receipt : { ...rest, status: 'DELIVERY_PENDING' }
-  }
-  return { ...rest, status: 'DESTINATION_ACTION_REQUIRED' }
+  return evaluateClaimableBalance(rest, receipt, claimable, amount)
 }
 
 /**
@@ -341,7 +425,11 @@ export async function completePrivateClaim(
       await params.onCheckpoint?.(createBridgeCheckpoint(plan, observed))
       return { transactionId: prepared.id, receipt: observed }
     }
-    if (!observed.protocolState.preparedDestinationTransaction) throw new BridgeError('Prepared Hyperlane claim was rejected; recover before authorizing another claim')
+    if (!observed.protocolState.preparedDestinationTransaction) {
+      throw new BridgeError(observed.protocolState.remainingClaimableAtomic !== undefined
+        ? 'Prepared Hyperlane claim only partially claimed the balance; recover before authorizing another claim'
+        : 'Prepared Hyperlane claim was rejected; recover before authorizing another claim')
+    }
     try {
       try {
         const transactionId = await requireAleoClient(registry, clients, destinationChain.id).publicClient.request({
@@ -377,7 +465,11 @@ export async function completePrivateClaim(
   }
   if (proof !== undefined && (typeof proof !== 'string' || !proof.trim())) throw new BridgeError('Supply a recipient proof literal or omit it for wallet derivation')
   const [lo, hi] = hyperlaneCommitmentToLimbs(plan.hyperlane!.addressEncoding)
-  const amount = parseDecimalAmount(plan.amountIn, destinationAsset.decimals)
+  const plannedAmount = parseDecimalAmount(plan.amountIn, destinationAsset.decimals)
+  const remaining = typeof fresh.protocolState.remainingClaimableAtomic === 'string'
+    ? BigInt(fresh.protocolState.remainingClaimableAtomic)
+    : undefined
+  const amount = remaining !== undefined && remaining < plannedAmount ? remaining : plannedAmount
   const inputs: TransactionInput[] = [
     `[${lo}u128, ${hi}u128]`, `${amount}u128`, plan.recipient,
     secret ?? { type: 'derived', algorithm: CLAIM_SECRET_ALGORITHM, args: {

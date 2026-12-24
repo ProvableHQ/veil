@@ -30,11 +30,36 @@ const pending: BridgeReceipt = {
   protocol: 'hyperlane', status: 'DELIVERY_PENDING', protocolState: { routeId: ROUTE },
 }
 
-function fixture(options: { balance?: unknown; delivered?: boolean; confirmed?: string; local?: boolean } = {}) {
+function confirmedClaim(id = 'at1claim', overrides?: { program?: string; fn?: string; commitment?: string; status?: string; type?: string }) {
+  const [lo, hi] = hyperlaneCommitmentToLimbs({ commitmentHex: COMMITMENT_HEX })
+  return {
+    status: overrides?.status ?? 'accepted',
+    type: overrides?.type ?? 'execute',
+    transaction: {
+      type: overrides?.type ?? 'execute',
+      id,
+      execution: {
+        transitions: [{
+          program: overrides?.program ?? 'test_hyp_warp_token_eth_v2.aleo',
+          function: overrides?.fn ?? 'claim_private',
+          inputs: [
+            { type: 'public', value: overrides?.commitment ?? `[${lo}u128, ${hi}u128]` },
+            ...[1, 2, 3, 4].map(i => ({ type: 'private', value: `ciphertext1value${i}` })),
+          ],
+        }],
+      },
+    },
+  }
+}
+
+function fixture(options: { balance?: unknown; delivered?: boolean; confirmed?: string; confirmedResponse?: Record<string, unknown>; local?: boolean } = {}) {
+  const state = { balance: options.balance === undefined ? '100u128' : options.balance }
   const request = vi.fn(async ({ method, params }: { method: string; params: Record<string, unknown> }) => {
     if (method === 'getMappingValue' && params.mapping === 'deliveries') return options.delivered === false ? null : 'true'
-    if (method === 'getMappingValue' && params.mapping === 'claimable') return options.balance === undefined ? '100u128' : options.balance
-    if (method === 'getConfirmedTransaction') return { status: options.confirmed ?? 'accepted' }
+    if (method === 'getMappingValue' && params.mapping === 'claimable') return state.balance
+    if (method === 'getConfirmedTransaction') {
+      return options.confirmedResponse ?? confirmedClaim(String(params.id ?? 'at1claim'), { status: options.confirmed ?? 'accepted' })
+    }
     throw new Error(`Unexpected ${method}`)
   })
   const executeTransaction = vi.fn<AleoWalletClient['executeTransaction']>().mockResolvedValue('at1claim')
@@ -42,7 +67,7 @@ function fixture(options: { balance?: unknown; delivered?: boolean; confirmed?: 
     ...(options.local ? { account: { type: 'local', address: RECIPIENT } as never } : {}),
   }
   const clients = { aleo: { family: 'aleo' as const, publicClient: { request } as never, walletClient: wallet } }
-  return { clients, request, executeTransaction }
+  return { clients, request, executeTransaction, state }
 }
 
 describe('Hyperlane private delivery', () => {
@@ -177,7 +202,7 @@ describe('Hyperlane private delivery', () => {
   })
 
   it('submits the five-input ABI with recipient-bound derived requests and saves only public state', async () => {
-    const { clients, executeTransaction } = fixture()
+    const { clients, executeTransaction, state } = fixture()
     const ready = await getStatus(registry, clients, fetch, { plan, receipt: pending })
     const checkpoint = vi.fn()
     const result = await complete(registry, clients, { plan, receipt: ready, skipRouteStatus: true, onCheckpoint: checkpoint })
@@ -197,6 +222,7 @@ describe('Hyperlane private delivery', () => {
     expect(result.receipt).toMatchObject({ status: 'DESTINATION_CONFIRMING', destinationTxId: 'at1claim' })
     expect(checkpoint.mock.calls[0]![0].intent.hyperlane).toEqual(intent.hyperlane)
     expect(JSON.stringify(checkpoint.mock.calls)).not.toMatch(/route-bound-commitment-secret|secretNonce|merkleProof/)
+    state.balance = '0u128'
     expect((await getStatus(registry, clients, fetch, { plan, receipt: result.receipt })).status).toBe('COMPLETED')
   })
 
@@ -231,7 +257,7 @@ describe('Hyperlane private delivery', () => {
   })
 
   it('recovers an already submitted EVM-to-Aleo claim without repeating it', async () => {
-    const { clients, executeTransaction } = fixture()
+    const { clients, executeTransaction } = fixture({ balance: '0u128' })
     const checkpoint = createBridgeCheckpoint(plan, { ...pending, status: 'DESTINATION_CONFIRMING', destinationTxId: 'at1claim' })
     const progress = await recover(registry, { ...clients, ethereum: { family: 'evm', publicClient: {
       getChainId: async () => 1,
@@ -241,6 +267,28 @@ describe('Hyperlane private delivery', () => {
     expect(progress.receipt.destinationTxId).toBe('at1claim')
     expect(progress.next).toBe('done')
     expect(executeTransaction).not.toHaveBeenCalled()
+  })
+
+  it('requires a matching claim_private execution and zero remaining balance before reporting COMPLETED', async () => {
+    const unrelated = fixture({
+      balance: '100u128',
+      confirmedResponse: confirmedClaim('at1other', { program: 'credits.aleo', fn: 'transfer_public' }),
+    })
+    const fromUnrelated = await getStatus(registry, unrelated.clients, fetch, {
+      plan,
+      receipt: { ...pending, status: 'DESTINATION_CONFIRMING', destinationTxId: 'at1other' },
+    })
+    expect(fromUnrelated.status).toBe('DESTINATION_ACTION_REQUIRED')
+    expect(fromUnrelated.destinationTxId).toBeUndefined()
+
+    const partial = fixture({ balance: '35u128' })
+    const fromPartial = await getStatus(registry, partial.clients, fetch, {
+      plan,
+      receipt: { ...pending, status: 'DESTINATION_CONFIRMING', destinationTxId: 'at1claim' },
+    })
+    expect(fromPartial.status).toBe('DESTINATION_ACTION_REQUIRED')
+    expect(fromPartial.destinationTxId).toBeUndefined()
+    expect(fromPartial.protocolState.remainingClaimableAtomic).toBe('35')
   })
 })
 

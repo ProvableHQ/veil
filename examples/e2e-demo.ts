@@ -76,11 +76,42 @@ describe('Wallet freezelist proof setup', () => {
     expect(hyperlaneCommitmentToLimbs(addressEncoding)).toEqual([1n, 2n])
   })
   it('requires reviewed private routes before querying Aleo for a Hyperlane encoding', async () => {
-    // Supply an injected reviewed private deployment before discovering or
-    // recovering encodings through its claimable mapping. Default routes are public-only.
-    await expect(readHyperlaneClaimableAmount(DEFAULT_BRIDGE_REGISTRY, {}, {
+    // Unconfigured routes and public-only ALEO routes reject private claim reads
+    // before touching a network client.
+    const unconfigured = {
+      ...DEFAULT_BRIDGE_REGISTRY,
+      routes: DEFAULT_BRIDGE_REGISTRY.routes.map(route => route.id === 'hyperlane:ethereum/eth->aleo/eth'
+        ? { ...route, metadata: Object.fromEntries(Object.entries(route.metadata ?? {}).filter(([key]) => !key.startsWith('privateMint'))) }
+        : route),
+    }
+    await expect(readHyperlaneClaimableAmount(unconfigured, {}, {
       routeId: 'hyperlane:ethereum/eth->aleo/eth', addressEncoding: { commitmentHex: '11'.repeat(32) },
     })).rejects.toThrow(/reviewed private claim metadata/)
+    await expect(readHyperlaneClaimableAmount(DEFAULT_BRIDGE_REGISTRY, {}, {
+      routeId: 'hyperlane:ethereum/aleo->aleo/aleo', addressEncoding: { commitmentHex: '11'.repeat(32) },
+    })).rejects.toThrow(/reviewed private claim metadata/)
+  })
+  it('reads the reviewed mainnet ETH private claim mapping from DEFAULT_BRIDGE_REGISTRY', async () => {
+    const addressEncoding = { commitmentHex: `01${'00'.repeat(15)}02${'00'.repeat(15)}` }
+    const aleo = createBridgeAleoClient({
+      publicClient: createPublicClient({
+        transport: custom({
+          request: async ({ method, params }) => {
+            expect(method).toBe('getMappingValue')
+            expect(params).toEqual({
+              programId: 'hyp_warp_token_eth_v2.aleo',
+              mapping: 'claimable',
+              key: '[1u128, 2u128]',
+            })
+            return '1000u128'
+          },
+        }),
+      }),
+    })
+    expect(await readHyperlaneClaimableAmount(DEFAULT_BRIDGE_REGISTRY, { aleo }, {
+      routeId: 'hyperlane:ethereum/eth->aleo/eth',
+      addressEncoding,
+    })).toBe(1000n)
   })
   it('includes constrained freezelist grants for automatic Shield Swap proofs', () => {
     const grants = shieldSwapAlgorithmGrants()

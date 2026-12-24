@@ -26,16 +26,29 @@ function fixture() {
   const ready: BridgeReceipt = { id: 'source-id', sourceTxId: 'source-id', protocol: 'hyperlane',
     status: 'DESTINATION_ACTION_REQUIRED', protocolState: { routeId: ROUTE } }
   const limbs = hyperlaneCommitmentToLimbs(plan.hyperlane!.addressEncoding)
-  const transaction = { type: 'execute', id: TX, execution: { global_state_root: '1field', proof: 'proof', transitions: [{
-    id: 'au1claim', program: 'test_hyp_warp_token_eth_v2.aleo', function: 'claim_private', tpk: '1group', tcm: '1field',
-    inputs: [{ type: 'public', id: 'commitment', value: `[${limbs[0]}u128, ${limbs[1]}u128]` },
-      ...[1, 2, 3, 4].map(i => ({ type: 'private', id: `input${i}`, value: `ciphertext1value${i}` }))], outputs: [],
-  }] } } as unknown as Transaction
-  const state = { status: 'not_found', balance: '100u128', loseResponse: false, duplicate: false, returnedId: TX }
+  const makeClaimTx = (id = TX, overrides?: { program?: string; fn?: string; commitment?: string; type?: string }) => ({
+    type: overrides?.type ?? 'execute', id, execution: { global_state_root: '1field', proof: 'proof', transitions: [{
+      id: 'au1claim', program: overrides?.program ?? 'test_hyp_warp_token_eth_v2.aleo', function: overrides?.fn ?? 'claim_private', tpk: '1group', tcm: '1field',
+      inputs: [{ type: 'public', id: 'commitment', value: overrides?.commitment ?? `[${limbs[0]}u128, ${limbs[1]}u128]` },
+        ...[1, 2, 3, 4].map(i => ({ type: 'private', id: `input${i}`, value: `ciphertext1value${i}` }))], outputs: [],
+    }] },
+  }) as unknown as Transaction
+  const transaction = makeClaimTx(TX)
+  const state: {
+    status: string
+    confirmedType: string
+    confirmedTransaction: Transaction | undefined
+    balance: string | null
+    loseResponse: boolean
+    duplicate: boolean
+    returnedId: string
+  } = { status: 'not_found', confirmedType: 'execute', confirmedTransaction: transaction, balance: '100u128', loseResponse: false, duplicate: false, returnedId: TX }
   const sent: string[] = []
   const request = vi.fn(async ({ method, params }: { method: string; params: Record<string, unknown> }) => {
     if (method === 'getMappingValue' && params.mapping === 'claimable') return state.balance
-    if (method === 'getConfirmedTransaction' && ['accepted', 'rejected'].includes(state.status)) return { status: state.status }
+    if (method === 'getConfirmedTransaction' && ['accepted', 'rejected'].includes(state.status)) {
+      return { status: state.status, type: state.confirmedType, transaction: state.confirmedTransaction }
+    }
     if (method === 'getUnconfirmedTransaction' && state.status === 'pending') return transaction
     if (method === 'sendTransaction') {
       sent.push(params.transaction as string)
@@ -58,7 +71,7 @@ function fixture() {
     hyperlane: { secretNonce: '123scalar', merkleProof: '[recipient-proof]' },
     onCheckpoint: (checkpoint: BridgeCheckpoint) => { checkpoints.push(checkpoint) } }
   const saved = () => checkpoints.at(-1) ?? createBridgeCheckpoint(plan, ready)
-  return { clients, params, checkpoints, saved, state, sent, buildTransaction, transaction }
+  return { clients, params, checkpoints, saved, state, sent, buildTransaction, transaction, makeClaimTx }
 }
 
 describe('private Hyperlane claim checkpoints', () => {
@@ -105,6 +118,7 @@ describe('private Hyperlane claim checkpoints', () => {
     const progress = await recover(registry, f.clients, fetch, { checkpoint: f.saved() })
     if (progress.next !== 'complete') throw new Error('Expected byte-for-byte retry')
     f.state.status = status
+    if (status === 'accepted') f.state.balance = '0u128'
     const result = await complete(registry, f.clients, { progress, skipRouteStatus: true })
     expect(result.receipt.status).toBe(status === 'accepted' ? 'COMPLETED' : 'DESTINATION_CONFIRMING')
     expect(f.sent).toHaveLength(1)
@@ -139,6 +153,7 @@ describe('private Hyperlane claim checkpoints', () => {
     expect(f.sent).toEqual([JSON.stringify(f.transaction), JSON.stringify(f.transaction)])
     expect(f.buildTransaction).toHaveBeenCalledOnce()
     f.state.status = 'accepted'
+    f.state.balance = '0u128'
     const accepted = await recover(registry, clients, fetch, { checkpoint })
     expect(accepted.next).toBe('done')
     expect(createBridgeCheckpoint(plan, accepted.receipt).destination).toEqual({ transactionId: TX })
@@ -163,6 +178,7 @@ describe('private Hyperlane claim checkpoints', () => {
       preparedTransaction: { transactionId: TX, serializedTransaction: JSON.stringify(f.transaction) },
     })
     f.state.status = 'accepted'
+    f.state.balance = '0u128'
     expect((await recover(registry, f.clients, fetch, { checkpoint: error.checkpoint })).next).toBe('done')
   })
 
@@ -191,5 +207,150 @@ describe('private Hyperlane claim checkpoints', () => {
     prepared.serializedTransaction = JSON.stringify(transaction)
     await expect(recover(registry, f.clients, fetch, { checkpoint: saved })).rejects.toThrow(/prepared|Prepared/)
     expect(f.sent).toHaveLength(1)
+  })
+
+  it('does not treat an unrelated accepted transaction on ID-only recovery as a completed claim', async () => {
+    const f = fixture()
+    const unrelatedId = 'at1unrelated'
+    f.state.status = 'accepted'
+    f.state.balance = '100u128'
+    f.state.confirmedTransaction = {
+      type: 'execute',
+      id: unrelatedId,
+      execution: {
+        global_state_root: '1field',
+        proof: 'proof',
+        transitions: [{
+          id: 'au1unrelated',
+          program: 'credits.aleo',
+          function: 'transfer_public',
+          tpk: '1group',
+          tcm: '1field',
+          inputs: [
+            { type: 'public', id: 'i0', value: RECIPIENT },
+            { type: 'public', id: 'i1', value: '1u64' },
+          ],
+          outputs: [],
+        }],
+      },
+    } as unknown as Transaction
+    const idOnly: BridgeCheckpoint = { ...f.saved(), destination: { transactionId: unrelatedId } }
+    const progress = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+    expect(progress.next).toBe('complete')
+    expect(progress.receipt.status).toBe('DESTINATION_ACTION_REQUIRED')
+    expect(progress.receipt.destinationTxId).toBeUndefined()
+    // Even if claimable were zero or absent, an unrelated transaction never reports COMPLETED.
+    for (const balance of ['0u128', null] as const) {
+      f.state.balance = balance
+      const pending = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+      expect(pending.next).toBe('wait')
+      expect(pending.receipt.status).toBe('DELIVERY_PENDING')
+      expect(pending.receipt.destinationTxId).toBeUndefined()
+    }
+  })
+
+  it.each([
+    ['wrong-program', { program: 'other_warp.aleo' }],
+    ['wrong-function', { fn: 'claim_public' }],
+    ['wrong-commitment', { commitment: '[0u128, 0u128]' }],
+    ['non-execute-tx', { type: 'deploy' }],
+    ['missing-body', undefined],
+  ] as const)('rejects accepted ID-only completion evidence for %s and preserves recovery', async (label, overrides) => {
+    const f = fixture()
+    f.state.status = 'accepted'
+    f.state.balance = '100u128'
+    if (label === 'missing-body') {
+      f.state.confirmedTransaction = undefined
+    } else if (label === 'non-execute-tx') {
+      f.state.confirmedType = 'deploy'
+      f.state.confirmedTransaction = f.makeClaimTx(TX, overrides)
+    } else {
+      f.state.confirmedTransaction = f.makeClaimTx(TX, overrides)
+    }
+    const idOnly: BridgeCheckpoint = { ...f.saved(), destination: { transactionId: TX } }
+    const progress = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+    expect(progress.next).toBe('complete')
+    expect(progress.receipt.status).toBe('DESTINATION_ACTION_REQUIRED')
+    expect(progress.receipt.destinationTxId).toBeUndefined()
+  })
+
+  it('completes ID-only recovery only when claim_private matches and remaining balance is zero', async () => {
+    const f = fixture()
+    f.state.status = 'accepted'
+    f.state.balance = '0u128'
+    const idOnly: BridgeCheckpoint = { ...f.saved(), destination: { transactionId: TX } }
+    const progress = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+    expect(progress.next).toBe('done')
+    expect(progress.receipt.status).toBe('COMPLETED')
+    expect(progress.receipt.destinationTxId).toBe(TX)
+  })
+
+  it('keeps an accepted partial claim recoverable and claims only the remaining balance', async () => {
+    const f = fixture()
+    const partialId = 'at1partial'
+    f.state.status = 'accepted'
+    f.state.balance = '60u128'
+    f.state.confirmedTransaction = f.makeClaimTx(partialId)
+    const idOnly: BridgeCheckpoint = { ...f.saved(), destination: { transactionId: partialId } }
+    const progress = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+    expect(progress.next).toBe('complete')
+    expect(progress.receipt.status).toBe('DESTINATION_ACTION_REQUIRED')
+    expect(progress.receipt.destinationTxId).toBeUndefined()
+    expect(progress.receipt.protocolState.remainingClaimableAtomic).toBe('60')
+    if (progress.next !== 'complete') throw new Error('Expected remaining claim authorization')
+
+    const secondId = 'at1remaining'
+    const secondTx = f.makeClaimTx(secondId)
+    f.buildTransaction.mockResolvedValueOnce(secondTx)
+    f.state.returnedId = secondId
+    const second = await complete(registry, f.clients, {
+      progress,
+      skipRouteStatus: true,
+      hyperlane: { secretNonce: '123scalar', merkleProof: '[recipient-proof]' },
+    })
+    expect(f.buildTransaction).toHaveBeenCalledWith(expect.objectContaining({
+      programName: 'test_hyp_warp_token_eth_v2.aleo',
+      functionName: 'claim_private',
+      inputs: expect.arrayContaining(['60u128']),
+    }))
+    expect(second.receipt).toMatchObject({ status: 'DESTINATION_CONFIRMING', destinationTxId: secondId })
+
+    f.state.status = 'accepted'
+    f.state.balance = '0u128'
+    f.state.confirmedTransaction = secondTx
+    const done = await recover(registry, f.clients, fetch, { checkpoint: createBridgeCheckpoint(plan, second.receipt) })
+    expect(done.next).toBe('done')
+    expect(done.receipt.status).toBe('COMPLETED')
+    expect(done.receipt.destinationTxId).toBe(secondId)
+  })
+
+  it('refuses to rebroadcast an already-accepted prepared partial claim and allows fresh recovery', async () => {
+    const f = fixture()
+    f.state.loseResponse = true
+    await expect(complete(registry, f.clients, f.params)).rejects.toThrow('Submission response lost')
+    const staleProgress = await recover(registry, f.clients, fetch, { checkpoint: f.saved() })
+    expect(staleProgress.next).toBe('complete')
+    if (staleProgress.next !== 'complete') throw new Error('Expected prepared retry')
+
+    f.state.status = 'accepted'
+    f.state.balance = '40u128'
+    f.state.loseResponse = false
+    await expect(complete(registry, f.clients, { progress: staleProgress, skipRouteStatus: true })).rejects.toThrow(/partially claimed/)
+    expect(f.sent).toHaveLength(1)
+
+    const freshProgress = await recover(registry, f.clients, fetch, { checkpoint: f.saved() })
+    expect(freshProgress.next).toBe('complete')
+    expect(freshProgress.receipt.protocolState.preparedDestinationTransaction).toBeUndefined()
+    expect(freshProgress.receipt.protocolState.remainingClaimableAtomic).toBe('40')
+  })
+
+  it('recovers a rejected ID-only claim back to claimable balance without keeping the rejected id', async () => {
+    const f = fixture()
+    f.state.status = 'rejected'
+    f.state.balance = '100u128'
+    const idOnly: BridgeCheckpoint = { ...f.saved(), destination: { transactionId: 'at1rejected' } }
+    const progress = await recover(registry, f.clients, fetch, { checkpoint: idOnly })
+    expect(progress.next).toBe('complete')
+    expect(progress.receipt.destinationTxId).toBeUndefined()
   })
 })
